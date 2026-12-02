@@ -1,0 +1,39 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<http://example.org/Cat>",
+    "<http://www.w3.org/2002/07/owl#disjointWith>",
+    "<http://example.org/Dog>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 1,
+   "conclusion":
+   ["<http://example.org/tom>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Cat>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 2,
+   "conclusion":
+   ["<http://example.org/tom>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Dog>"]}],
+ "mapping": [],
+ "goals": [],
+ "envelope":
+ {"toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkClash_sound_owl",
+  "rules":
+  {"id": "owl",
+   "digest":
+   "sha256:3fb361e7e79163959132b6564f23fe56ff6a6ead724a82ac95373c2d21e682f8"},
+  "regime": "owl",
+  "query":
+  "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "graph":
+  "sha256:ee631fe6f9dda53004302b2d2a89edbe044b5efc0e218f83b2ede9523fc50d26",
+  "checker": "leanrdf-elpi 0.6.0"},
+ "clash": {"rule": "cax-dw", "premises": [0, 1, 2]}}

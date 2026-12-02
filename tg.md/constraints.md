@@ -277,6 +277,7 @@ A data graph conforms to a shapes graph when every focus node of every shape con
 
 - source:: Shapes Constraint Language (SHACL) (W3C Recommendation, 20 July 2017) §2 to §4
 - constrains:: [[decisions#SHACL Core with a validator proven against its semantics]] {strength: must}
+- constrains:: [[decisions#Admission is a pure function with theorems]] {strength: must}
 
 ## OWL 2 EL profile
 
@@ -383,6 +384,8 @@ Views combine `now`, `asOf t` or `history` with an optional valid-time point. Th
 - constrains:: [[decisions#Assertion is derived from a view]] {strength: must}
 - constrains:: [[decisions#Exact decoder and the reserved names]] {strength: must}
 - constrains:: [[decisions#Admit tiramemsu's sets]] {strength: must}
+- constrains:: [[decisions#Provenance as statements about statements]] {strength: must}
+- constrains:: [[decisions#Removals retract by exact match]] {strength: must}
 
 ## RDF 1.2 RDF interpretations
 

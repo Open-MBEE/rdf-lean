@@ -134,3 +134,12 @@ An accepted clash certificate proves that every query follows from the data, vac
 - defines:: [[decisions#Clash rules are a separate rule kind]]
 - defines:: [[decisions#Clash certificates extend the envelope, not the node list]]
 
+## Write gate
+
+Admission control for agent writes: a delta enters memory only when its post-state conforms to the shapes, every derived triple carries an accepted certificate, and no supplied clash is accepted.
+
+The gate checks and never searches. What it admits becomes statement records, and each derived triple gets a provenance record citing its certificate's digest. "Consistency unknown" is the default verdict; a supplied model makes it proven.
+
+- defines:: [[decisions#The gate checks and never searches]]
+- defines:: [[decisions#Admission is a pure function with theorems]]
+- defines:: [[decisions#Provenance as statements about statements]]

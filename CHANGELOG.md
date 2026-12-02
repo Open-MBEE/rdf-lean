@@ -2,11 +2,19 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.6.0 — 2026-12-02
+
+### Added
+
+- **The write gate**, package `gate/` (`leanrdf-gate`, F6): admission control for agent writes to a statement-graph memory. A delta is admitted only when the post-state conforms to the shapes (proven SHACL validator), every derived triple has a version-2 certificate the verified checker accepts against the post-state, and no supplied clash certificate is accepted. Under `--policy require-model`, a model of the post-state is also checked.
+  - Theorems: `admit_conforms`, `admit_derived`, `admit_consistent`, `reject_sound`, and `checkModel_sound`.
+  - Admitted writes become statement records in one transaction: added triples, retractions, and a provenance record `urn:leanrdf:certifiedBy` citing each certificate's SHA-256.
+  - Exit codes 0 admitted, 1 rejected, 2 certificate rejected, 3 input error, 4 inconsistent; `--json` verdicts; `examples/write-gate/`.
+- Every package is at version 0.6.0; CI builds and tests `gate/`.
 
 ### Changed
 
-- **Lean 4.37.0-rc1** in every package (#5). `lakefile.lean` sets `backward.match.sparseCases := false`, because in 4.37 a `match` with a wildcard adds `Classical.choice` to a declaration's axioms. No theorem statement changes. Tagged `v0.5.0-lean4.37.0-rc1`.
+- **Lean 4.37.0-rc1** in every package (#5, with the documentation of #2). `lakefile.lean` sets `backward.match.sparseCases := false`, because in 4.37 a `match` with a wildcard adds `Classical.choice` to a declaration's axioms. No theorem statement changes. Tagged `v0.5.0-lean4.37.0-rc1`.
 - **Performance** (#4): every tool is about 370× to 1,300× faster on the benchmark workloads, and proofs and verdicts are unchanged. The full report is in `docs/perf-10x.md`.
   - Elpi saturation is semi-naive, runs over interned terms, is driven from Lean, and is bounded in time and memory. Transitive rules leave Elpi's joins once the closure passes a size threshold. This search is untrusted, and the proven checker still decides every result.
   - In the trusted core, `checkQuery`, the countermodel checker and RDFC-1.0 use hash indexes and caches, each proven equal to its original definition. SHA-256 is faster.

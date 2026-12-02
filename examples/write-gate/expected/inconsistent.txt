@@ -1,0 +1,4 @@
+LeanRDF gate: 1 added (0 derived), 0 removed; post-state 7 triples, 2 shapes, policy default
+  Clash under owl: cax-dw (by checkClash_sound_owl, the post-state has no model)
+Verdict: INCONSISTENT. A clash certificate was accepted on the post-state; the write is rejected.
+# exit 4

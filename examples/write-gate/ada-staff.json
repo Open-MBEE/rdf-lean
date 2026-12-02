@@ -1,0 +1,52 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<http://example.org/Lecturer>",
+    "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+    "<http://example.org/Staff>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 1,
+   "conclusion":
+   ["<http://example.org/ada>",
+    "<http://example.org/role>",
+    "<http://example.org/Lecturer>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 2,
+   "conclusion":
+   ["<http://example.org/role>",
+    "<http://www.w3.org/2000/01/rdf-schema#subPropertyOf>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>"]},
+  {"rule": "rdfs7",
+   "premises": [2, 1],
+   "id": 3,
+   "conclusion":
+   ["<http://example.org/ada>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Lecturer>"]},
+  {"rule": "rdfs9",
+   "premises": [0, 3],
+   "id": 4,
+   "conclusion":
+   ["<http://example.org/ada>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Staff>"]}],
+ "mapping": [],
+ "goals": [4],
+ "envelope":
+ {"toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkQuery_sound",
+  "rules":
+  {"id": "rdfs",
+   "digest":
+   "sha256:3f141744e87a45ff3f53143c7ec7108de3bd0f6393c030b72d5b1bb1c3a3e9d0"},
+  "regime": "rdfs",
+  "query":
+  "sha256:3c8a62094467c49ca2f7c73d97bde19cf3047963e08c075c5a7a651d678b6533",
+  "graph":
+  "sha256:d0cef7234858e0b0a8ed0d25d007fe5803aaa39ed306e43f28837d842c0ddc29",
+  "checker": "leanrdf-elpi 0.6.0"}}

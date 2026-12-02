@@ -225,9 +225,9 @@ Capabilities `countermodels`, `certificate-check` and `release`. Depends on [[ch
 
 F6: `leanrdf-gate`, admission control for agent writes: SHACL on the post-state, certificates for derived triples, a clash check, and statement records that cite the certificates. Release v0.6.0.
 
-Capabilities `write-gate` and `release`. Depends on [[changes#add-countermodels]].
+Capabilities `write-gate` and `release`. Depends on [[changes#add-countermodels]]. Built on Lean 4.37.0-rc1, not the v4.35.0 its tasks named, because the repository moved first. See [[decisions#The gate checks and never searches]] and [[decisions#Admission is a pure function with theorems]].
 
-- status:: proposed
+- status:: applied
 
 ## add-proof-carrying-memory
 

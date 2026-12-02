@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the examples under examples/ and compare each output with its recorded copy.
-# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check]
+# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate]
 # Every example writes examples/<dir>/expected/<name>.txt: the command's output, then a line
 # "# exit N" with its exit code. --update rewrites those files instead of comparing. The oxilite
 # examples replay outputs recorded with scripts/examples-record.sh, so oxilite is not needed.
@@ -109,6 +109,23 @@ if [ "$WHICH" = all ] || [ "$WHICH" = statements ]; then
   check statement-graphs check-snapshot "$SG" check snapshot.jsonl
   check statement-graphs kernel-snapshot "$SG" kernel snapshot.jsonl
   check statement-graphs check-bad "$SG" check bad.jsonl
+fi
+
+# @tg: implements:: [[openspec:write-gate#Write gate example]]
+# @tg: verifies:: [[openspec:write-gate#Write gate example#The example is checked in CI]] {level: e2e}
+if [ "$WHICH" = all ] || [ "$WHICH" = gate ]; then
+  build gate leanrdf-gate
+  GATE="$ROOT/gate/.lake/build/bin/leanrdf-gate"
+  ADMIT="admit --store memory.jsonl --shapes shapes.ttl --tx 9 --first-eid 40"
+  # shellcheck disable=SC2086
+  check write-gate admitted "$GATE" $ADMIT --add ada-add.nt --manifest ada-manifest.json
+  # shellcheck disable=SC2086
+  check write-gate shape-violation "$GATE" $ADMIT --add kid-add.nt
+  # shellcheck disable=SC2086
+  check write-gate forged-derivation "$GATE" $ADMIT --add ada-add.nt --manifest ada-manifest.json \
+    --remove forged-remove.nt
+  # shellcheck disable=SC2086
+  check write-gate inconsistent "$GATE" $ADMIT --add tom-add.nt --clash tom-clash.json
 fi
 
 [ $UPDATE = 1 ] || { [ $FAIL = 0 ] && echo "examples: all match" || echo "examples: some differ"; }

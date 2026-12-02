@@ -1,0 +1,6 @@
+{"eid": 1, "s": "<http://example.org/Lecturer>", "p": "<http://www.w3.org/2000/01/rdf-schema#subClassOf>", "o": "<http://example.org/Staff>", "txAdded": 1}
+{"eid": 2, "s": "<http://example.org/role>", "p": "<http://www.w3.org/2000/01/rdf-schema#subPropertyOf>", "o": "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "txAdded": 1}
+{"eid": 3, "s": "<http://example.org/Cat>", "p": "<http://www.w3.org/2002/07/owl#disjointWith>", "o": "<http://example.org/Dog>", "txAdded": 1}
+{"eid": 4, "s": "<http://example.org/tom>", "p": "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>", "o": "<http://example.org/Dog>", "txAdded": 2}
+{"eid": 5, "s": "<http://example.org/grace>", "p": "<http://example.org/name>", "o": "\"Grace\"", "txAdded": 2}
+{"eid": 6, "s": "<http://example.org/grace>", "p": "<http://example.org/age>", "o": "\"52\"^^<http://www.w3.org/2001/XMLSchema#integer>", "txAdded": 2}

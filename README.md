@@ -20,6 +20,7 @@ LeanRDF is RDF semantics you can prove. It is a set of Lean 4 libraries with a n
 | `leanrdf-shacl` | `shacl/` | `validate_conforms`, `validate_sound`: "conforms" exactly when the data conforms, and every result is a real violation |
 | `leanrdf-statements` | `statements/` | `decode_toRDF`, `toRDF_decode`: tiramemsu's bitemporal statement records export to RDF 1.2 reification and decode back exactly; `criterion` and `kernel_greatest`: the paper's Statement Graph criterion and export kernel |
 | `leanrdf-check` | `check/` | `checkRegime_sound`: one theorem for the checking tool, giving simple, RDF, RDFS or OWL entailment from an accepted certificate; the certificate's envelope binds it to the digests of its data, query and rules |
+| `leanrdf-gate` | `gate/` | `admit_conforms`, `admit_derived`, `admit_consistent`, `reject_sound`: an admitted write's post-state conforms to the shapes, its derived triples are entailed, and, under `require-model`, it has a model; every SHACL reason of a rejection is a real violation |
 | `leanrdf-elpi` | `elpi/` | the untrusted search: Elpi saturation, certificates, the demo, the oxilite bridge and the classifier |
 
 The libraries contain no `sorry` and no new axioms. They use only `propext`, `Quot.sound` and `Classical.choice`, and tests pin the axioms of every main theorem. There is no Mathlib dependency: the core package depends on nothing.
@@ -73,6 +74,7 @@ theorem g_entails_q : g.RDFSEntails q := checkQueryB_sound (c := cert) (by nativ
 | `leanrdf-shacl validate --data DATA --shapes SHAPES` | `shacl/` | SHACL Core validation, report in Turtle |
 | `leanrdf-sg check\|export\|decode\|kernel\|quote FILE` | `statements/` | statement records to RDF 1.2 and back, the export kernel, the quoting view |
 | `leanrdf-check --data D --query Q (--cert C \| --countermodel M) [--rules R] [--json]` | `check/` | check a certificate someone else wrote, with no search: simple, RDF, RDFS, OWL 2 RL or EL; verifies the data, query and rules digests of a version-2 certificate |
+| `leanrdf-gate admit --store S --add A --shapes SH [--manifest M] --tx T --first-eid E [--json]` | `gate/` | admit an agent's write only with proof: SHACL on the post-state, certified derivations, clash and model checks; emits statement records with provenance |
 
 Exit codes are the same for every tool: `0` proven or ran, `1` not derived or does not conform, `2` a certificate was rejected (a bug on the untrusted side), `3` input error. "Not derived" is never a claim that something is false, because the rules are proven sound, not complete. A search that stops at its step budget also reports not derived, with exit `1`: a resource limit is never a verdict. The budget is 30 M steps by default; `--total-fuel` raises or lowers it in `leanrdf-demo` and `leanrdf-classify`.
 
@@ -97,7 +99,7 @@ require leanrdf from git "https://github.com/Volland/rdf-lean" @ "main"
 require «leanrdf-shacl» from git "https://github.com/Volland/rdf-lean" @ "main" / "shacl"
 ```
 
-Sub-packages are named by their directory: `sparql`, `owl`, `shacl`, `statements`, `check` or `elpi`. See [Packages and installation](https://volland.github.io/rdf-lean/docs/packages/).
+Sub-packages are named by their directory: `sparql`, `owl`, `shacl`, `statements`, `check`, `gate` or `elpi`. See [Packages and installation](https://volland.github.io/rdf-lean/docs/packages/).
 
 ## Build and test everything
 
@@ -108,13 +110,14 @@ lake build && lake test                    # leanrdf
 (cd shacl && lake build && lake test)      # leanrdf-shacl, with the W3C SHACL Core suite
 (cd statements && lake build && lake test) # leanrdf-statements, with the exhaustive check
 (cd check && lake build && lake test)      # leanrdf-check, with the certificate corpus
+(cd gate && lake build && lake test)       # leanrdf-gate, with the write-gate example
 (cd elpi && lake build && lake test)       # leanrdf-elpi
 scripts/examples.sh                        # the runnable examples
 ```
 
 ## Read more
 
-- **[The book](https://volland.github.io/rdf-lean/book/)**: seventeen short chapters, from triples to model theory, rules, countermodels, saying no, Elpi, certificates, your own rules, certifying oxilite, SPARQL, OWL, SHACL and statement graphs, and what is proven and trusted.
+- **[The book](https://volland.github.io/rdf-lean/book/)**: eighteen short chapters, from triples to model theory, rules, countermodels, saying no, Elpi, certificates, your own rules, certifying oxilite, SPARQL, OWL, SHACL, statement graphs and gating agent writes, and what is proven and trusted.
 - **[The documentation](https://volland.github.io/rdf-lean/docs/)**: installation, every tool, the library API of each package, the certificate format, testing and contributing.
 - **[The roadmap](https://volland.github.io/rdf-lean/roadmap/)**: what was built, phase by phase.
 - **Design and requirements**: decisions, constraints and simplifications are a typed graph in `tg.md/`, and the requirements are OpenSpec capabilities in `openspec/specs/`. Read them with `tg search`, `tg section` and `tg trace --gaps`.

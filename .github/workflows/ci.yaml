@@ -110,3 +110,16 @@ jobs:
           test: true
       - name: Examples (certificate check)
         run: scripts/examples.sh check
+
+  gate:
+    name: leanrdf-gate (write gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: gate
+          build: true
+          test: true
+      - name: Examples (write gate)
+        run: scripts/examples.sh gate

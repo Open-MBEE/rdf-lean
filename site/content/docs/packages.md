@@ -1,7 +1,7 @@
 ---
 title: Packages and installation
 order: 2
-summary: The seven Lake packages, what each one contains and requires, and how to depend on them from your own project.
+summary: The eight Lake packages, what each one contains and requires, and how to depend on them from your own project.
 ---
 # Packages and installation
 
@@ -15,9 +15,10 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | `leanrdf-shacl` | `shacl/` | `leanrdf` | the SHACL Core semantics, a validator proven to compute it, the shapes reader, the report and `leanrdf-shacl` |
 | `leanrdf-statements` | `statements/` | `leanrdf` | tiramemsu's bitemporal statement records, their exact RDF 1.2 export and decoder, the Statement Graph criterion, the export kernel, history closure, the quoting view and `leanrdf-sg` |
 | `leanrdf-check` | `check/` | `leanrdf`, `leanrdf-owl` | the regimes `simple`, `rdf`, `rdfs`, `owl` and `el` under `checkRegime_sound`, the verdict vocabulary, envelope verification and `leanrdf-check`; no search |
+| `leanrdf-gate` | `gate/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check` | the write gate: deltas and manifests, `admit` with `admit_conforms`, `admit_derived`, `admit_consistent` and `reject_sound`, record emission with provenance, and `leanrdf-gate`; no search |
 | `leanrdf-elpi` | `elpi/` | `leanrdf`, `leanrdf-owl`, lean-elpi v0.3.3 | Elpi saturation from the proven rules, certificates from closures, `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` |
 
-All packages use Lean 4.37.0-rc1, are version 0.5.0 and are licensed MIT OR Apache-2.0.
+All packages use Lean 4.37.0-rc1, are version 0.6.0 and are licensed MIT OR Apache-2.0.
 
 ## Depending on LeanRDF
 
@@ -34,10 +35,11 @@ require «leanrdf-sparql» from git "https://github.com/Volland/rdf-lean" @ "mai
 require «leanrdf-owl» from git "https://github.com/Volland/rdf-lean" @ "main" / "owl"
 require «leanrdf-shacl» from git "https://github.com/Volland/rdf-lean" @ "main" / "shacl"
 require «leanrdf-statements» from git "https://github.com/Volland/rdf-lean" @ "main" / "statements"
+require «leanrdf-gate» from git "https://github.com/Volland/rdf-lean" @ "main" / "gate"
 require «leanrdf-elpi» from git "https://github.com/Volland/rdf-lean" @ "main" / "elpi"
 ```
 
-Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, and `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1.
+Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, and `v0.6.0` added `leanrdf-gate`.
 
 ## Imports
 

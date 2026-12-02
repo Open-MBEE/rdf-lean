@@ -1,0 +1,10 @@
+LeanRDF gate: 3 added (1 derived), 0 removed; post-state 8 triples, 2 shapes, policy default
+Shapes: the post-state conforms
+Derived: <http://example.org/ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Staff> under rdfs: certificate accepted, by checkQuery_sound
+Consistency: unknown, no clash certificate was accepted and no model was required
+Verdict: ADMITTED. 4 records in transaction 9, by admit_conforms, admit_derived.
+{"eid":40,"o":"\"Ada\"","p":"<http://example.org/name>","s":"<http://example.org/ada>","txAdded":9}
+{"eid":41,"o":"<http://example.org/Lecturer>","p":"<http://example.org/role>","s":"<http://example.org/ada>","txAdded":9}
+{"eid":42,"o":"<http://example.org/Staff>","p":"<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>","s":"<http://example.org/ada>","txAdded":9}
+{"eid":43,"o":"\"sha256:961f935cee59965950b0037a745bf0c32c17faf10b7749075bb7da7123838878\"","p":"<urn:leanrdf:certifiedBy>","s":{"eid":42},"txAdded":9}
+# exit 0

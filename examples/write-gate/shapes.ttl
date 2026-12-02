@@ -1,0 +1,13 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <http://example.org/> .
+
+# Every age is an integer of at least 16.
+ex:AgeShape a sh:NodeShape ;
+  sh:targetSubjectsOf ex:age ;
+  sh:property [ sh:path ex:age ; sh:datatype xsd:integer ; sh:minInclusive 16 ] .
+
+# Every member of staff has a name.
+ex:StaffShape a sh:NodeShape ;
+  sh:targetClass ex:Staff ;
+  sh:property [ sh:path ex:name ; sh:minCount 1 ] .

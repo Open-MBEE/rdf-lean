@@ -185,6 +185,14 @@ Before the proof is checked, the envelope of a version-2 certificate is verified
 
 See [`examples/certificate-check/`](https://github.com/Volland/rdf-lean/tree/main/examples/certificate-check).
 
+## leanrdf-gate
+
+```
+leanrdf-gate admit --store S.jsonl --add A.nt [--remove R.nt] --shapes SH.ttl [--manifest M.json] --tx T --first-eid E [--policy default|require-model] [--clash C.json]... [--clash-rules rdfs|owl|el] [--model M.json] [--out FILE] [--json]
+```
+
+Package `gate/`. Admits an agent's write to a statement-graph memory only when the post-state conforms to the shapes, every derived triple listed in the manifest has a certificate the verified checker accepts against the post-state, and no supplied clash certificate is accepted; under `require-model`, a model of the post-state is also required. On admission it prints the records to write (added triples, retractions, provenance records citing the certificate digests), or writes them to `--out`. Exit codes: `0` admitted, `1` rejected, `2` a certificate or model rejected, `3` input error, `4` inconsistent. It never searches. See [Write gate](/docs/gate/) and [`examples/write-gate/`](https://github.com/Volland/rdf-lean/tree/main/examples/write-gate).
+
 ## Scripts
 
 | Script | Purpose |

@@ -1,0 +1,4 @@
+LeanRDF gate: 2 added (0 derived), 0 removed; post-state 8 triples, 2 shapes, policy default
+  SHACL: focus <http://example.org/kid> path <http://example.org/age> value "12"^^<http://www.w3.org/2001/XMLSchema#integer> component <http://www.w3.org/ns/shacl#MinInclusiveConstraintComponent>
+Verdict: REJECTED. The post-state does not conform to the shapes; each result above is a real violation (by reject_sound).
+# exit 1

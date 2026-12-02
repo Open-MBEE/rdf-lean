@@ -4,7 +4,7 @@
 Offline checks (run in CI): licence files and README, package metadata in both lakefiles, the
 CI workflow's jobs and the Pages workflow's action versions. With `--online` it also asks GitHub,
 through `gh`, that the repository is public, that the latest CI run on `main` succeeded and that
-the `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.4.0` and `v0.5.0` releases exist.
+the `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.4.0`, `v0.5.0` and `v0.6.0` releases exist.
 Usage: python3 scripts/check_release.py [--online]
 """
 import json, re, subprocess, sys
@@ -12,10 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "Volland/rdf-lean"
-VERSION = "0.5.0"
-RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0")
+VERSION = "0.6.0"
+RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
-            "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean")
+            "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
+            "gate/lakefile.lean")
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
@@ -61,6 +62,7 @@ def check_ci_workflow():
                    "lake-package-directory: elpi", "lake-package-directory: statements",
                    "lake-package-directory: check", "scripts/examples.sh check",
                    "test: true", "scripts/examples.sh statements",
+                   "lake-package-directory: gate", "scripts/examples.sh gate",
                    "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt"):
         if needle not in s:
             errs.append(f"ci.yaml lacks `{needle}`")
@@ -89,6 +91,8 @@ def gh(*args):
 # @tg: verifies:: [[openspec:release#Proof-carrying answers release#Release v0.4.0 exists]] {level: e2e}
 # @tg: implements:: [[openspec:release#Four-valued verdicts release]] {note: "checks the release made with gh"}
 # @tg: verifies:: [[openspec:release#Four-valued verdicts release#Release v0.5.0 exists]] {level: e2e}
+# @tg: implements:: [[openspec:release#Write gate release]] {note: "checks the release made with gh"}
+# @tg: verifies:: [[openspec:release#Write gate release#Release v0.6.0 exists]] {level: e2e}
 def check_online():
     errs = []
     if json.loads(gh("repo", "view", REPO, "--json", "visibility"))["visibility"] != "PUBLIC":

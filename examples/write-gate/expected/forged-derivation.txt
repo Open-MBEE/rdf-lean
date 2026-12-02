@@ -1,0 +1,4 @@
+LeanRDF gate: 3 added (1 derived), 1 removed; post-state 7 triples, 2 shapes, policy default
+  Certificate of <http://example.org/ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Staff> . rejected: node 0: not a fact of the graph
+Verdict: REJECTED. A certificate was not accepted.
+# exit 2

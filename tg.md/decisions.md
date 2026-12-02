@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate]
 ---
 # Decisions
 
@@ -1486,3 +1486,87 @@ Rejected:
 - motivated_by:: [[decisions#Property paths searched from a constant endpoint]] {weight: primary}
 - motivated_by:: [[decisions#Transitive rules in Lean past a threshold]] {weight: primary}
 - introduced_by:: [[changes#perf-10x]] {date: 2026-11-26}
+
+## The gate checks and never searches
+
+`admit` takes the certificates, clash certificates and model as input and runs only verified checkers: the SHACL validator, `checkRegime`, `checkRegimeClash` and `checkModel`.
+
+**Context.** An agent framework that assembles "no proof, no entry" from separate tools writes untested glue, and the glue decides what enters memory.
+
+**Decision.** An agent that wants derivations found calls a finder first (`leanrdf-demo --cert`, oxilite through `leanrdf-oxilite`), then the gate. Elpi search inside the gate was rejected: the gate would require lean-elpi, and a bug in the search would sit in the admission path.
+
+**Consequences.** The gate's trusted base is the checkers and the decision function, both small and proven. A write whose derivations nobody found is rejected, never searched for.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- introduced_by:: [[changes#add-write-gate]]
+
+## A gate package above shacl, statements and check
+
+`gate/` (`leanrdf-gate`) requires `leanrdf`, `leanrdf-shacl`, `leanrdf-statements` and `leanrdf-check`, and not lean-elpi.
+
+**Context.** The gate needs the SHACL validator, statement records and the regime checker, which live in three packages.
+
+**Decision.** A new package above them. Putting it in `check/` was rejected: the smallest trusted tool would gain the SHACL validator. Putting it in `shacl/` or `statements/` was rejected: each would depend on the other, against the one-way layering.
+
+**Consequences.** Nothing below the gate learns about it; packages compose by `require`.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[decisions#Dependency-free core package]]
+- introduced_by:: [[changes#add-write-gate]]
+
+## Admission is a pure function with theorems
+
+`admit` computes the asserted post-state `(memory ∪ asserted) \ removed` and returns the records to write exactly when every check passes on it: shapes, derived certificates, clashes and the policy's model.
+
+**Context.** A removal can break a shape or a derivation, so checking the delta alone is not enough.
+
+**Decision.** Validation and certificates run on the post-state. A derived certificate is checked first and its envelope second, so a rejection names the failing node; the envelope must be present and bound to the post-state's digest. A rejection lists every reason found. `admit_conforms` and `reject_sound` come from `validate_conforms` and `validate_sound`, `admit_derived` from `checkRegime_sound`, and `admit_consistent` from `checkModel_sound`.
+
+**Consequences.** A derivation may not use another derived triple of the same delta unless that triple is in its certificate. Finders already write one certificate per goal.
+
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]]
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- introduced_by:: [[changes#add-write-gate]]
+
+## Consistency is a policy, not a default
+
+Under `default`, an accepted clash certificate rejects the write with exit 4, and otherwise the verdict says `consistency: unknown`. Under `require-model`, a model of the post-state must be supplied and accepted.
+
+**Context.** Without a finder the gate can refute consistency with a supplied clash, but prove it only with a supplied model, and OWL has no model certificates.
+
+**Decision.** Two policies. The model is a countermodel presentation; `checkModel` runs the countermodel checker's conditions without the query, and `checkModel_sound` gives a model in the simple, RDF or RDFS regime. Always requiring a model was rejected: OWL memories could never be written.
+
+**Consequences.** The JSON verdict carries `consistency` at the top level, and the docs recommend `require-model` for RDFS memories.
+
+- motivated_by:: [[decisions#Demo never claims non-entailment]] {weight: primary}
+- introduced_by:: [[changes#add-write-gate]]
+
+## Provenance as statements about statements
+
+For each admitted derived triple with record eid `e`, the gate emits `({"eid": e}, urn:leanrdf:certifiedBy, "sha256:…")` in the same transaction.
+
+The object is the SHA-256 of the certificate's canonical JSON, as an `xsd:string`. Asserted triples get no provenance record.
+
+**Context.** What is written should record why it was admitted.
+
+**Decision.** A record about a record. A new record field was rejected: tiramemsu's model has none. A side file was rejected: it can drift from memory. `urn:leanrdf:certifiedBy` is outside the reserved `stmt:` and `tm:` names, so the records pass `WellFormed`, which the gate checks before emitting.
+
+**Consequences.** The export makes provenance an RDF 1.2 reifier annotation, bitemporal like any record.
+
+- motivated_by:: [[decisions#Bitemporal records with eid references]] {weight: primary}
+- motivated_by:: [[constraints#tiramemsu record model]]
+- introduced_by:: [[changes#add-write-gate]]
+
+## Removals retract by exact match
+
+A removed triple must be the triple of a store record live now; each such record is emitted with `txRetracted := T`. A removal that matches no live record is an input error (exit 3).
+
+**Context.** Memory rows are never deleted; a removal is a retraction in transaction time.
+
+**Decision.** Exact match on the record's subject, predicate and object, all terms. A record whose subject or object is an eid is a statement about a statement and holds no triple of the memory.
+
+**Consequences.** Retracting statements about statements is left to `add-proof-carrying-memory`, which adds retraction impact.
+
+- motivated_by:: [[decisions#Bitemporal records with eid references]] {weight: primary}
+- motivated_by:: [[constraints#tiramemsu record model]]
+- introduced_by:: [[changes#add-write-gate]]

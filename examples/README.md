@@ -4,7 +4,7 @@ Runnable examples for every LeanRDF command-line tool. Each directory holds its 
 
 ```bash
 scripts/examples.sh              # run all and compare; prints "examples: all match"
-scripts/examples.sh shacl        # one group: sparql, shacl, elpi or statements
+scripts/examples.sh shacl        # one group: sparql, shacl, elpi, statements, check or gate
 scripts/examples.sh --update     # record new expected outputs after an intended change
 ```
 
@@ -17,6 +17,7 @@ scripts/examples.sh --update     # record new expected outputs after an intended
 | [`shacl-employees/`](shacl-employees/) | `leanrdf-shacl` | SHACL Core validation with a conforming and a non-conforming graph |
 | [`owl-rl-family/`](owl-rl-family/) | `leanrdf-oxilite` | oxilite's OWL 2 RL answers and closure, certified from a recording |
 | [`owl-el-anatomy/`](owl-el-anatomy/) | `leanrdf-classify` | certified classification of an OWL 2 EL ontology |
+| [`write-gate/`](write-gate/) | `leanrdf-gate` | admission control for agent writes: an admitted write with provenance records, a shape violation, a forged derivation and an inconsistent write |
 
 The pet ontology of the book and the demo is in [`elpi/examples/`](../elpi/examples/). Lean examples that use the libraries directly are compiled with the tests: `elpi/BridgeTests/CustomRule.lean` (a rule of your own, end to end), `sparql/SparqlTests/Examples.lean`, `shacl/ShaclTests/Examples.lean` and `Tests/Guide/Core.lean`.
 

@@ -1,0 +1,6 @@
+<http://example.org/Lecturer> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/Staff> .
+<http://example.org/role> <http://www.w3.org/2000/01/rdf-schema#subPropertyOf> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> .
+<http://example.org/Cat> <http://www.w3.org/2002/07/owl#disjointWith> <http://example.org/Dog> .
+<http://example.org/tom> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Dog> .
+<http://example.org/grace> <http://example.org/name> "Grace" .
+<http://example.org/grace> <http://example.org/age> "52"^^<http://www.w3.org/2001/XMLSchema#integer> .

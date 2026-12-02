@@ -179,9 +179,17 @@ The W3C N-Triples suite marks `_::a` and `_:abc:def` as negative syntax tests, a
 
 ## Lean toolchain 4.35
 
-lean-elpi v0.3.3 and CertifyingDatalog both pin `leanprover/lean4:v4.35.0`, so LeanRDF pins the same toolchain in both of its packages.
+lean-elpi v0.3.3 and CertifyingDatalog both pin `leanprover/lean4:v4.35.0`, and LeanRDF pinned the same toolchain up to release 0.5.0. Replaced by [[constraints#Lean toolchain 4.37]]; kept because the archived changes cite it.
 
 - source:: `lean-toolchain` of lean-elpi v0.3.3 and of knowsys/CertifyingDatalog (main, 2026-10-29)
+
+## Lean toolchain 4.37
+
+Every LeanRDF package pins `leanprover/lean4:v4.37.0-rc1`. lean-elpi v0.3.3 pins v4.35.0 and builds unchanged on it, so the packages share one toolchain.
+
+In 4.37 a `match` with a wildcard adds `Classical.choice` to a declaration's axioms, so the core sets `backward.match.sparseCases := false` to keep the pinned axioms. A 4.36.0 port (PR #2) was folded into this one.
+
+- source:: `lean-toolchain` of each LeanRDF package; `lean-toolchain` of lean-elpi v0.3.3
 - constrains:: [[decisions#Dependency-free core package]] {strength: must}
 
 ## lean-elpi has no dependencies

@@ -247,7 +247,9 @@ Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-ca
 
 ## perf-10x
 
-Performance and robustness work on branch `perf/10x`, from four streams merged on 2026-11-25: Elpi search, trusted core, proven engines, robust I/O. Only Lean and Elpi code. Every main theorem keeps its statement and pinned axioms, and every golden is unchanged. Done without an OpenSpec change. The bench is `scripts/bench/bench.py`.
+Performance and robustness work on branch `perf/10x`, from four streams merged on 2026-11-25: Elpi search, trusted core, proven engines, robust I/O. Only Lean and Elpi code.
+
+Every main theorem keeps its statement and pinned axioms, and every golden is unchanged. Done without an OpenSpec change. The bench is `scripts/bench/bench.py`.
 
 See [[decisions#Lean-driven rounds over interned terms]], [[decisions#Fast trusted code proven equal to its specification]] and [[decisions#Bounded input and bounded echo]]. Branch `perf/fix-paths` then made constant-endpoint `p+` and `p*` searches: see [[decisions#Property paths searched from a constant endpoint]].
 
@@ -257,8 +259,20 @@ On 2026-11-26 `perf/fix-paths` and then `perf/fix-closure` were merged into `per
 
 ## fix-closure
 
-Transitive rules out of Elpi's joins past a threshold, on branch `perf/fix-closure` from `perf/10x`: long `subClassOf` and `subPropertyOf` chains and cycles no longer exhaust the search budget. A query pair with both ends blank is derived from the values the other query triples allow, so its verdicts match c41e68d. Only untrusted search changed. Reproducers are `scripts/bench/gen.py scchain|sccycle|spchain|trpchain|sachain|elchain`.
+Transitive rules out of Elpi's joins past a threshold, on branch `perf/fix-closure` from `perf/10x`: long `subClassOf` and `subPropertyOf` chains and cycles no longer exhaust the search budget.
+
+A query pair with both ends blank is derived from the values the other query triples allow, so its verdicts match c41e68d. Only untrusted search changed. Reproducers are `scripts/bench/gen.py scchain|sccycle|spchain|trpchain|sachain|elchain`.
 
 See [[decisions#Transitive rules in Lean past a threshold]].
+
+- status:: applied
+
+## fix-rdf12-dirlang-sparql
+
+PR #1: SPARQL string functions and `GROUP_CONCAT` accept `rdf:dirLangString` literals and keep their tag and direction, and the query parser reads `LANG_DIR`.
+
+The N-Triples serializer and Turtle parser reject subtags longer than eight characters. Done without an OpenSpec change.
+
+Capabilities `sparql-algebra`, `sparql-syntax`, `ntriples` and `turtle`. Depends on [[changes#add-rdf12-syntax]]. Listed in `CHANGELOG.md` with [[changes#perf-10x]].
 
 - status:: applied

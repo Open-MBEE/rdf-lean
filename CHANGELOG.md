@@ -1,0 +1,61 @@
+# Changelog
+
+Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
+
+## Unreleased
+
+### Changed
+
+- **Lean 4.37.0-rc1** in every package (#5). `lakefile.lean` sets `backward.match.sparseCases := false`, because in 4.37 a `match` with a wildcard adds `Classical.choice` to a declaration's axioms. No theorem statement changes. Tagged `v0.5.0-lean4.37.0-rc1`.
+- **Performance** (#4): every tool is about 370× to 1,300× faster on the benchmark workloads, and proofs and verdicts are unchanged. The full report is in `docs/perf-10x.md`.
+  - Elpi saturation is semi-naive, runs over interned terms, is driven from Lean, and is bounded in time and memory. Transitive rules leave Elpi's joins once the closure passes a size threshold. This search is untrusted, and the proven checker still decides every result.
+  - In the trusted core, `checkQuery`, the countermodel checker and RDFC-1.0 use hash indexes and caches, each proven equal to its original definition. SHA-256 is faster.
+  - SPARQL, SHACL and statement graphs use indexed matching, hash joins and semi-naive path closures, proven equal to the reference lists. `p+` and `p*` with a constant endpoint search from that endpoint.
+
+### Fixed
+
+- **Input handling** (#4): parsing reads the input in place and interns IRIs. Triple-term nesting is limited to 1,024 levels, malformed input exits with code 3, and the values `leanrdf-check` echoes are bounded.
+- **RDF 1.2 directional literals in SPARQL** (#1): the string functions (`STRLEN`, `SUBSTR`, `UCASE`, `LCASE`, `CONTAINS`, `STRSTARTS`, `STRENDS`, `STRBEFORE`, `STRAFTER`, `CONCAT`, `REGEX`, `REPLACE`, `ENCODE_FOR_URI`) and `GROUP_CONCAT` accept `rdf:dirLangString` literals and keep their language and direction. Argument compatibility compares `(tag, direction)` exactly (SPARQL 1.2 §17.4.3.1). Queries parse `LANG_DIR` literals such as `"x"@en--ltr`.
+- **BCP 47 subtag length** (#1): language subtags longer than 8 characters are rejected by the N-Triples serializer and the Turtle parser, so round-trips are stable.
+
+## 0.5.0 — 2026-11-21
+
+### Added
+
+- Clash certificates: when one is accepted, the data has no model. The fixed-arity OWL 2 RL rules that conclude `false`, and the `inconsistent` verdict (exit 4).
+- Finite countermodels checked by a verified model checker, so `refuted` (exit 5) proves non-entailment in the simple, RDF and RDFS regimes.
+
+## 0.4.0 — 2026-11-20
+
+### Added
+
+- Package `leanrdf-check`: the verified certificate checker with no search, five regimes, `checkRegime_sound`, and a JSON verdict.
+- SHA-256 and RDFC-1.0 canonicalization in the core, with an isomorphism theorem, plus graph digests.
+- Certificate version 2, with an untrusted envelope that `leanrdf-check` verifies.
+
+## 0.3.1 — 2026-10-31
+
+### Changed
+
+- Statement graphs export valid time as `tm:validFromMs` and `tm:validToMs`. tiramemsu's `tm export --format sg-nt12` output is checked byte for byte.
+
+## 0.3.0 — 2026-10-31
+
+### Added
+
+- Package `leanrdf-statements`: bitemporal statement records, views, the exact reifier export to RDF 1.2, the kernel, criterion, history and quoting results, and `leanrdf-sg`.
+
+## 0.2.0 — 2026-10-31
+
+### Added
+
+- RDF 1.2 core and syntax: triple terms, directional language strings, N-Triples, N-Quads, Turtle and TriG 1.2 on the W3C suites.
+- RDF 1.2 semantics: `rdf:dirLangString`, `rdfs:Proposition`, the new axioms, and rdfs14 and rdfs14a proven sound.
+- Datasets (N-Quads, TriG), XSD values with proven canonical forms, the oxilite bridge, `leanrdf-sparql` (algebra, proven evaluator, parser, W3C suite), `leanrdf-owl` (OWL 2 RL and EL classification) and `leanrdf-shacl` (SHACL Core with a proven validator).
+
+## 0.1.0 — 2026-10-30
+
+### Added
+
+- The RDF model, N-Triples and Turtle parsers, RDF and RDFS entailment rules proven sound, the Elpi bridge, certificates with `check_sound`, and `leanrdf-demo`.
+- Licensed `MIT OR Apache-2.0`, with CI for every package.

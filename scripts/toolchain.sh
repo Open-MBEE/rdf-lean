@@ -9,8 +9,12 @@ PACKAGES=". owl shacl sparql statements check gate elpi"
 cd "$ROOT"
 restore() { for p in $PACKAGES; do mv "$p/lean-toolchain.pinned" "$p/lean-toolchain" 2>/dev/null || true; done; }
 trap restore EXIT
+# dash does not run the EXIT trap on a signal; exiting from the signal trap does.
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 for p in $PACKAGES; do
-  cp "$p/lean-toolchain" "$p/lean-toolchain.pinned"
+  # a backup left by a killed run holds the pinned toolchain; keep it
+  [ -f "$p/lean-toolchain.pinned" ] || cp "$p/lean-toolchain" "$p/lean-toolchain.pinned"
   echo "leanprover/lean4:$VERSION" > "$p/lean-toolchain"
 done
 for p in $PACKAGES; do

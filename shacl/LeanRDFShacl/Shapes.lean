@@ -177,6 +177,7 @@ def lessB (orEq : Bool) (v w : Term) : Bool :=
 
 /-! ## Constraint component IRIs -/
 
+/-- The IRI of the SHACL constraint component named `n` (`sh:{n}ConstraintComponent`). -/
 def cc (n : String) : IRI := sh.iri (n ++ "ConstraintComponent")
 
 def TermTest.iri : TermTest → IRI

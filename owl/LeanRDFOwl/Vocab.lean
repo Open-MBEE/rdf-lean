@@ -14,6 +14,7 @@ namespace LeanRDF.Owl
 /-- The OWL namespace. -/
 def ns : String := "http://www.w3.org/2002/07/owl#"
 
+/-- The IRI of `n` in the OWL namespace. -/
 def o (n : String) : IRI := ⟨ns ++ n⟩
 
 def Thing := o "Thing"

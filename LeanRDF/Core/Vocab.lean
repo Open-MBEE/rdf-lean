@@ -27,6 +27,7 @@ def xsdNS : String := "http://www.w3.org/2001/XMLSchema#"
 
 namespace rdf
 
+/-- The IRI of `local_` in the `rdf:` namespace. -/
 def mk (local_ : String) : IRI := ⟨rdfNS ++ local_⟩
 
 /-- `rdf:type` (RDF 1.1 Semantics §8). -/
@@ -73,6 +74,7 @@ end rdf
 
 namespace rdfs
 
+/-- The IRI of `local_` in the `rdfs:` namespace. -/
 def mk (local_ : String) : IRI := ⟨rdfsNS ++ local_⟩
 
 /-- `rdfs:domain` (RDF 1.1 Semantics §9). -/

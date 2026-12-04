@@ -19,8 +19,11 @@ namespace LeanRDF.RDFS
 
 open Vocab Semantics
 
+/-- The pattern variable named `n`. -/
 def v (n : String) : Pat := .var n
+/-- The constant pattern for the IRI `i`. -/
 def c (i : IRI) : Pat := .const (.iri i)
+/-- The triple-term pattern with subject `s`, predicate `p` and object `o`. -/
 def tt (s p o : Pat) : Pat := .triple s p o
 
 /-- rdfs2 (RDF 1.1 Semantics §9.2.1): `aaa rdfs:domain xxx . yyy aaa zzz .` ⇒ `yyy rdf:type xxx .` -/

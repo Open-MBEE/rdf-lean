@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Regular expressions
 
@@ -258,7 +262,7 @@ private def stripWS (cs : List Char) : List Char := Id.run do
 
 -- @tg: implements:: [[openspec:sparql-algebra#Regular expressions]]
 /-- Compile a pattern with flags (any of `s`, `m`, `i`, `x`, `q`). -/
-def compile (pattern flags : String) : Except String Regex := do
+@[no_expose] def compile (pattern flags : String) : Except String Regex := do
   for f in flags.toList do
     unless "smixq".contains f do throw s!"unknown regex flag '{f}'"
   let cs := if flags.contains 'x' then stripWS pattern.toList else pattern.toList
@@ -278,7 +282,7 @@ def compile (pattern flags : String) : Except String Regex := do
 abbrev Caps := List (Nat × (Nat × Nat))
 
 /-- Match `n` at `pos`, then the continuation. Backtracking by continuation passing. -/
-partial def matchNode (r : Regex) (s : Array Char) : Node → Nat → Caps → (Nat → Caps → Option (Nat × Caps)) →
+@[no_expose] partial def matchNode (r : Regex) (s : Array Char) : Node → Nat → Caps → (Nat → Caps → Option (Nat × Caps)) →
     Option (Nat × Caps)
   | .char c, pos, caps, k =>
     match s[pos]? with

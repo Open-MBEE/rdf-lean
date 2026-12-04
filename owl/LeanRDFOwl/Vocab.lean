@@ -1,4 +1,7 @@
-import LeanRDF
+module
+public import LeanRDF
+
+@[expose] public section
 
 /-!
 # The OWL vocabulary
@@ -11,7 +14,7 @@ namespace LeanRDF.Owl
 /-- The OWL namespace. -/
 def ns : String := "http://www.w3.org/2002/07/owl#"
 
-private def o (n : String) : IRI := ⟨ns ++ n⟩
+def o (n : String) : IRI := ⟨ns ++ n⟩
 
 def Thing := o "Thing"
 def Nothing := o "Nothing"

@@ -1,5 +1,8 @@
-import Std.Data.HashMap
-import Std.Data.HashSet
+module
+public import Std.Data.HashMap
+public import Std.Data.HashSet
+
+@[expose] public section
 
 /-!
 # Hash indexes with specifications

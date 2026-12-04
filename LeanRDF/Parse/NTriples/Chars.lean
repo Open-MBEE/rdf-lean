@@ -1,4 +1,8 @@
-import Std.Data.HashMap
+module
+public import Std.Data.HashMap
+
+@[expose] public section
+
 /-!
 # N-Triples character classes
 
@@ -11,7 +15,7 @@ namespace LeanRDF.NTriples
 private def inRange (c : Char) (lo hi : Nat) : Bool := lo ≤ c.toNat && c.toNat ≤ hi
 
 /-- `PN_CHARS_BASE` (RDF 1.1 N-Triples §7, production [157s]). -/
-def isPNCharsBase (c : Char) : Bool :=
+@[no_expose] def isPNCharsBase (c : Char) : Bool :=
   ('A' ≤ c && c ≤ 'Z') || ('a' ≤ c && c ≤ 'z') ||
   inRange c 0x00C0 0x00D6 || inRange c 0x00D8 0x00F6 || inRange c 0x00F8 0x02FF ||
   inRange c 0x0370 0x037D || inRange c 0x037F 0x1FFF || inRange c 0x200C 0x200D ||
@@ -23,7 +27,7 @@ suite rejects in blank-node labels (`nt-syntax-bad-bnode-01`, `-02`). -/
 def isPNCharsU (c : Char) : Bool := isPNCharsBase c || c == '_'
 
 /-- `PN_CHARS` (RDF 1.1 N-Triples §7, production [160s]). -/
-def isPNChars (c : Char) : Bool :=
+@[no_expose] def isPNChars (c : Char) : Bool :=
   isPNCharsU c || c == '-' || c.isDigit || c.toNat == 0x00B7 ||
   inRange c 0x0300 0x036F || inRange c 0x203F 0x2040
 

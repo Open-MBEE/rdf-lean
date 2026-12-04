@@ -1,6 +1,9 @@
-import Std.Data.HashMap
-import LeanRDF.Core.Iso
-import LeanRDF.Core.Dataset
+module
+public import Std.Data.HashMap
+public import LeanRDF.Core.Iso
+public import LeanRDF.Core.Dataset
+
+@[expose] public section
 
 /-!
 # Relabelings and dataset isomorphism

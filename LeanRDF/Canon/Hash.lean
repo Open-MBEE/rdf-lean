@@ -1,9 +1,12 @@
-import Std.Data.HashMap
-import Lean.Data.PersistentHashMap
-import LeanRDF.Core.Dataset
-import LeanRDF.Parse.NTriples.Serializer
-import LeanRDF.Text.Hash
-import LeanRDF.Canon.Sha256
+module
+public import Std.Data.HashMap
+public import Lean.Data.PersistentHashMap
+public import LeanRDF.Core.Dataset
+public import LeanRDF.Parse.NTriples.Serializer
+public import LeanRDF.Text.Hash
+public import LeanRDF.Canon.Sha256
+
+@[expose] public section
 
 /-!
 # RDFC-1.0 hashing

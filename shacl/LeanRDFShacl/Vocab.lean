@@ -1,4 +1,7 @@
-import LeanRDF
+module
+public import LeanRDF
+
+@[expose] public section
 
 /-!
 # The SHACL vocabulary

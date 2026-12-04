@@ -1,4 +1,7 @@
-import LeanRDF.Parse.NTriples.Parser
+module
+public import LeanRDF.Parse.NTriples.Parser
+
+@[expose] public section
 
 /-!
 # N-Quads parser

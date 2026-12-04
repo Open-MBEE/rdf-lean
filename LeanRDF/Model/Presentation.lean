@@ -1,5 +1,8 @@
-import Std.Data.HashSet
-import LeanRDF.Semantics.Entails
+module
+public import Std.Data.HashSet
+public import LeanRDF.Semantics.Entails
+
+@[expose] public section
 
 /-!
 # Model presentations

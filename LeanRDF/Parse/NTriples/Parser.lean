@@ -1,6 +1,9 @@
-import LeanRDF.Core.Dataset
-import LeanRDF.Core.Literal
-import LeanRDF.Parse.NTriples.Chars
+module
+public import LeanRDF.Core.Dataset
+public import LeanRDF.Core.Literal
+public import LeanRDF.Parse.NTriples.Chars
+
+@[expose] public section
 
 /-!
 # N-Triples and N-Quads parser
@@ -341,20 +344,20 @@ private def runP {α : Type} (p : P α) (src : String) (maxDepth : Nat) : Except
 -- @tg: implements:: [[openspec:ntriples#Term syntax]]
 /-- Parse an N-Triples document (RDF 1.2 N-Triples §5.3, §6) into its triples, in document
 order. Triple terms nested deeper than `maxDepth` are an error. -/
-def parseTriples (src : String) (maxDepth : Nat := defaultMaxTermDepth) :
+@[no_expose] def parseTriples (src : String) (maxDepth : Nat := defaultMaxTermDepth) :
     Except ParseError (Array Triple) :=
   (runP (document false #[]) src maxDepth).map (·.map (·.triple))
 
 -- @tg: implements:: [[openspec:datasets#N-Quads]]
 /-- Parse an N-Quads document (RDF 1.2 N-Quads) into its quads, in document order. -/
-def parseQuads (src : String) (maxDepth : Nat := defaultMaxTermDepth) :
+@[no_expose] def parseQuads (src : String) (maxDepth : Nat := defaultMaxTermDepth) :
     Except ParseError (Array Quad) :=
   runP (document true #[]) src maxDepth
 
 /-- Parse one term in N-Triples syntax, in any position (an IRI, a blank node, a literal or a
 triple term with any components), with nothing after it. Certificates use this for generalized
 triples. -/
-def parseTerm (src : String) (maxDepth : Nat := defaultMaxTermDepth) : Except ParseError Term :=
+@[no_expose] def parseTerm (src : String) (maxDepth : Nat := defaultMaxTermDepth) : Except ParseError Term :=
   runP (do
     let t ← anyTerm
     if (← peek?).isSome then fail "unexpected text after term"

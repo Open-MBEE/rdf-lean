@@ -1,4 +1,7 @@
-import LeanRDFOwl.Vocab
+module
+public import LeanRDFOwl.Vocab
+
+@[expose] public section
 
 /-!
 # Sequences

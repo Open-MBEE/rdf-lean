@@ -1,4 +1,7 @@
-import LeanRDF.Core.Vocab
+module
+public import LeanRDF.Core.Vocab
+
+@[expose] public section
 
 /-!
 # Literals

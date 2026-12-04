@@ -1,4 +1,7 @@
-import LeanRDF.Parse.Turtle.Parser
+module
+public import LeanRDF.Parse.Turtle.Parser
+
+@[expose] public section
 
 /-!
 # TriG parser

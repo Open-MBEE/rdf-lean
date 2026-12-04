@@ -1,4 +1,7 @@
-import LeanRDF.Core.Term
+module
+public import LeanRDF.Core.Term
+
+@[expose] public section
 
 /-!
 # Vocabulary
@@ -24,7 +27,7 @@ def xsdNS : String := "http://www.w3.org/2001/XMLSchema#"
 
 namespace rdf
 
-private def mk (local_ : String) : IRI := ⟨rdfNS ++ local_⟩
+def mk (local_ : String) : IRI := ⟨rdfNS ++ local_⟩
 
 /-- `rdf:type` (RDF 1.1 Semantics §8). -/
 def type : IRI := mk "type"
@@ -70,7 +73,7 @@ end rdf
 
 namespace rdfs
 
-private def mk (local_ : String) : IRI := ⟨rdfsNS ++ local_⟩
+def mk (local_ : String) : IRI := ⟨rdfsNS ++ local_⟩
 
 /-- `rdfs:domain` (RDF 1.1 Semantics §9). -/
 def domain : IRI := mk "domain"

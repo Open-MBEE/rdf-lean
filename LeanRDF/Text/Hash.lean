@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Hash functions
 
@@ -62,7 +66,7 @@ private def md5K : Array UInt32 :=
     0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391]
 
 /-- MD5 (RFC 1321). -/
-def md5 (s : String) : String := Id.run do
+@[no_expose] def md5 (s : String) : String := Id.run do
   let b := pad s.toUTF8.toList 64 8 true
   let mut a0 : UInt32 := 0x67452301
   let mut b0 : UInt32 := 0xefcdab89
@@ -91,7 +95,7 @@ def md5 (s : String) : String := Id.run do
 /-! ## SHA-1 -/
 
 /-- SHA-1 (FIPS 180-4 §6.1). -/
-def sha1 (s : String) : String := Id.run do
+@[no_expose] def sha1 (s : String) : String := Id.run do
   let b := pad s.toUTF8.toList 64 8 false
   let mut h : Array UInt32 := #[0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0]
   for chunk in [0:b.size / 64] do
@@ -127,7 +131,7 @@ private def k256 : Array UInt32 :=
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]
 
 /-- SHA-256 (FIPS 180-4 §6.2). -/
-def sha256 (s : String) : String := Id.run do
+@[no_expose] def sha256 (s : String) : String := Id.run do
   let b := pad s.toUTF8.toList 64 8 false
   let mut h : Array UInt32 :=
     #[0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]
@@ -191,12 +195,12 @@ private def sha512core (s : String) (iv : Array UInt64) (words : Nat) : String :
   return hexBytes ((h.toList.take words).flatMap be64)
 
 /-- SHA-512 (FIPS 180-4 §6.4). -/
-def sha512 (s : String) : String :=
+@[no_expose] def sha512 (s : String) : String :=
   sha512core s #[0x6a09e667f3bcc908, 0xbb67ae8584caa73b, 0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1,
     0x510e527fade682d1, 0x9b05688c2b3e6c1f, 0x1f83d9abfb41bd6b, 0x5be0cd19137e2179] 8
 
 /-- SHA-384 (FIPS 180-4 §6.5). -/
-def sha384 (s : String) : String :=
+@[no_expose] def sha384 (s : String) : String :=
   sha512core s #[0xcbbb9d5dc1059ed8, 0x629a292a367cd507, 0x9159015a3070dd17, 0x152fecd8f70e5939,
     0x67332667ffc00b31, 0x8eb44a8768581511, 0xdb0c2e0d64f98fa7, 0x47b5481dbefa4fa4] 6
 

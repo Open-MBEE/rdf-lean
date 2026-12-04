@@ -1,5 +1,8 @@
-import LeanRDF.Cert.Check
-import LeanRDF.Entailment.Clash
+module
+public import LeanRDF.Cert.Check
+public import LeanRDF.Entailment.Clash
+
+@[expose] public section
 
 /-!
 # The clash checker

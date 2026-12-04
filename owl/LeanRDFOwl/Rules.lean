@@ -1,4 +1,7 @@
-import LeanRDFOwl.Semantics
+module
+public import LeanRDFOwl.Semantics
+
+public section
 
 /-!
 # The OWL 2 RL rules

@@ -1,4 +1,7 @@
-import LeanRDFShacl.Read
+module
+public import LeanRDFShacl.Read
+
+@[expose] public section
 
 /-!
 # Validation reports in Turtle

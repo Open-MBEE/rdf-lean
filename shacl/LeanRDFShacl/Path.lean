@@ -1,4 +1,7 @@
-import LeanRDFShacl.Vocab
+module
+public import LeanRDFShacl.Vocab
+
+@[expose] public section
 
 /-!
 # Property paths

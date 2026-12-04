@@ -1,4 +1,7 @@
-import LeanRDF.Core.Graph
+module
+public import LeanRDF.Core.Graph
+
+@[expose] public section
 
 /-!
 # Graph isomorphism

@@ -2,6 +2,13 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+### Changed
+
+- **Lean module system**: every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` is a module, so packages written with the module system can import them. Definitions are exposed unless they use a private helper; `Graph` and `Dataset` stay abstract. No theorem statement changes.
+  - Now public: `Vocab.rdf.mk`, `Vocab.rdfs.mk`, `Owl.o`, `Shacl.cc`, and the pattern helpers `v`, `c`, `tt`, `abc`, `abcProposition` of `LeanRDF.RDFS`.
+
 ## 0.6.0 — 2026-12-02
 
 ### Added

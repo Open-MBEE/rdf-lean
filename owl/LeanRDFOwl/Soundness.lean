@@ -1,4 +1,8 @@
-import LeanRDFOwl.Rules
+module
+public import LeanRDFOwl.Rules
+import all LeanRDFOwl.Rules
+
+@[expose] public section
 
 /-!
 # Soundness of the OWL 2 RL rules

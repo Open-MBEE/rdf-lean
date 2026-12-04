@@ -1,4 +1,7 @@
-import LeanRDF.Xsd.Lexical
+module
+public import LeanRDF.Xsd.Lexical
+
+@[expose] public section
 
 /-!
 # `xsd:dateTime`
@@ -78,7 +81,7 @@ private def expectC (c : Char) : List Char → Option (List Char)
 
 /-- The `xsd:dateTime` lexical mapping (XSD 1.1 §3.3.7.2):
 `-?YYYY-MM-DDThh:mm:ss(.s+)?(Z|(+|-)hh:mm)?`. -/
-def parse (s : String) : Option DateTime := do
+@[no_expose] def parse (s : String) : Option DateTime := do
   let l := trimWS s.toList
   let (neg, l) := match l with | '-' :: r => (true, r) | r => (false, r)
   let yds := l.takeWhile Char.isDigit
@@ -128,7 +131,7 @@ def parse (s : String) : Option DateTime := do
 private def pad2 (n : Nat) : String := if n < 10 then "0" ++ toString n else toString n
 
 /-- The canonical lexical form (XSD 1.1 §3.3.7.2): the timezone, if any, normalized to `Z`. -/
-def canonical (v : DateTime) : String :=
+@[no_expose] def canonical (v : DateTime) : String :=
   let v := match v.tz with
     | none => v
     | some _ =>

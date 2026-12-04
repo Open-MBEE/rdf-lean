@@ -189,6 +189,8 @@ Every LeanRDF package pins `leanprover/lean4:v4.37.0-rc1`. lean-elpi v0.3.3 pins
 
 In 4.37 a `match` with a wildcard adds `Classical.choice` to a declaration's axioms, so the core sets `backward.match.sparseCases := false` to keep the pinned axioms. A 4.36.0 port (PR #2) was folded into this one.
 
+Lean 4.36.0 is also supported: no source file depends on 4.37, and CI builds and tests every package on 4.36.0 with `scripts/toolchain.sh`. Two differences are known: 4.36 has no JSON nesting limit, so deeply nested input is rejected at its end and not at level 10,000, and one `simp only []` in `sparql/` is a no-op there.
+
 - source:: `lean-toolchain` of each LeanRDF package; `lean-toolchain` of lean-elpi v0.3.3
 - constrains:: [[decisions#Dependency-free core package]] {strength: must}
 

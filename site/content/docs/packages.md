@@ -39,7 +39,7 @@ require «leanrdf-gate» from git "https://github.com/Volland/rdf-lean" @ "main"
 require «leanrdf-elpi» from git "https://github.com/Volland/rdf-lean" @ "main" / "elpi"
 ```
 
-Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, and `v0.6.0` added `leanrdf-gate`.
+Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. A project on Lean 4.36.0 keeps its toolchain with `lake update --keep-toolchain`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, and `v0.6.0` added `leanrdf-gate`.
 
 ## Imports
 

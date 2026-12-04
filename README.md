@@ -38,7 +38,7 @@ The libraries contain no `sorry` and no new axioms. They use only `propext`, `Qu
 
 ## Quick start
 
-Install [elan](https://github.com/leanprover/elan). Every package pins Lean 4.37.0-rc1.
+Install [elan](https://github.com/leanprover/elan). Every package pins Lean 4.37.0-rc1; Lean 4.36.0 is also supported and tested in CI (`scripts/toolchain.sh v4.36.0`).
 
 ```bash
 git clone https://github.com/Volland/rdf-lean && cd rdf-lean

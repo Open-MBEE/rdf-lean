@@ -123,3 +123,15 @@ jobs:
           test: true
       - name: Examples (write gate)
         run: scripts/examples.sh gate
+
+  lean-4-36:
+    name: every package on Lean 4.36.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+      - name: Build and test on Lean 4.36.0
+        run: scripts/toolchain.sh v4.36.0

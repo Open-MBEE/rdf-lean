@@ -8,6 +8,7 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 
 - **Lean module system**: every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` is a module, so packages written with the module system can import them. Definitions are exposed unless they use a private helper; `Graph` and `Dataset` stay abstract. No theorem statement changes.
   - Now public: `Vocab.rdf.mk`, `Vocab.rdfs.mk`, `Owl.o`, `Shacl.cc`, and the pattern helpers `v`, `c`, `tt`, `abc`, `abcProposition` of `LeanRDF.RDFS`.
+- **Lean 4.36.0 is supported** beside the pinned 4.37.0-rc1: CI builds and tests every package on it (`scripts/toolchain.sh v4.36.0`). On 4.36 deeply nested JSON is rejected at the end of the input, not at level 10,000, because that limit is Lean 4.37's.
 
 ## 0.6.0 — 2026-12-02
 

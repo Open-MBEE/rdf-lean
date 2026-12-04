@@ -189,9 +189,12 @@ Every LeanRDF package pins `leanprover/lean4:v4.37.0-rc1`. lean-elpi v0.3.3 pins
 
 In 4.37 a `match` with a wildcard adds `Classical.choice` to a declaration's axioms, so the core sets `backward.match.sparseCases := false` to keep the pinned axioms. A 4.36.0 port (PR #2) was folded into this one.
 
-Lean 4.36.0 is also supported: no source file depends on 4.37, and CI builds and tests every package on 4.36.0 with `scripts/toolchain.sh`. Two differences are known: 4.36 has no JSON nesting limit, so deeply nested input is rejected at its end and not at level 10,000, and one `simp only []` in `sparql/` is a no-op there.
+Lean 4.36.0 is also supported: no source file depends on 4.37, and CI builds and tests every package on 4.36.0 with `scripts/toolchain.sh`. Two differences are known: 4.36 has no JSON nesting limit, so deeply nested input is rejected at its end and not at level 10,000, and one `simp only []` in `sparql/` is a no-op there. The check tests expect the message of the Lean they are built with, so a lost nesting limit on 4.37 fails them.
+
+`scripts/toolchain.sh` saves each `lean-toolchain` as `lean-toolchain.pinned`, writes the other version, and moves the saved files back on exit, also after an interrupt or a kill signal. A saved file left by a run that could not restore is kept by the next run and not overwritten, so the pinned version is never lost.
 
 - source:: `lean-toolchain` of each LeanRDF package; `lean-toolchain` of lean-elpi v0.3.3
+- constrains:: [[scripts/check_release.py#check_toolchain_job]] {strength: must, note: "requires the CI job that runs scripts/toolchain.sh v4.36.0 on every package"}
 - constrains:: [[decisions#Dependency-free core package]] {strength: must}
 
 ## lean-elpi has no dependencies

@@ -68,6 +68,17 @@ def check_ci_workflow():
             errs.append(f"ci.yaml lacks `{needle}`")
     return errs
 
+# The second supported toolchain is tested only if CI runs scripts/toolchain.sh on it.
+def check_toolchain_job():
+    s, errs = read(".github/workflows/ci.yaml"), []
+    if "run: scripts/toolchain.sh v4.36.0" not in s:
+        errs.append("ci.yaml does not run `scripts/toolchain.sh v4.36.0`")
+    sh = read("scripts/toolchain.sh")
+    for p in (Path(f).parent.as_posix() for f in PACKAGES):
+        if f" {p} " not in f" {re.search(r'PACKAGES="([^"]*)"', sh).group(1)} ":
+            errs.append(f"scripts/toolchain.sh does not build package `{p}`")
+    return errs
+
 # @tg: verifies:: [[openspec:release#Continuous integration#Pages actions off Node 20]] {level: integration}
 def check_pages_actions():
     errs = []
@@ -111,7 +122,8 @@ def check_online():
     return errs
 
 def main():
-    checks = [check_licence, check_metadata, check_ci_workflow, check_pages_actions]
+    checks = [check_licence, check_metadata, check_ci_workflow, check_toolchain_job,
+              check_pages_actions]
     if "--online" in sys.argv:
         checks.append(check_online)
     errs = [e for c in checks for e in c()]

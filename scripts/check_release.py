@@ -71,7 +71,8 @@ def check_ci_workflow():
 # The second supported toolchain is tested only if CI runs scripts/toolchain.sh on it.
 def check_toolchain_job():
     s, errs = read(".github/workflows/ci.yaml"), []
-    if "run: scripts/toolchain.sh v4.36.0" not in s:
+    # a whole line, so a commented-out step does not count
+    if not re.search(r"^\s*run: scripts/toolchain\.sh v4\.36\.0\s*$", s, re.M):
         errs.append("ci.yaml does not run `scripts/toolchain.sh v4.36.0`")
     sh = read("scripts/toolchain.sh")
     for p in (Path(f).parent.as_posix() for f in PACKAGES):

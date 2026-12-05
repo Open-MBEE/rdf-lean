@@ -1570,3 +1570,16 @@ A removed triple must be the triple of a store record live now; each such record
 - motivated_by:: [[decisions#Bitemporal records with eid references]] {weight: primary}
 - motivated_by:: [[constraints#tiramemsu record model]]
 - introduced_by:: [[changes#add-write-gate]]
+
+## RDFC orders of a hash group read one at a time
+
+Hash N-Degree Quads reads the orders of a group of related blank nodes by index, so the work limit stops a large group before its `k!` orders exist.
+
+**Context.** The loop ran over `permutations group`, a strict list, and counted each order against the limit only when it reached it. Two stars with a blank hub and 12 blank leaves took 7.8 GB before the limit of 12,600 was reported, and 13 leaves ran out of memory.
+
+**Decision.** The loop runs over the indexes below `factorial group.length` and builds each order with `nthPermutation`. `permutations` stays as the definition of the sequence, and `permutations_eq_map_nthPermutation` proves that reading by index gives the same orders in the same sequence. The limit and what counts as a unit of work do not change.
+
+**Consequences.** The same datasets canonicalize, with the same labels, and the same datasets reach the limit, with the same message. Past the limit the cost is the limit, not the size of the group: stars of 13 and of 40 leaves are refused in under a second. `Tests/Canon/Scenarios.lean` holds the 13-leaf case.
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]

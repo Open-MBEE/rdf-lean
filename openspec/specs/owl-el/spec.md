@@ -19,6 +19,14 @@ TBD - created by archiving change add-owl-el. Update Purpose after archive.
 - **WHEN** a certificate derives `:Hand ⊑ :R2` from `:Hand ⊑ :R1`, `:R1 = ∃:hasPart.:Thumb`, `:Thumb ⊑ :Finger` and `:R2 = ∃:hasPart.:Finger` with `el-ex`
 - **THEN** the checker accepts it under `owlELRules`
 
+#### Scenario: Intersection patterns with caller-chosen list nodes
+- **WHEN** `Build.int2` or `Build.int3` is given names for its list-node variables
+- **THEN** its patterns are the `owl:intersectionOf` triple and the `rdf:first` and `rdf:rest` triples over exactly those nodes, ending in `rdf:nil`
+
+#### Scenario: Two intersection patterns share no variable
+- **WHEN** two `Build.int2` patterns are built with different class and list-node names
+- **THEN** no variable occurs in both
+
 ### Requirement: EL soundness
 Every rule in `elRules` SHALL be proven sound against `IsOWL`, and `Derives owlELRules g t` SHALL imply `g.OWLEntails (Graph.singleton t)`, with no `sorry` and only Lean's standard axioms.
 

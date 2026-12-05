@@ -1,7 +1,7 @@
 module
-public import LeanRDFOwl.Semantics
+public import LeanRDFOwl.Rules
 
-public section
+@[expose] public section
 
 /-!
 # The OWL 2 RL clash rules
@@ -17,11 +17,11 @@ namespace LeanRDF.Owl
 
 open Vocab
 
-private def v (n : String) : Pat := .var n
-private def c (i : IRI) : Pat := .const (.iri i)
-private def ty : Pat := c rdf.type
-private def T (s p o : Pat) : TPat := ⟨s, p, o⟩
-private def K (name : String) (body : List TPat) : ClashRule := { name, body }
+open Build
+
+-- @tg: implements:: [[decisions#Core, OWL and SHACL libraries are Lean modules]]
+/-- The clash rule named `name` with premises `body`. -/
+def Build.K (name : String) (body : List TPat) : ClashRule := { name, body }
 
 /-! ## Equality (Table 4) -/
 

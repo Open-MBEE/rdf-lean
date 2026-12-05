@@ -1,6 +1,5 @@
 module
 public import LeanRDFOwl.Clash
-import all LeanRDFOwl.Clash
 public import LeanRDFOwl.Soundness
 public import LeanRDFOwl.ELSoundness
 

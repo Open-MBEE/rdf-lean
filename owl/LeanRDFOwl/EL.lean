@@ -1,8 +1,7 @@
 module
 public import LeanRDFOwl.Rules
-import all LeanRDFOwl.Rules
 
-public section
+@[expose] public section
 
 /-!
 # The EL completion rules
@@ -18,41 +17,48 @@ namespace LeanRDF.Owl
 
 open Vocab
 
-private def v (n : String) : Pat := .var n
-private def c (i : IRI) : Pat := .const (.iri i)
-private def T (s p o : Pat) : TPat := ⟨s, p, o⟩
-private def R (name : String) (body : List TPat) (head : TPat) : Rule := { name, body, head }
-private def sub (a b : String) : TPat := T (v a) (c rdfs.subClassOf) (v b)
+open Build
 
-/-- `x` is the intersection of the list `a, b`. -/
-private def int2 (x a b : String) : List TPat :=
-  [T (v x) (c intersectionOf) (v "l"), T (v "l") (c rdf.first) (v a), T (v "l") (c rdf.rest) (v "l2"),
-   T (v "l2") (c rdf.first) (v b), T (v "l2") (c rdf.rest) (c rdf.nil)]
+namespace Build
 
-/-- `x` is the intersection of the list `a, b, d`. -/
-private def int3 (x a b d : String) : List TPat :=
-  [T (v x) (c intersectionOf) (v "l"), T (v "l") (c rdf.first) (v a), T (v "l") (c rdf.rest) (v "l2"),
-   T (v "l2") (c rdf.first) (v b), T (v "l2") (c rdf.rest) (v "l3"),
-   T (v "l3") (c rdf.first) (v d), T (v "l3") (c rdf.rest) (c rdf.nil)]
+-- @tg: implements:: [[decisions#Core, OWL and SHACL libraries are Lean modules]]
+/-- `a rdfs:subClassOf b`. -/
+def sub (a b : String) : TPat := T (v a) (c rdfs.subClassOf) (v b)
+
+/-- `x` is the intersection of the list `a, b`, whose nodes are the variables `l` and `l2`. Two
+intersection patterns in one rule need different node names to match independent lists. -/
+def int2 (x a b l l2 : String) : List TPat :=
+  [T (v x) (c intersectionOf) (v l), T (v l) (c rdf.first) (v a), T (v l) (c rdf.rest) (v l2),
+   T (v l2) (c rdf.first) (v b), T (v l2) (c rdf.rest) (c rdf.nil)]
+
+/-- `x` is the intersection of the list `a, b, d`, whose nodes are the variables `l`, `l2` and
+`l3`. Two intersection patterns in one rule need different node names to match independent lists. -/
+def int3 (x a b d l l2 l3 : String) : List TPat :=
+  [T (v x) (c intersectionOf) (v l), T (v l) (c rdf.first) (v a), T (v l) (c rdf.rest) (v l2),
+   T (v l2) (c rdf.first) (v b), T (v l2) (c rdf.rest) (v l3),
+   T (v l3) (c rdf.first) (v d), T (v l3) (c rdf.rest) (c rdf.nil)]
 
 /-- `r` is the existential restriction `∃p.d`. -/
-private def ex (r p d : String) : List TPat :=
+def ex (r p d : String) : List TPat :=
   [T (v r) (c someValuesFrom) (v d), T (v r) (c onProperty) (v p)]
 
+end Build
+
 /-- Intersection elimination: `C ⊑ A ⊓ B` gives `C ⊑ A` … -/
-def elIntE1 := R "el-int-e1" (sub "c" "x" :: int2 "x" "a" "b") (sub "c" "a")
+def elIntE1 := R "el-int-e1" (sub "c" "x" :: int2 "x" "a" "b" "l" "l2") (sub "c" "a")
 /-- … and `C ⊑ B`. -/
-def elIntE2 := R "el-int-e2" (sub "c" "x" :: int2 "x" "a" "b") (sub "c" "b")
+def elIntE2 := R "el-int-e2" (sub "c" "x" :: int2 "x" "a" "b" "l" "l2") (sub "c" "b")
 /-- For three conjuncts, the first … -/
-def elIntE13 := R "el-int-e1-3" (sub "c" "x" :: int3 "x" "a" "b" "d") (sub "c" "a")
+def elIntE13 := R "el-int-e1-3" (sub "c" "x" :: int3 "x" "a" "b" "d" "l" "l2" "l3") (sub "c" "a")
 /-- … the second … -/
-def elIntE23 := R "el-int-e2-3" (sub "c" "x" :: int3 "x" "a" "b" "d") (sub "c" "b")
+def elIntE23 := R "el-int-e2-3" (sub "c" "x" :: int3 "x" "a" "b" "d" "l" "l2" "l3") (sub "c" "b")
 /-- … and the third. -/
-def elIntE3 := R "el-int-e3" (sub "c" "x" :: int3 "x" "a" "b" "d") (sub "c" "d")
+def elIntE3 := R "el-int-e3" (sub "c" "x" :: int3 "x" "a" "b" "d" "l" "l2" "l3") (sub "c" "d")
 /-- Intersection introduction: `C ⊑ A` and `C ⊑ B` give `C ⊑ A ⊓ B`. -/
-def elIntI2 := R "el-int-i2" (sub "c" "a" :: sub "c" "b" :: int2 "x" "a" "b") (sub "c" "x")
+def elIntI2 := R "el-int-i2" (sub "c" "a" :: sub "c" "b" :: int2 "x" "a" "b" "l" "l2") (sub "c" "x")
 /-- … and for three conjuncts. -/
-def elIntI3 := R "el-int-i3" (sub "c" "a" :: sub "c" "b" :: sub "c" "d" :: int3 "x" "a" "b" "d")
+def elIntI3 := R "el-int-i3"
+  (sub "c" "a" :: sub "c" "b" :: sub "c" "d" :: int3 "x" "a" "b" "d" "l" "l2" "l3")
   (sub "c" "x")
 /-- Existential monotonicity: `C ⊑ ∃p.D` and `D ⊑ E` give `C ⊑ ∃p.E`. -/
 def elEx := R "el-ex" (sub "c" "r" :: ex "r" "p" "d" ++ sub "d" "e" :: ex "s" "p" "e") (sub "c" "s")

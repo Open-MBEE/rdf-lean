@@ -27,8 +27,26 @@ example : eqDiff1 ∈ owlClashRules := by simp [owlClashRules]
 
 example : eqDiff1.body.length = 2 ∧ eqDiff1.name = "eq-diff1" := ⟨rfl, rfl⟩
 
-/-- Two intersection patterns with different node names share no list variable. -/
-example : ((Build.int2 "x" "a" "b" "l" "l2").map (·.s)).all
-    (fun s => !((Build.int2 "y" "d" "e" "m" "m2").map (·.s)).contains s) = true := by decide
+/-- `int2` with its own node names: every pattern, the `rdf:rest` links included. -/
+example : Build.int2 "y" "d" "e" "m" "m2" =
+    [⟨.var "y", .const (.iri intersectionOf), .var "m"⟩,
+     ⟨.var "m", .const (.iri Vocab.rdf.first), .var "d"⟩,
+     ⟨.var "m", .const (.iri Vocab.rdf.rest), .var "m2"⟩,
+     ⟨.var "m2", .const (.iri Vocab.rdf.first), .var "e"⟩,
+     ⟨.var "m2", .const (.iri Vocab.rdf.rest), .const (.iri Vocab.rdf.nil)⟩] := rfl
+
+/-- `int3` with its own node names. -/
+example : Build.int3 "y" "d" "e" "f" "m" "m2" "m3" =
+    [⟨.var "y", .const (.iri intersectionOf), .var "m"⟩,
+     ⟨.var "m", .const (.iri Vocab.rdf.first), .var "d"⟩,
+     ⟨.var "m", .const (.iri Vocab.rdf.rest), .var "m2"⟩,
+     ⟨.var "m2", .const (.iri Vocab.rdf.first), .var "e"⟩,
+     ⟨.var "m2", .const (.iri Vocab.rdf.rest), .var "m3"⟩,
+     ⟨.var "m3", .const (.iri Vocab.rdf.first), .var "f"⟩,
+     ⟨.var "m3", .const (.iri Vocab.rdf.rest), .const (.iri Vocab.rdf.nil)⟩] := rfl
+
+/-- Two intersection patterns with different node names share no variable. -/
+example : ((Build.int2 "x" "a" "b" "l" "l2").flatMap TPat.vars).all
+    (fun n => !((Build.int2 "y" "d" "e" "m" "m2").flatMap TPat.vars).contains n) = true := by decide
 
 end OwlTests.Module

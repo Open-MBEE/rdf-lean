@@ -1,5 +1,8 @@
-import Std.Data.HashSet
-import LeanRDF.Core.Triple
+module
+public import Std.Data.HashSet
+public import LeanRDF.Core.Triple
+
+@[expose] public section
 
 /-!
 # Graphs
@@ -32,24 +35,24 @@ namespace Graph
 private def mk (s : Std.HashSet Triple) : Graph :=
   ⟨s, Thunk.mk fun _ => s.toList.mergeSort (fun a b => compare a b != .gt), rfl⟩
 
-instance : Membership Triple Graph := ⟨fun g t => t ∈ g.triples⟩
+@[no_expose] instance : Membership Triple Graph := ⟨fun g t => t ∈ g.triples⟩
 
 private theorem mem_def {g : Graph} {t : Triple} : t ∈ g ↔ t ∈ g.triples := Iff.rfl
 
-instance (t : Triple) (g : Graph) : Decidable (t ∈ g) :=
+@[no_expose] instance (t : Triple) (g : Graph) : Decidable (t ∈ g) :=
   decidable_of_iff (g.triples.contains t) (by rw [mem_def, Std.HashSet.mem_iff_contains])
 
 /-- The empty graph. -/
-def empty : Graph := mk ∅
+@[no_expose] def empty : Graph := mk ∅
 
 instance : EmptyCollection Graph := ⟨empty⟩
 
 /-- Add one triple. -/
-def insert (t : Triple) (g : Graph) : Graph := mk (g.triples.insert t)
+@[no_expose] def insert (t : Triple) (g : Graph) : Graph := mk (g.triples.insert t)
 
 /-- Set union of two graphs. Blank nodes with the same label are the same node; this is union,
 not merge (RDF 1.1 Semantics §4). -/
-def union (g h : Graph) : Graph := mk (g.triples ∪ h.triples)
+@[no_expose] def union (g h : Graph) : Graph := mk (g.triples ∪ h.triples)
 
 instance : Union Graph := ⟨union⟩
 
@@ -57,17 +60,17 @@ instance : Union Graph := ⟨union⟩
 def singleton (t : Triple) : Graph := insert t empty
 
 /-- The graph of the triples in a list. -/
-def ofList (l : List Triple) : Graph := mk (Std.HashSet.ofList l)
+@[no_expose] def ofList (l : List Triple) : Graph := mk (Std.HashSet.ofList l)
 
 /-- The triples of a graph, each once, sorted by `Ord Triple`. The sort runs on the first call
 and is cached in the graph. -/
-def toList (g : Graph) : List Triple := g.sorted.get
+@[no_expose] def toList (g : Graph) : List Triple := g.sorted.get
 
 private theorem toList_eq (g : Graph) :
     g.toList = g.triples.toList.mergeSort (fun a b => compare a b != .gt) := g.sorted_eq
 
 /-- The number of triples. -/
-def size (g : Graph) : Nat := g.triples.size
+@[no_expose] def size (g : Graph) : Nat := g.triples.size
 
 @[simp] theorem mem_empty (t : Triple) : t ∉ (∅ : Graph) := by
   show ¬ t ∈ (∅ : Std.HashSet Triple)

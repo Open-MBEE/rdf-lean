@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Relative IRI resolution
 
@@ -20,7 +24,7 @@ structure IriRef where
 private def isSchemeChar (c : Char) : Bool := c.isAlphanum || c == '+' || c == '-' || c == '.'
 
 /-- Split a reference into components (RFC 3986 Appendix B). -/
-def IriRef.parse (s : String) : IriRef :=
+@[no_expose] def IriRef.parse (s : String) : IriRef :=
   let cs := s.toList
   -- scheme: up to the first ':' if it comes before any '/', '?' or '#'
   let (scheme, rest) :=
@@ -54,7 +58,7 @@ private def dropLastSegment (out : List Char) : List Char :=
   | none => []
 
 /-- Remove dot segments (RFC 3986 §5.2.4). -/
-partial def removeDotSegments (path : String) : String :=
+@[no_expose] partial def removeDotSegments (path : String) : String :=
   let rec go (input out : List Char) : List Char :=
     match input with
     | [] => out
@@ -87,7 +91,7 @@ def IriRef.toString (r : IriRef) : String :=
 
 -- @tg: implements:: [[openspec:turtle#IRI resolution]]
 /-- Resolve a reference against a base IRI (RFC 3986 §5.2.2, strict). -/
-def resolve (base ref : String) : String :=
+@[no_expose] def resolve (base ref : String) : String :=
   let b := IriRef.parse base
   let r := IriRef.parse ref
   let t : IriRef :=

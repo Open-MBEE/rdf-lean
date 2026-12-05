@@ -1,4 +1,7 @@
-import LeanRDFShacl.Path
+module
+public import LeanRDFShacl.Path
+
+@[expose] public section
 
 /-!
 # Shapes
@@ -174,7 +177,8 @@ def lessB (orEq : Bool) (v w : Term) : Bool :=
 
 /-! ## Constraint component IRIs -/
 
-private def cc (n : String) : IRI := sh.iri (n ++ "ConstraintComponent")
+/-- The IRI of the SHACL constraint component named `n` (`sh:{n}ConstraintComponent`). -/
+def cc (n : String) : IRI := sh.iri (n ++ "ConstraintComponent")
 
 def TermTest.iri : TermTest → IRI
   | .datatype _ => cc "Datatype"

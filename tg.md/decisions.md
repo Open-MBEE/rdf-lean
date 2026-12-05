@@ -1570,3 +1570,29 @@ A removed triple must be the triple of a store record live now; each such record
 - motivated_by:: [[decisions#Bitemporal records with eid references]] {weight: primary}
 - motivated_by:: [[constraints#tiramemsu record model]]
 - introduced_by:: [[changes#add-write-gate]]
+
+## Core, OWL and SHACL libraries are Lean modules
+
+Every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` starts with `module`, so a package written with the module system can import them. Definitions are exposed unless they use a private helper.
+
+**Context.** A Lean module cannot import a file that is not a module, so a downstream package that requires the module system could build LeanRDF but not import it.
+
+**Decision.** Imports are `public import` and each file opens one `@[expose] public section`, which keeps what an importer can unfold as it was. A definition whose body names a private declaration is `@[no_expose]`: `Graph` and `Dataset` stay abstract behind their `mem_*` theorems, and the parsers, hashes and regex engine keep their helpers private. The pattern helpers of the RDFS rules and the IRI builders of the vocabularies are public, because the rule sets and vocabulary constants must unfold in soundness proofs of other packages. In `owl/` the rule files are not exposed and their soundness files use `import all`. The tests, SPARQL, statement graphs, the checker, the gate and the Elpi bridge are not modules; they import the libraries unchanged.
+
+**Consequences.** A module importer proves facts about graphs through the API theorems, not by unfolding. `Tests/Module`, `OwlTests/Module` and `ShaclTests/Module` are modules that import each library, so the build fails if a file stops being a module.
+
+- motivated_by:: [[constraints#Lake requires per package]]
+- motivated_by:: [[decisions#Layers as packages in one repository]]
+
+## RDFC orders of a hash group read one at a time
+
+Hash N-Degree Quads reads the orders of a group of related blank nodes by index, so the work limit stops a large group before its `k!` orders exist.
+
+**Context.** The loop ran over `permutations group`, a strict list, and counted each order against the limit only when it reached it. In two stars with a blank hub and `n` blank leaves, a hub reached from one leaf has the `n - 1` others in one group. With 12 leaves the list took 7.8 GB before the limit of 12,600 was reported, and with 13 leaves it ran out of memory.
+
+**Decision.** The loop runs over indexes and builds each order with `nthPermutationOfLength`, which is `nthPermutation` given the length of the group (`nthPermutationOfLength_eq`). `permutations` stays as the definition of the sequence, and `permutations_eq_map_nthPermutation` proves that reading by index gives the same orders in the same sequence. The number of turns is `factorialMin size (limit + 1)`, the smaller of `size !` and `limit + 1` (`factorialMin_eq`), computed without the factorial: every turn counts one unit of work, so the limit ends the loop before turn `limit + 1`. The limit and what counts as a unit of work do not change.
+
+**Consequences.** The same datasets canonicalize, with the same labels, and the same datasets reach the limit, with the same message. The limit bounds the number of orders examined, not the time of one: building an order of a group of `k` takes up to `k²` steps, as the path of one order already did. Stars of 13 and of 40 leaves are refused in under a second. `Tests/Canon/Scenarios.lean` holds the 13-leaf case.
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]

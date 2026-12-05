@@ -1,5 +1,8 @@
-import Std.Data.HashMap
-import LeanRDF.Model.Check
+module
+public import Std.Data.HashMap
+public import LeanRDF.Model.Check
+
+@[expose] public section
 
 /-!
 # The canonical presentation of a closure
@@ -69,7 +72,7 @@ private def St.fresh (s : St) (k : SortKind) : Nat × St := (s.kinds.size, { s w
 
 -- @tg: implements:: [[openspec:countermodels#Countermodel finder]]
 /-- The canonical presentation of a closure (which includes `repTriples`). -/
-def build (closure : List Triple) : Presentation := Id.run do
+@[no_expose] def build (closure : List Triple) : Presentation := Id.run do
   let mut st : St := {}
   -- the default sorts, in a fixed order
   let (s0, st1) := st.fresh .base; st := st1          -- 0: unlisted IRIs

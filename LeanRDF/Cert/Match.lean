@@ -1,4 +1,7 @@
-import LeanRDF.Entailment.Rule
+module
+public import LeanRDF.Entailment.Rule
+
+@[expose] public section
 
 /-!
 # Pattern matching

@@ -1,4 +1,7 @@
-import LeanRDFOwl.Lists
+module
+public import LeanRDFOwl.Lists
+
+@[expose] public section
 
 /-!
 # OWL conditions

@@ -1,6 +1,9 @@
-import LeanRDF.Entailment.Rule
-import LeanRDF.Core.Vocab
-import LeanRDF.Semantics.Axioms
+module
+public import LeanRDF.Entailment.Rule
+public import LeanRDF.Core.Vocab
+public import LeanRDF.Semantics.Axioms
+
+@[expose] public section
 
 /-!
 # The RDFS rule set
@@ -16,9 +19,12 @@ namespace LeanRDF.RDFS
 
 open Vocab Semantics
 
-private def v (n : String) : Pat := .var n
-private def c (i : IRI) : Pat := .const (.iri i)
-private def tt (s p o : Pat) : Pat := .triple s p o
+/-- The pattern variable named `n`. -/
+def v (n : String) : Pat := .var n
+/-- The constant pattern for the IRI `i`. -/
+def c (i : IRI) : Pat := .const (.iri i)
+/-- The triple-term pattern with subject `s`, predicate `p` and object `o`. -/
+def tt (s p o : Pat) : Pat := .triple s p o
 
 /-- rdfs2 (RDF 1.1 Semantics §9.2.1): `aaa rdfs:domain xxx . yyy aaa zzz .` ⇒ `yyy rdf:type xxx .` -/
 def rdfs2 : Rule :=
@@ -118,10 +124,10 @@ def grdfD1DirLang : Rule :=
     head := ⟨v "lll", c rdf.type, c rdf.dirLangString⟩, guards := [.dirLangLiteral "lll"] }
 
 /-- The triple-term pattern `<<( aaa bbb ccc )>>` of the proposition rules. -/
-private def abc : Pat := tt (v "aaa") (v "bbb") (v "ccc")
+def abc : Pat := tt (v "aaa") (v "bbb") (v "ccc")
 
 /-- The head `<<( aaa bbb ccc )>> rdf:type rdfs:Proposition` of the proposition rules. -/
-private def abcProposition : TPat := ⟨abc, c rdf.type, c rdfs.Proposition⟩
+def abcProposition : TPat := ⟨abc, c rdf.type, c rdfs.Proposition⟩
 
 /-- Grdfs14 for a subject (RDF 1.2 Semantics §9.2.1, rdfs14 typing the triple term itself):
 `<<( aaa bbb ccc )>> xxx yyy .` ⇒ `<<( aaa bbb ccc )>> rdf:type rdfs:Proposition .` -/

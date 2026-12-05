@@ -1,4 +1,7 @@
-import LeanRDF.Model.Presentation
+module
+public import LeanRDF.Model.Presentation
+
+@[expose] public section
 
 /-!
 # The interpretation of a presentation

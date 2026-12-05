@@ -1,5 +1,8 @@
-import LeanRDF.Model.Index
-import LeanRDF.Parse.NTriples.Serializer
+module
+public import LeanRDF.Model.Index
+public import LeanRDF.Parse.NTriples.Serializer
+
+@[expose] public section
 
 /-!
 # The model checker

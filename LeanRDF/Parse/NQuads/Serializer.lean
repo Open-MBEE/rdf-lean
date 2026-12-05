@@ -1,5 +1,8 @@
-import LeanRDF.Core.Dataset
-import LeanRDF.Parse.NTriples.Serializer
+module
+public import LeanRDF.Core.Dataset
+public import LeanRDF.Parse.NTriples.Serializer
+
+@[expose] public section
 
 /-!
 # Canonical N-Quads serializer

@@ -1,28 +1,31 @@
-import LeanRDF.Core.Term
-import LeanRDF.Core.Vocab
-import LeanRDF.Core.Literal
-import LeanRDF.Core.Triple
-import LeanRDF.Core.Graph
-import LeanRDF.Core.Iso
-import LeanRDF.Core.Dataset
-import LeanRDF.Parse.NTriples.Parser
-import LeanRDF.Parse.NTriples.Serializer
-import LeanRDF.Parse.Turtle.Parser
-import LeanRDF.Parse.NQuads.Parser
-import LeanRDF.Parse.NQuads.Serializer
-import LeanRDF.Parse.TriG.Parser
-import LeanRDF.Xsd.Compare
-import LeanRDF.Text.Regex
-import LeanRDF.Text.Hash
-import LeanRDF.Canon.Digest
-import LeanRDF.Semantics.Entails
-import LeanRDF.Entailment.Soundness
-import LeanRDF.Cert.Check
-import LeanRDF.Cert.Json
-import LeanRDF.Cert.Datalog
-import LeanRDF.Cert.Clash
-import LeanRDF.Model.Json
-import LeanRDF.Model.Canonical
+module
+public import LeanRDF.Core.Term
+public import LeanRDF.Core.Vocab
+public import LeanRDF.Core.Literal
+public import LeanRDF.Core.Triple
+public import LeanRDF.Core.Graph
+public import LeanRDF.Core.Iso
+public import LeanRDF.Core.Dataset
+public import LeanRDF.Parse.NTriples.Parser
+public import LeanRDF.Parse.NTriples.Serializer
+public import LeanRDF.Parse.Turtle.Parser
+public import LeanRDF.Parse.NQuads.Parser
+public import LeanRDF.Parse.NQuads.Serializer
+public import LeanRDF.Parse.TriG.Parser
+public import LeanRDF.Xsd.Compare
+public import LeanRDF.Text.Regex
+public import LeanRDF.Text.Hash
+public import LeanRDF.Canon.Digest
+public import LeanRDF.Semantics.Entails
+public import LeanRDF.Entailment.Soundness
+public import LeanRDF.Cert.Check
+public import LeanRDF.Cert.Json
+public import LeanRDF.Cert.Datalog
+public import LeanRDF.Cert.Clash
+public import LeanRDF.Model.Json
+public import LeanRDF.Model.Canonical
+
+@[expose] public section
 
 /-!
 # LeanRDF

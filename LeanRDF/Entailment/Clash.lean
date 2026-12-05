@@ -1,4 +1,7 @@
-import LeanRDF.Entailment.Soundness
+module
+public import LeanRDF.Entailment.Soundness
+
+@[expose] public section
 
 /-!
 # Clash rules

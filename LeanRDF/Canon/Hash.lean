@@ -280,9 +280,8 @@ partial def hashNDegree (c : Ctx) (n : BlankNode) (issuer : Issuer) : Work (Stri
     data := data ++ h
     let mut chosenPath := ""
     let mut chosenIssuer : Option Issuer := none
-    -- One permutation at a time: building `permutations group` would take `group.length !`
-    -- lists before the work limit could stop it. Each turn counts one unit of work, so `tick`
-    -- fails before turn `c.limit + 1`, and the number of turns need not be computed past it.
+    -- One order at a time: `permutations group` would be `group.length !` lists before any `tick`.
+    -- `tick` passes at most `c.limit` times in all, so capping the turns at `c.limit + 1` loses no error.
     let group := (hn.getD h #[]).toList
     let size := group.length
     for k in [0:factorialMin size (c.limit + 1)] do

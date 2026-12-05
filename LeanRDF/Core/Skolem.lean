@@ -8,10 +8,11 @@ public import LeanRDF.Core.Dataset
 
 Skolemization replaces blank nodes by IRIs minted for them, and RDF 1.1 Concepts §3.5 recommends
 the well-known path `/.well-known/genid/` for such IRIs, so that a system can recognize them and
-turn them back into blank nodes. `skolemize` and `unskolemize` act in every position of a triple
-or quad and inside triple terms at any depth. They are inverse on data none of whose IRIs is
-already a skolem IRI of the same authority (`SkolemFree`), and skolemized data has no blank node
-(`Ground`).
+turn them back into blank nodes. `skolemize` acts in every position of a triple or quad and inside
+triple terms at any depth. `unskolemize` acts in the same positions except the predicate: a
+predicate of RDF is an IRI and never stands for a blank node. They are inverse on data whose
+subjects, objects and graph names have no skolem IRI of the same authority and whose predicates
+have no blank node (`SkolemFree`), and skolemized data has no blank node (`Ground`).
 -/
 
 namespace LeanRDF
@@ -41,19 +42,14 @@ def skolemize (base : String) : Term → Term
   | .triple s p o => .triple (skolemize base s) (skolemize base p) (skolemize base o)
   | t => t
 
-/-- Replace every skolem IRI of a term under `base` by the blank node it stands for. -/
+/-- Replace every skolem IRI of a term under `base` by the blank node it stands for. The predicate
+of a triple term is left as it is. -/
 def unskolemize (base : String) : Term → Term
   | .iri i => match skolemLabel? base i with
     | some l => .bnode ⟨l⟩
     | none => .iri i
-  | .triple s p o => .triple (unskolemize base s) (unskolemize base p) (unskolemize base o)
+  | .triple s p o => .triple (unskolemize base s) p (unskolemize base o)
   | t => t
-
-/-- No IRI of the term is a skolem IRI under `base`. -/
-def SkolemFree (base : String) : Term → Prop
-  | .iri i => skolemLabel? base i = none
-  | .triple s p o => SkolemFree base s ∧ SkolemFree base p ∧ SkolemFree base o
-  | _ => True
 
 /-- The term has no blank node, at any depth. -/
 def Ground : Term → Prop
@@ -61,17 +57,12 @@ def Ground : Term → Prop
   | .triple s p o => Ground s ∧ Ground p ∧ Ground o
   | _ => True
 
-/-- `SkolemFree` is decidable. -/
-def decSkolemFree (base : String) : (t : Term) → Decidable (t.SkolemFree base)
-  | .iri i => inferInstanceAs (Decidable (skolemLabel? base i = none))
-  | .bnode _ | .lit _ => isTrue trivial
-  | .triple s p o =>
-    have := decSkolemFree base s
-    have := decSkolemFree base p
-    have := decSkolemFree base o
-    inferInstanceAs (Decidable (SkolemFree base s ∧ SkolemFree base p ∧ SkolemFree base o))
-
-instance (base : String) : DecidablePred (SkolemFree base) := decSkolemFree base
+/-- The term is not a skolem IRI under `base`; in a triple term, the subject and the object are
+`SkolemFree` and the predicate has no blank node. -/
+def SkolemFree (base : String) : Term → Prop
+  | .iri i => skolemLabel? base i = none
+  | .triple s p o => SkolemFree base s ∧ Ground p ∧ SkolemFree base o
+  | _ => True
 
 /-- `Ground` is decidable. -/
 def decGround : (t : Term) → Decidable t.Ground
@@ -85,6 +76,27 @@ def decGround : (t : Term) → Decidable t.Ground
 
 instance : DecidablePred Ground := decGround
 
+/-- `SkolemFree` is decidable. -/
+def decSkolemFree (base : String) : (t : Term) → Decidable (t.SkolemFree base)
+  | .iri i => inferInstanceAs (Decidable (skolemLabel? base i = none))
+  | .bnode _ | .lit _ => isTrue trivial
+  | .triple s p o =>
+    have := decSkolemFree base s
+    have := decGround p
+    have := decSkolemFree base o
+    inferInstanceAs (Decidable (SkolemFree base s ∧ Ground p ∧ SkolemFree base o))
+
+instance (base : String) : DecidablePred (SkolemFree base) := decSkolemFree base
+
+/-- Skolemization leaves a term without blank nodes as it is. -/
+theorem skolemize_of_ground (base : String) (t : Term) (h : t.Ground) : t.skolemize base = t := by
+  induction t with
+  | bnode b => exact h.elim
+  | triple s p o hs hp ho =>
+    simp only [Ground] at h
+    simp [skolemize, hs h.1, hp h.2.1, ho h.2.2]
+  | _ => rfl
+
 theorem unskolemize_skolemize (base : String) (t : Term) (h : t.SkolemFree base) :
     (t.skolemize base).unskolemize base = t := by
   induction t with
@@ -93,7 +105,7 @@ theorem unskolemize_skolemize (base : String) (t : Term) (h : t.SkolemFree base)
   | lit l => rfl
   | triple s p o hs hp ho =>
     simp only [SkolemFree] at h
-    simp [skolemize, unskolemize, hs h.1, hp h.2.1, ho h.2.2]
+    simp [skolemize, unskolemize, hs h.1, skolemize_of_ground base p h.2.1, ho h.2.2]
 
 theorem ground_skolemize (base : String) (t : Term) : (t.skolemize base).Ground := by
   induction t with
@@ -108,20 +120,21 @@ namespace Triple
 def skolemize (base : String) (t : Triple) : Triple :=
   ⟨t.s.skolemize base, t.p.skolemize base, t.o.skolemize base⟩
 
-/-- Unskolemize the three terms of a triple. -/
+/-- Unskolemize the subject and the object of a triple; the predicate is left as it is. -/
 def unskolemize (base : String) (t : Triple) : Triple :=
-  ⟨t.s.unskolemize base, t.p.unskolemize base, t.o.unskolemize base⟩
+  ⟨t.s.unskolemize base, t.p, t.o.unskolemize base⟩
 
-/-- No IRI of the triple is a skolem IRI under `base`. -/
+/-- The subject and the object have no skolem IRI under `base` and the predicate has no blank
+node: the triples on which `unskolemize` undoes `skolemize`. -/
 def SkolemFree (base : String) (t : Triple) : Prop :=
-  t.s.SkolemFree base ∧ t.p.SkolemFree base ∧ t.o.SkolemFree base
+  t.s.SkolemFree base ∧ t.p.Ground ∧ t.o.SkolemFree base
 
 /-- The triple has no blank node. -/
 def Ground (t : Triple) : Prop := t.s.Ground ∧ t.p.Ground ∧ t.o.Ground
 
 theorem unskolemize_skolemize (base : String) (t : Triple) (h : t.SkolemFree base) :
     (t.skolemize base).unskolemize base = t := by
-  simp [skolemize, unskolemize, Term.unskolemize_skolemize, h.1, h.2.1, h.2.2]
+  simp [skolemize, unskolemize, Term.unskolemize_skolemize, Term.skolemize_of_ground, h.1, h.2.1, h.2.2]
 
 theorem ground_skolemize (base : String) (t : Triple) : (t.skolemize base).Ground :=
   ⟨Term.ground_skolemize base _, Term.ground_skolemize base _, Term.ground_skolemize base _⟩
@@ -138,7 +151,7 @@ def skolemize (base : String) (q : Quad) : Quad :=
 def unskolemize (base : String) (q : Quad) : Quad :=
   ofTriple (q.triple.unskolemize base) (q.g.map (·.unskolemize base))
 
-/-- No IRI of the quad, the graph name included, is a skolem IRI under `base`. -/
+/-- The triple of the quad is `SkolemFree` and so is the graph name. -/
 def SkolemFree (base : String) (q : Quad) : Prop :=
   q.triple.SkolemFree base ∧ ∀ n, q.g = some n → n.SkolemFree base
 
@@ -152,9 +165,9 @@ theorem unskolemize_skolemize (base : String) (q : Quad) (h : q.SkolemFree base)
   have e := Term.unskolemize_skolemize base
   cases g with
   | none => simp [skolemize, unskolemize, ofTriple, triple, Triple.skolemize, Triple.unskolemize,
-      e s hs, e p hp, e o ho]
+      e s hs, Term.skolemize_of_ground base p hp, e o ho]
   | some n => simp [skolemize, unskolemize, ofTriple, triple, Triple.skolemize, Triple.unskolemize,
-      e s hs, e p hp, e o ho, e n (hg n rfl)]
+      e s hs, Term.skolemize_of_ground base p hp, e o ho, e n (hg n rfl)]
 
 theorem ground_skolemize (base : String) (q : Quad) : (q.skolemize base).Ground := by
   refine ⟨Triple.ground_skolemize base _, fun n hn => ?_⟩
@@ -174,7 +187,7 @@ def skolemize (base : String) (g : Graph) : Graph := ofList (g.toList.map (·.sk
 /-- Unskolemize every triple of a graph. -/
 def unskolemize (base : String) (g : Graph) : Graph := ofList (g.toList.map (·.unskolemize base))
 
-/-- No IRI of the graph is a skolem IRI under `base`. -/
+/-- Every triple of the graph is `SkolemFree`. -/
 def SkolemFree (base : String) (g : Graph) : Prop := ∀ t, t ∈ g → t.SkolemFree base
 
 /-- The graph has no blank node. -/
@@ -188,7 +201,7 @@ theorem mem_unskolemize {base : String} {g : Graph} {t : Triple} :
     t ∈ g.unskolemize base ↔ ∃ u ∈ g, u.unskolemize base = t := by
   simp [unskolemize]
 
-/-- Skolemization is reversible on a graph without skolem IRIs of the authority. -/
+/-- Skolemization is reversible on a `SkolemFree` graph. -/
 theorem mem_unskolemize_skolemize {base : String} {g : Graph} (h : g.SkolemFree base)
     {t : Triple} : t ∈ (g.skolemize base).unskolemize base ↔ t ∈ g := by
   simp only [mem_unskolemize, mem_skolemize]
@@ -215,7 +228,7 @@ def skolemize (base : String) (d : Dataset) : Dataset := ofList (d.toList.map (�
 def unskolemize (base : String) (d : Dataset) : Dataset :=
   ofList (d.toList.map (·.unskolemize base))
 
-/-- No IRI of the dataset is a skolem IRI under `base`. -/
+/-- Every quad of the dataset is `SkolemFree`. -/
 def SkolemFree (base : String) (d : Dataset) : Prop := ∀ q, q ∈ d → q.SkolemFree base
 
 /-- The dataset has no blank node. -/
@@ -229,7 +242,7 @@ theorem mem_unskolemize {base : String} {d : Dataset} {q : Quad} :
     q ∈ d.unskolemize base ↔ ∃ r ∈ d, r.unskolemize base = q := by
   simp [unskolemize]
 
-/-- Skolemization is reversible on a dataset without skolem IRIs of the authority. -/
+/-- Skolemization is reversible on a `SkolemFree` dataset. -/
 theorem mem_unskolemize_skolemize {base : String} {d : Dataset} (h : d.SkolemFree base)
     {q : Quad} : q ∈ (d.skolemize base).unskolemize base ↔ q ∈ d := by
   simp only [mem_unskolemize, mem_skolemize]

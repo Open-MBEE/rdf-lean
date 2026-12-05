@@ -31,6 +31,11 @@ theorem reversible (base : String) (d : Dataset) (h : d.SkolemFree base) (q : Qu
 example : ((sk "x").skolemize base).unskolemize base = b "x" ∧ ¬ (sk "x").SkolemFree base := by
   decide
 
+-- @tg: verifies:: [[openspec:datasets#Skolemization#A predicate is not unskolemized]] {level: unit}
+example : (⟨ex "s", sk "p", sk "o", none⟩ : Quad).unskolemize base = ⟨ex "s", sk "p", b "o", none⟩ ∧
+    (Term.triple (sk "s") (sk "p") (sk "o")).unskolemize base = .triple (b "s") (sk "p") (b "o") := by
+  decide
+
 -- @tg: verifies:: [[openspec:datasets#Skolemization#Skolemized data is ground]] {level: unit}
 theorem ground (base : String) (d : Dataset) : (d.skolemize base).Ground :=
   Dataset.ground_skolemize base d

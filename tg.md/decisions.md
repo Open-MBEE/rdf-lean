@@ -1588,11 +1588,11 @@ Every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` starts with `module`, s
 
 Hash N-Degree Quads reads the orders of a group of related blank nodes by index, so the work limit stops a large group before its `k!` orders exist.
 
-**Context.** The loop ran over `permutations group`, a strict list, and counted each order against the limit only when it reached it. Two stars with a blank hub and 12 blank leaves took 7.8 GB before the limit of 12,600 was reported, and 13 leaves ran out of memory.
+**Context.** The loop ran over `permutations group`, a strict list, and counted each order against the limit only when it reached it. In two stars with a blank hub and `n` blank leaves, a hub reached from one leaf has the `n - 1` others in one group. With 12 leaves the list took 7.8 GB before the limit of 12,600 was reported, and with 13 leaves it ran out of memory.
 
-**Decision.** The loop runs over the indexes below `factorial group.length` and builds each order with `nthPermutation`. `permutations` stays as the definition of the sequence, and `permutations_eq_map_nthPermutation` proves that reading by index gives the same orders in the same sequence. The limit and what counts as a unit of work do not change.
+**Decision.** The loop runs over indexes and builds each order with `nthPermutationOfLength`, which is `nthPermutation` given the length of the group (`nthPermutationOfLength_eq`). `permutations` stays as the definition of the sequence, and `permutations_eq_map_nthPermutation` proves that reading by index gives the same orders in the same sequence. The number of turns is `factorialMin size (limit + 1)`, the smaller of `size !` and `limit + 1` (`factorialMin_eq`), computed without the factorial: every turn counts one unit of work, so the limit ends the loop before turn `limit + 1`. The limit and what counts as a unit of work do not change.
 
-**Consequences.** The same datasets canonicalize, with the same labels, and the same datasets reach the limit, with the same message. Past the limit the cost is the limit, not the size of the group: stars of 13 and of 40 leaves are refused in under a second. `Tests/Canon/Scenarios.lean` holds the 13-leaf case.
+**Consequences.** The same datasets canonicalize, with the same labels, and the same datasets reach the limit, with the same message. The limit bounds the number of orders examined, not the time of one: building an order of a group of `k` takes up to `k²` steps, as the path of one order already did. Stars of 13 and of 40 leaves are refused in under a second. `Tests/Canon/Scenarios.lean` holds the 13-leaf case.
 
 - motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
 - motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]

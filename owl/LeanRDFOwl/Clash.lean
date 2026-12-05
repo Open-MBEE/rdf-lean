@@ -19,6 +19,7 @@ open Vocab
 
 open Build
 
+-- @tg: implements:: [[decisions#Core, OWL and SHACL libraries are Lean modules]]
 /-- The clash rule named `name` with premises `body`. -/
 def Build.K (name : String) (body : List TPat) : ClashRule := { name, body }
 

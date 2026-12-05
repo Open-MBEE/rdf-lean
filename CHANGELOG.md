@@ -10,6 +10,10 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
   - Now public: `Vocab.rdf.mk`, `Vocab.rdfs.mk`, `Owl.o`, `Shacl.cc`, and the pattern helpers `v`, `c`, `tt`, `abc`, `abcProposition` of `LeanRDF.RDFS`.
 - **Lean 4.36.0 is supported** beside the pinned 4.37.0-rc1: CI builds and tests every package on it (`scripts/toolchain.sh v4.36.0`). On 4.36 deeply nested JSON is rejected at the end of the input, not at level 10,000, because that limit is Lean 4.37's.
 
+### Fixed
+
+- **RDFC-1.0 stops at its work limit before it runs out of memory.** Hash N-Degree Quads built the list of all orders of a group of related blank nodes with one hash, `k!` lists for a group of `k`, before it counted any of them against the limit. Two stars of 12 blank leaves took 7.8 GB, and 13 leaves ran out of memory. It now reads one order at a time (`nthPermutation`), in the same sequence (`permutations_eq_map_nthPermutation`), so labels, digests and the datasets that reach the limit are unchanged.
+
 ## 0.6.0 — 2026-12-02
 
 ### Added

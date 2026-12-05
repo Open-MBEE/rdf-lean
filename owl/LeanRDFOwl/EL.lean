@@ -1,8 +1,7 @@
 module
 public import LeanRDFOwl.Rules
-import all LeanRDFOwl.Rules
 
-public section
+@[expose] public section
 
 /-!
 # The EL completion rules
@@ -18,26 +17,29 @@ namespace LeanRDF.Owl
 
 open Vocab
 
-private def v (n : String) : Pat := .var n
-private def c (i : IRI) : Pat := .const (.iri i)
-private def T (s p o : Pat) : TPat := ⟨s, p, o⟩
-private def R (name : String) (body : List TPat) (head : TPat) : Rule := { name, body, head }
-private def sub (a b : String) : TPat := T (v a) (c rdfs.subClassOf) (v b)
+open Build
+
+namespace Build
+
+/-- `a rdfs:subClassOf b`. -/
+def sub (a b : String) : TPat := T (v a) (c rdfs.subClassOf) (v b)
 
 /-- `x` is the intersection of the list `a, b`. -/
-private def int2 (x a b : String) : List TPat :=
+def int2 (x a b : String) : List TPat :=
   [T (v x) (c intersectionOf) (v "l"), T (v "l") (c rdf.first) (v a), T (v "l") (c rdf.rest) (v "l2"),
    T (v "l2") (c rdf.first) (v b), T (v "l2") (c rdf.rest) (c rdf.nil)]
 
 /-- `x` is the intersection of the list `a, b, d`. -/
-private def int3 (x a b d : String) : List TPat :=
+def int3 (x a b d : String) : List TPat :=
   [T (v x) (c intersectionOf) (v "l"), T (v "l") (c rdf.first) (v a), T (v "l") (c rdf.rest) (v "l2"),
    T (v "l2") (c rdf.first) (v b), T (v "l2") (c rdf.rest) (v "l3"),
    T (v "l3") (c rdf.first) (v d), T (v "l3") (c rdf.rest) (c rdf.nil)]
 
 /-- `r` is the existential restriction `∃p.d`. -/
-private def ex (r p d : String) : List TPat :=
+def ex (r p d : String) : List TPat :=
   [T (v r) (c someValuesFrom) (v d), T (v r) (c onProperty) (v p)]
+
+end Build
 
 /-- Intersection elimination: `C ⊑ A ⊓ B` gives `C ⊑ A` … -/
 def elIntE1 := R "el-int-e1" (sub "c" "x" :: int2 "x" "a" "b") (sub "c" "a")

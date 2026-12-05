@@ -1,7 +1,7 @@
 module
 public import LeanRDFOwl.Semantics
 
-public section
+@[expose] public section
 
 /-!
 # The OWL 2 RL rules
@@ -22,11 +22,24 @@ namespace LeanRDF.Owl
 
 open Vocab
 
-private def v (n : String) : Pat := .var n
-private def c (i : IRI) : Pat := .const (.iri i)
-private def ty : Pat := c rdf.type
-private def T (s p o : Pat) : TPat := ⟨s, p, o⟩
-private def R (name : String) (body : List TPat) (head : TPat) : Rule := { name, body, head }
+/-! The pattern helpers the rule definitions are written with. They are public, in their own
+namespace, so that the rules unfold in proofs of other packages. -/
+namespace Build
+
+/-- The pattern variable named `n`. -/
+def v (n : String) : Pat := .var n
+/-- The constant pattern for the IRI `i`. -/
+def c (i : IRI) : Pat := .const (.iri i)
+/-- The constant pattern for `rdf:type`. -/
+def ty : Pat := c rdf.type
+/-- The triple pattern with subject `s`, predicate `p` and object `o`. -/
+def T (s p o : Pat) : TPat := ⟨s, p, o⟩
+/-- The rule named `name` with premises `body` and conclusion `head`, without guards. -/
+def R (name : String) (body : List TPat) (head : TPat) : Rule := { name, body, head }
+
+end Build
+
+open Build
 
 /-! ## Equality (Table 4) -/
 

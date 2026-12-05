@@ -1,6 +1,5 @@
 module
 public import LeanRDFOwl.EL
-import all LeanRDFOwl.EL
 public import LeanRDFOwl.Soundness
 
 @[expose] public section

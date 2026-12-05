@@ -1,6 +1,5 @@
 module
 public import LeanRDFOwl.Rules
-import all LeanRDFOwl.Rules
 
 @[expose] public section
 

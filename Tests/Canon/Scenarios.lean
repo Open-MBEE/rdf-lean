@@ -46,6 +46,27 @@ private def clique : Dataset := Id.run do
   | .error e => e
   | .ok _ => "canonicalized"
 
+/-- Two copies of a star, a blank hub with 13 blank leaves. The leaves are hashed first, and a hub
+reached from one leaf has the 12 others as related blank nodes with one hash: 12! orders. -/
+private def stars : Dataset := Dataset.ofList <| ["a", "b"].flatMap fun h =>
+  (List.range 13).map fun i =>
+    ⟨.bnode ⟨s!"hub{h}"⟩, .iri ⟨"http://example.org/p"⟩, .bnode ⟨s!"{h}{i}"⟩, none⟩
+
+-- The limit stops the work before the 12! orders exist: listing them first takes more memory
+-- than a build has.
+-- @tg: verifies:: [[openspec:rdf-canonicalization#Canonical labeling#Poison graphs are refused]] {level: unit}
+/-- info: "RDFC-1.0 work limit of 12800 exceeded: the dataset needs too much N-degree hashing" -/
+#guard_msgs in
+#eval match canonicalNQuads stars with
+  | .error e => e
+  | .ok _ => "canonicalized"
+
+-- the orders are read by index, in the order of the list
+#guard (List.range 24).map (nthPermutation [1, 2, 3, 4]) == permutations [1, 2, 3, 4]
+#guard (List.range 24).map (nthPermutationOfLength [1, 2, 3, 4] 4) == permutations [1, 2, 3, 4]
+-- the number of orders is not computed past the limit
+#guard factorialMin 4 100 == 24 && factorialMin 100000 12801 == 12801
+
 private def reif (b : String) := nq s!"
 <http://example.org/r> <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( _:{b} <http://example.org/p> <http://example.org/o> )>> .
 "

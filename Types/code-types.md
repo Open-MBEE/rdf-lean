@@ -61,6 +61,7 @@ schemas:
       impact: {values: [soundness-neutral, incompleteness, scope]}
     edges:
       deviates_from: Constraint
+      explained_by: Decision
     visualization: {color: "#f97316", shape: diamond}
 edgeTypes:
   implements:
@@ -133,10 +134,15 @@ edgeTypes:
     to: Constraint
     properties:
       note: text
+  explained_by:
+    from: Simplification
+    to: Decision
+    properties:
+      note: text
 ---
 # Code Ontology Schema
 
-The Typed Graph Schema (TGS) declaration of the code ontology: seven intent types and twelve edge types, readable by the Obsidian plugin, `tg schema` and any TGS or SHACL tool.
+The Typed Graph Schema (TGS) declaration of the code ontology: seven intent types and thirteen edge types, readable by the Obsidian plugin, `tg schema` and any TGS or SHACL tool.
 
 The vocabulary and its rules of use are in `tg.md/code-ontology.md`; this note is its machine-readable form, so edit both together. It lives in `Types/`, the schema folder the Obsidian plugin, the VS Code extension and `tg validate` read by default, and outside `tg.md/` because every note directly in a schema folder declares a type. Each type's `template` links a note in `Templates/` that new notes of the type start from.
 

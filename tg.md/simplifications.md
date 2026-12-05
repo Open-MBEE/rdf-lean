@@ -71,6 +71,7 @@ A rule with a list premise has no fixed number of body patterns, which `Rule` an
 - source:: OWL 2 Profiles §4.3
 - impact:: incompleteness
 - deviates_from:: [[constraints#OWL 2 RL rules]]
+- explained_by:: [[decisions#Property chains as one rule per length]] {note: "prp-spo2 for chains of two and three properties is included"}
 
 ## Recursive shapes are rejected
 

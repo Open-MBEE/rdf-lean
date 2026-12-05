@@ -26,6 +26,7 @@ open Vocab
 namespace, so that the rules unfold in proofs of other packages. -/
 namespace Build
 
+-- @tg: implements:: [[decisions#Core, OWL and SHACL libraries are Lean modules]]
 /-- The pattern variable named `n`. -/
 def v (n : String) : Pat := .var n
 /-- The constant pattern for the IRI `i`. -/

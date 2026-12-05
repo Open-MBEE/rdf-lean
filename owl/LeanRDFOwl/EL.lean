@@ -21,15 +21,18 @@ open Build
 
 namespace Build
 
+-- @tg: implements:: [[decisions#Core, OWL and SHACL libraries are Lean modules]]
 /-- `a rdfs:subClassOf b`. -/
 def sub (a b : String) : TPat := T (v a) (c rdfs.subClassOf) (v b)
 
-/-- `x` is the intersection of the list `a, b`. -/
+/-- `x` is the intersection of the list `a, b`. The list nodes are the variables `l` and `l2`, so a
+rule can hold one intersection pattern only. -/
 def int2 (x a b : String) : List TPat :=
   [T (v x) (c intersectionOf) (v "l"), T (v "l") (c rdf.first) (v a), T (v "l") (c rdf.rest) (v "l2"),
    T (v "l2") (c rdf.first) (v b), T (v "l2") (c rdf.rest) (c rdf.nil)]
 
-/-- `x` is the intersection of the list `a, b, d`. -/
+/-- `x` is the intersection of the list `a, b, d`. The list nodes are the variables `l`, `l2` and
+`l3`, so a rule can hold one intersection pattern only. -/
 def int3 (x a b d : String) : List TPat :=
   [T (v x) (c intersectionOf) (v "l"), T (v "l") (c rdf.first) (v a), T (v "l") (c rdf.rest) (v "l2"),
    T (v "l2") (c rdf.first) (v b), T (v "l2") (c rdf.rest) (v "l3"),

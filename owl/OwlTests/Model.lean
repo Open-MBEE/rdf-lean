@@ -28,7 +28,7 @@ def customClasses : List IRI :=
 def customProps : List IRI :=
   [sameAs, equivalentClass, equivalentProperty, inverseOf, onProperty, someValuesFrom,
     allValuesFrom, Owl.hasValue, maxCardinality, maxQualifiedCardinality, onClass, intersectionOf,
-    differentFrom, disjointWith, complementOf, propertyDisjointWith, sourceIndividual,
+    propertyChainAxiom, differentFrom, disjointWith, complementOf, propertyDisjointWith, sourceIndividual,
     assertionProperty, targetIndividual, targetValue]
 
 def isCustom : Term → Bool
@@ -125,7 +125,7 @@ theorem iext_dw (x y : Term) :
 clash vocabulary other than `owl:differentFrom` and `owl:disjointWith`. -/
 def emptyProps : List IRI :=
   [allValuesFrom, Owl.hasValue, maxCardinality, maxQualifiedCardinality, onClass, intersectionOf,
-    complementOf, propertyDisjointWith, sourceIndividual, assertionProperty, targetIndividual,
+    propertyChainAxiom, complementOf, propertyDisjointWith, sourceIndividual, assertionProperty, targetIndividual,
     targetValue]
 
 theorem iext_empty {p : IRI} (hp : p ∈ emptyProps) (x y : Term) : ¬ IEXT P (.iri p) x y := by
@@ -276,6 +276,7 @@ theorem conds : OWLConds I.toSimpleInterp where
   maxCard1 r _ n _ h := absurd h (iext_empty (p := maxCardinality) (by decide) r n)
   maxQCard1 r _ _ n _ h := absurd h (iext_empty (p := maxQualifiedCardinality) (by decide) r n)
   intersection x l _ h := absurd h (iext_empty (p := intersectionOf) (by decide) x l)
+  propertyChain p l _ _ h := absurd h (iext_empty (p := propertyChainAxiom) (by decide) p l)
   disjointWith c d h x hc hd := by
     have h : IEXT P (.iri disjointWith) c d := h
     rw [iext_dw] at h

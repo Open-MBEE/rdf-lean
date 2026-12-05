@@ -37,7 +37,7 @@ Before any entailment, the demo looks for a clash in the closure. When the verif
 
 | Option | Effect |
 |---|---|
-| `--profile owl` | reason with the 140 RDFS and OWL 2 RL rules and the OWL clash rules instead of the 80 RDFS rules |
+| `--profile owl` | reason with the 142 RDFS and OWL 2 RL rules and the OWL clash rules instead of the 80 RDFS rules |
 | `--cert OUT.json` | write the certificate as JSON ([format](/docs/certificates/)), or the clash certificate when the data is inconsistent |
 | `--countermodel OUT.json` | write the accepted countermodel with its envelope ([format](/docs/countermodels/#json)) |
 | `--datalog OUT.json` | write it as a CertifyingDatalog `GraphProblemInput`, for an independent check |
@@ -72,7 +72,7 @@ leanrdf-oxilite DATA --materialized [--oxilite PATH] [--inferred FILE] [--record
 |---|---|---|
 | `--oxilite PATH` | `oxilite` | the oxilite binary |
 | `--profile rdfs` | yes | oxilite reasons with RDFS at query time; certificates are checked against the 80 RDFS rules |
-| `--profile owl` | | oxilite materializes its OWL 2 RL closure; certificates are checked against `owlRules` (140 rules) |
+| `--profile owl` | | oxilite materializes its OWL 2 RL closure; certificates are checked against `owlRules` (142 rules) |
 | `--mode elpi` | | certify by Elpi search only |
 | `--mode why` | | certify from oxilite's `why` trees only |
 | `--mode both` | yes | both routes; an answer is certified when either certificate is accepted |

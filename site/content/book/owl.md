@@ -1,7 +1,7 @@
 ---
 title: OWL 2 RL, sound rule by rule
 order: 13
-summary: The OWL 2 RDF-Based conditions the OWL 2 RL rules need, 49 rules proven sound, a model that shows the conditions are consistent, oxilite's OWL closure certified, and certified OWL 2 EL classification.
+summary: The OWL 2 RDF-Based conditions the OWL 2 RL rules need, 51 rules proven sound, a model that shows the conditions are consistent, oxilite's OWL closure certified, and certified OWL 2 EL classification.
 ---
 # OWL 2 RL, sound rule by rule
 
@@ -24,7 +24,7 @@ The specification states many conditions as "if and only if". `OWLConds` keeps o
 
 ## The rules
 
-`owlRules` is the 80 RDFS rules, the OWL axiomatic triples (`owl:Thing` and `owl:Nothing` are classes, the annotation properties are annotation properties), and 49 OWL 2 RL rules: equality (`eq-ref`, `eq-sym`, `eq-trans`, `eq-rep-s/p/o`), property characteristics (`prp-fp`, `prp-ifp`, `prp-symp`, `prp-trp`, `prp-eqp1/2`, `prp-inv1/2`), restrictions (`cls-svf1/2`, `cls-avf`, `cls-hv1/2`, `cls-maxc2`, `cls-maxqc3/4`), equivalent classes (`cax-eqc1/2`) and the schema rules `scm-*`. Rules whose premises walk an `rdf:List` (intersections, unions, keys) and rules that conclude `false` are left out.
+`owlRules` is the 80 RDFS rules, the OWL axiomatic triples (`owl:Thing` and `owl:Nothing` are classes, the annotation properties are annotation properties), and 51 OWL 2 RL rules: equality (`eq-ref`, `eq-sym`, `eq-trans`, `eq-rep-s/p/o`), property characteristics (`prp-fp`, `prp-ifp`, `prp-symp`, `prp-trp`, `prp-eqp1/2`, `prp-inv1/2`), property chains of two and three properties (`prp-spo2`), restrictions (`cls-svf1/2`, `cls-avf`, `cls-hv1/2`, `cls-maxc2`, `cls-maxqc3/4`), equivalent classes (`cax-eqc1/2`) and the schema rules `scm-*`. The other rules whose premises walk an `rdf:List` (intersections, unions, keys) and rules that conclude `false` are left out.
 
 Each rule has its own soundness proof, and together they give the same theorem as for RDFS:
 

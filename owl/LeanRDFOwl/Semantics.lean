@@ -91,6 +91,10 @@ structure OWLConds (I : SimpleInterp) : Prop where
   intersection of theirs (on resources). -/
   intersection : ∀ x l cs, I.IEXT (I.IS intersectionOf) x l → ListOf I l cs →
     I.IC x ∧ (∀ c ∈ cs, I.IC c) ∧ ∀ y, I.IR y → (I.InClass y x ↔ ∀ c ∈ cs, I.InClass y c)
+  /-- §5.11: a property with a chain axiom over a non-empty sequence of properties contains the
+  composition of their extensions (the "only if" half of the condition). -/
+  propertyChain : ∀ p l ps, ps ≠ [] → I.IEXT (I.IS propertyChainAxiom) p l → ListOf I l ps →
+    I.IP p ∧ (∀ q ∈ ps, I.IP q) ∧ ∀ x y, Chain I ps x y → I.IEXT p x y
   /-- §5.10: disjoint classes have no common instance. -/
   disjointWith : ∀ c d, I.IEXT (I.IS Owl.disjointWith) c d → ∀ x, I.InClass x c → ¬ I.InClass x d
   /-- §5.4: a class and its complement have no common instance (the half of

@@ -1,5 +1,9 @@
-import LeanRDFOwl.EL
-import LeanRDFOwl.Soundness
+module
+public import LeanRDFOwl.EL
+import all LeanRDFOwl.EL
+public import LeanRDFOwl.Soundness
+
+@[expose] public section
 
 /-!
 # Soundness of the EL rules

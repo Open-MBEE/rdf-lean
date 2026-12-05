@@ -1,4 +1,7 @@
-import LeanRDF.Cert.Json
+module
+public import LeanRDF.Cert.Json
+
+@[expose] public section
 
 /-!
 # CertifyingDatalog export
@@ -39,12 +42,12 @@ private def tpatAtom? (b : TPat) : Option Json := do
   return atom #[← patJson? b.s, ← patJson? b.p, ← patJson? b.o]
 
 /-- A rule as a Datalog `InputRule`, if every pattern of it can be written in Datalog. -/
-def ruleDatalog? (r : Rule) : Option Json := do
+@[no_expose] def ruleDatalog? (r : Rule) : Option Json := do
   return Json.mkObj [("head", ← tpatAtom? r.head), ("body", Json.arr (← r.body.toArray.mapM tpatAtom?))]
 
 -- @tg: implements:: [[openspec:certificates#CertifyingDatalog export]]
 /-- A certificate, its rules and its graph as a CertifyingDatalog `GraphProblemInput`. -/
-def toDatalog (rules : List Rule) (g : Graph) (c : Certificate) : Json :=
+@[no_expose] def toDatalog (rules : List Rule) (g : Graph) (c : Certificate) : Json :=
   let facts := g.toList.toArray.map fun t =>
     Json.mkObj [("head", tripleAtom t), ("body", Json.arr #[])]
   let edges := c.nodes.toArray.map fun n =>

@@ -1,4 +1,8 @@
-import LeanRDFOwl.Rules
+module
+public import LeanRDFOwl.Rules
+import all LeanRDFOwl.Rules
+
+public section
 
 /-!
 # The EL completion rules

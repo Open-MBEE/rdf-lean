@@ -1,6 +1,9 @@
-import LeanRDF.Entailment.Rules
-import LeanRDF.Entailment.Derivation
-import LeanRDF.Semantics.Entails
+module
+public import LeanRDF.Entailment.Rules
+public import LeanRDF.Entailment.Derivation
+public import LeanRDF.Semantics.Entails
+
+@[expose] public section
 
 /-!
 # Soundness

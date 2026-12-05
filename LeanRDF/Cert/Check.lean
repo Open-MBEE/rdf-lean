@@ -1,7 +1,10 @@
-import LeanRDF.Cert.Match
-import LeanRDF.Cert.Envelope
-import LeanRDF.Core.Index
-import LeanRDF.Entailment.Soundness
+module
+public import LeanRDF.Cert.Match
+public import LeanRDF.Cert.Envelope
+public import LeanRDF.Core.Index
+public import LeanRDF.Entailment.Soundness
+
+@[expose] public section
 
 /-!
 # Certificates and the checker

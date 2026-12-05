@@ -1,6 +1,9 @@
-import LeanRDF.Core.Graph
-import LeanRDF.Core.Vocab
-import LeanRDF.Parse.NTriples.Chars
+module
+public import LeanRDF.Core.Graph
+public import LeanRDF.Core.Vocab
+public import LeanRDF.Parse.NTriples.Chars
+
+@[expose] public section
 
 /-!
 # Canonical N-Triples serializer
@@ -43,7 +46,7 @@ private def quote (lex : String) : String :=
 /-- Write one term in N-Triples syntax, in any position (canonical form, RDF 1.2 N-Triples §3),
 a triple term as `<<( s p o )>>`. Used for whole graphs and, through generalized triples, for
 certificates. -/
-def Term.toNTriples : Term → String
+@[no_expose] def Term.toNTriples : Term → String
   | .iri i => "<" ++ i.val ++ ">"
   | .bnode b => "_:" ++ b.label
   | .lit (.typed lex dt) =>
@@ -64,7 +67,7 @@ private def Term.unwritable? : Term → Option String
   | .triple s p o => s.unwritable? <|> p.unwritable? <|> o.unwritable?
 
 /-- One triple as a canonical N-Triples line, or why it cannot be written. -/
-def Triple.toNTriples (t : Triple) : Except String String := do
+@[no_expose] def Triple.toNTriples (t : Triple) : Except String String := do
   unless decide t.WellFormed do
     throw s!"not a well-formed RDF triple: {t.s.toNTriples} {t.p.toNTriples} {t.o.toNTriples}"
   for term in [t.s, t.p, t.o] do

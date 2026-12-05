@@ -1,6 +1,9 @@
-import Lean.Data.Json
-import LeanRDF.Model.Check
-import LeanRDF.Cert.Json
+module
+public import Lean.Data.Json
+public import LeanRDF.Model.Check
+public import LeanRDF.Cert.Json
+
+@[expose] public section
 
 /-!
 # Countermodel JSON
@@ -37,7 +40,7 @@ private def termJson (t : Term) : Json := Json.str t.toNTriples
 
 -- @tg: implements:: [[openspec:countermodels#Countermodel format]]
 /-- A countermodel as JSON. -/
-def Countermodel.toJson (c : Countermodel) : Json :=
+@[no_expose] def Countermodel.toJson (c : Countermodel) : Json :=
   let P := c.model
   let sorts := (List.range P.n).map fun k =>
     Json.mkObj [("kind", Json.str (P.kind k).name), ("ir", Json.bool (P.irB k)), ("ip", Json.bool (P.ipB k))]
@@ -68,7 +71,7 @@ private def pairOf {α : Type} (f : Term → Except String α) (j : Json) : Exce
   | _ => throw "expected a pair [term, sort]"
 
 /-- Read a countermodel from JSON. -/
-def Countermodel.ofJson (j : Json) : Except String Countermodel := do
+@[no_expose] def Countermodel.ofJson (j : Json) : Except String Countermodel := do
   unless (j.getObjValAs? String "kind").toOption == some "countermodel" do
     throw "not a countermodel: \"kind\" must be \"countermodel\""
   let regime ← match CRegime.ofName? (← (← j.getObjVal? "regime").getStr?) with

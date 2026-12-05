@@ -1,6 +1,9 @@
-import Std.Data.HashMap
-import Std.Data.HashSet
-import LeanRDFShacl.Path
+module
+public import Std.Data.HashMap
+public import Std.Data.HashSet
+public import LeanRDFShacl.Path
+
+@[expose] public section
 
 /-!
 # Value nodes with indexes

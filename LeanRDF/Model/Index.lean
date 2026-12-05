@@ -1,5 +1,8 @@
-import LeanRDF.Model.Lift
-import LeanRDF.Core.Index
+module
+public import LeanRDF.Model.Lift
+public import LeanRDF.Core.Index
+
+@[expose] public section
 
 /-!
 # Indexed deciders for the model checker

@@ -1,6 +1,9 @@
-import LeanRDF.Core.Vocab
-import LeanRDF.Xsd.Lexical
-import LeanRDF.Xsd.DateTime
+module
+public import LeanRDF.Core.Vocab
+public import LeanRDF.Xsd.Lexical
+public import LeanRDF.Xsd.DateTime
+
+@[expose] public section
 
 /-!
 # XSD values
@@ -66,7 +69,7 @@ private def splitExp (l : List Char) : List Char × Option (List Char) :=
 
 /-- The `xsd:double` lexical mapping (XSD 1.1 §3.3.5): decimal digits with an optional exponent,
 or `INF`, `+INF`, `-INF`, `NaN`. -/
-def parseDouble (s : String) : Option Float :=
+@[no_expose] def parseDouble (s : String) : Option Float :=
   let l := trimWS s.toList
   match String.ofList l with
   | "INF" | "+INF" => some (1.0 / 0.0)
@@ -109,7 +112,7 @@ private def pow10 (e : Int) : Rat := if e ≥ 0 then ((10 ^ e.toNat : Nat) : Rat
 /-- The canonical `xsd:double` form (XSD 1.1 §3.3.5.2): `INF`, `-INF`, `NaN`, `0.0E0`, or a
 mantissa with one digit before the point and the fewest digits that read back to the same double,
 then `E` and the exponent. -/
-def canonicalDouble (f : Float) : String := Id.run do
+@[no_expose] def canonicalDouble (f : Float) : String := Id.run do
   if f.isNaN then return "NaN"
   if f.isInf then return if f > 0 then "INF" else "-INF"
   if f == 0 then return if (1.0 / f) < 0 then "-0.0E0" else "0.0E0"

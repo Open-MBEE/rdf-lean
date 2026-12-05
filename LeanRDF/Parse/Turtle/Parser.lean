@@ -1,8 +1,11 @@
-import LeanRDF.Core.Dataset
-import LeanRDF.Core.Literal
-import LeanRDF.Parse.NTriples.Chars
-import LeanRDF.Parse.NTriples.Parser
-import LeanRDF.Parse.Turtle.Iri
+module
+public import LeanRDF.Core.Dataset
+public import LeanRDF.Core.Literal
+public import LeanRDF.Parse.NTriples.Chars
+public import LeanRDF.Parse.NTriples.Parser
+public import LeanRDF.Parse.Turtle.Iri
+
+@[expose] public section
 
 /-!
 # Turtle and TriG parser
@@ -809,7 +812,7 @@ private def runDoc (doc : P Unit) (src : String) (base : String) (maxDepth : Nat
 -- @tg: implements:: [[openspec:turtle#Version directives]] {since: "0.2.0"}
 /-- Parse a Turtle document (RDF 1.2 Turtle §6.5, §7) into its triples, relative IRIs resolved
 against `base`. Triple terms nested deeper than `maxDepth` are an error. -/
-def parseTriples (src : String) (base : String := "") (maxDepth : Nat := defaultMaxTermDepth) :
+@[no_expose] def parseTriples (src : String) (base : String := "") (maxDepth : Nat := defaultMaxTermDepth) :
     Except ParseError (Array Triple) :=
   (runDoc document src base maxDepth).map (·.map (·.triple))
 
@@ -817,7 +820,7 @@ def parseTriples (src : String) (base : String := "") (maxDepth : Nat := default
 -- @tg: implements:: [[openspec:datasets#RDF 1.2 TriG conformance]] {since: "0.2.0"}
 /-- Parse a TriG document (RDF 1.2 TriG §5, §6) into its quads, relative IRIs resolved against
 `base`. -/
-def parseTriG (src : String) (base : String := "") (maxDepth : Nat := defaultMaxTermDepth) :
+@[no_expose] def parseTriG (src : String) (base : String := "") (maxDepth : Nat := defaultMaxTermDepth) :
     Except ParseError (Array Quad) :=
   runDoc trigDocument src base maxDepth
 

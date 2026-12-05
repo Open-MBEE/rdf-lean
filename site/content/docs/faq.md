@@ -43,7 +43,7 @@ See [Errors in aggregates](/docs/sparql/#errors-in-aggregates). LeanRDF reads §
 
 ### `lake build` downloads or builds the wrong Lean
 
-Each package pins `leanprover/lean4:v4.37.0-rc1` in `lean-toolchain`. Run elan from the package directory, and give your own project the same toolchain when you depend on LeanRDF.
+Each package pins `leanprover/lean4:v4.37.0-rc1` in `lean-toolchain`. Run elan from the package directory, and give your own project the same toolchain when you depend on LeanRDF. Lean 4.36.0 is also supported: CI builds and tests every package on it. `lake update` in a project on 4.36.0 rewrites its `lean-toolchain` to the pinned one; run `lake update --keep-toolchain`.
 
 ### `unknown package 'leanrdf'` when building a sub-package
 

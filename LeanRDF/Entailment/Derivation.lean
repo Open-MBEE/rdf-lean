@@ -1,5 +1,8 @@
-import LeanRDF.Entailment.Rule
-import LeanRDF.Core.Graph
+module
+public import LeanRDF.Entailment.Rule
+public import LeanRDF.Core.Graph
+
+@[expose] public section
 
 /-!
 # Derivations

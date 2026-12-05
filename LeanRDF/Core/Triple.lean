@@ -1,4 +1,7 @@
-import LeanRDF.Core.Term
+module
+public import LeanRDF.Core.Term
+
+@[expose] public section
 
 /-!
 # Triples

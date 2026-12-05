@@ -42,3 +42,4 @@ import Tests.Text.Hash
 import Tests.Canon.Scenarios
 import Tests.Canon.W3C
 import Tests.Guide.Core
+import Tests.Module.Import

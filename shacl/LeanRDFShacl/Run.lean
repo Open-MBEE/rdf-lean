@@ -1,4 +1,7 @@
-import LeanRDFShacl.Report
+module
+public import LeanRDFShacl.Report
+
+@[expose] public section
 
 /-!
 # The command line

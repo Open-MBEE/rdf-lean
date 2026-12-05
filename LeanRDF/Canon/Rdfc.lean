@@ -1,5 +1,8 @@
-import LeanRDF.Canon.Hash
-import LeanRDF.Canon.Label
+module
+public import LeanRDF.Canon.Hash
+public import LeanRDF.Canon.Label
+
+@[expose] public section
 
 /-!
 # RDFC-1.0 canonicalization

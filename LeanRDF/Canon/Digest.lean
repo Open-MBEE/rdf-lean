@@ -1,4 +1,7 @@
-import LeanRDF.Canon.Rdfc
+module
+public import LeanRDF.Canon.Rdfc
+
+@[expose] public section
 
 /-!
 # Graph and dataset digests

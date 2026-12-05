@@ -227,7 +227,7 @@ theorem go_It {B : List (Term × Term)} (hB : B.Nodup) :
   | 0, _ => rfl
   | n + 1, k => by
     rw [Spec.closurePairs.go]
-    simp only []
+    try simp only []  -- a no-op on Lean 4.36, where `rw` already reduces the `let`
     split
     · rename_i hl
       have hl : (dedup (It step B k ++ Spec.composePairs (It step B k) step)).length =

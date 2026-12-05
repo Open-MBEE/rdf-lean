@@ -191,6 +191,7 @@ theorem prpSpo2Two_sound : prpSpo2Two.SoundIn OWLCore := by
     ((hI.2.propertyChain p l1 [p1, p2] (by simp) hc (listOf_two hf1 hr1 hf2 hr2)).2.2 u0 u2
       ⟨u1, h1, u2, h2, rfl⟩)
 
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
 theorem prpSpo2Three_sound : prpSpo2Three.SoundIn OWLCore := by
   intro I hI A σ _ hb
   obtain ⟨p, l1, hp, hl1, hc⟩ := holds_iri (hb _ b0)

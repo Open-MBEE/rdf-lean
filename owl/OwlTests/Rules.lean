@@ -73,8 +73,48 @@ private def chainCert : Certificate :=
 #guard (check owlRules chain { chainCert with nodes := chainCert.nodes.map fun n =>
   if n.id == 7 then { n with conclusion := T (ex "ag") (ex "attributedTo") (ex "e") } else n }).toOption.isNone
 
-/- A chain of three is not matched by the rule for two. -/
-#guard prpSpo2Three.body.length == 10 && prpSpo2Two.body.length == 7
+/-- A property chain of three properties. -/
+private def chain3 : Graph :=
+  Graph.ofList [T (ex "greatGrandparent") (.iri propertyChainAxiom) (bn "l1"),
+    T (bn "l1") (.iri rdf.first) (ex "parent"), T (bn "l1") (.iri rdf.rest) (bn "l2"),
+    T (bn "l2") (.iri rdf.first) (ex "parent"), T (bn "l2") (.iri rdf.rest) (bn "l3"),
+    T (bn "l3") (.iri rdf.first) (ex "parent"), T (bn "l3") (.iri rdf.rest) (.iri rdf.nil),
+    T (ex "a") (ex "parent") (ex "b"), T (ex "b") (ex "parent") (ex "c"),
+    T (ex "c") (ex "parent") (ex "d")]
+
+/-- `ex:a ex:greatGrandparent ex:d` by prp-spo2 for a chain of three. -/
+private def chain3Cert : Certificate :=
+  { nodes := [ ⟨0, T (ex "greatGrandparent") (.iri propertyChainAxiom) (bn "l1"), "fact", []⟩,
+               ⟨1, T (bn "l1") (.iri rdf.first) (ex "parent"), "fact", []⟩,
+               ⟨2, T (bn "l1") (.iri rdf.rest) (bn "l2"), "fact", []⟩,
+               ⟨3, T (bn "l2") (.iri rdf.first) (ex "parent"), "fact", []⟩,
+               ⟨4, T (bn "l2") (.iri rdf.rest) (bn "l3"), "fact", []⟩,
+               ⟨5, T (bn "l3") (.iri rdf.first) (ex "parent"), "fact", []⟩,
+               ⟨6, T (bn "l3") (.iri rdf.rest) (.iri rdf.nil), "fact", []⟩,
+               ⟨7, T (ex "a") (ex "parent") (ex "b"), "fact", []⟩,
+               ⟨8, T (ex "b") (ex "parent") (ex "c"), "fact", []⟩,
+               ⟨9, T (ex "c") (ex "parent") (ex "d"), "fact", []⟩,
+               ⟨10, T (ex "a") (ex "greatGrandparent") (ex "d"), "prp-spo2-3",
+                 [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]⟩ ]
+    goals := [10] }
+
+-- @tg: verifies:: [[openspec:owl-rl#Property chains#A chain of three properties derives]] {level: unit}
+#guard (check owlRules chain3 chain3Cert).toOption == some
+  (T (ex "a") (ex "greatGrandparent") (ex "d"))
+
+/-- `chain3Cert` with its last node replaced by a use of the rule for two properties. -/
+private def chain3ByTwo (conclusion : Triple) (premises : List Nat) : Certificate :=
+  { chain3Cert with nodes := chain3Cert.nodes.map fun n =>
+      if n.id == 10 then ⟨10, conclusion, "prp-spo2-2", premises⟩ else n }
+
+/- The rule for two does not match a list of three: neither with all the premises, nor with the
+first two properties and the list cut after them, nor to conclude after two steps. -/
+#guard (check owlRules chain3 (chain3ByTwo (T (ex "a") (ex "greatGrandparent") (ex "d"))
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])).toOption.isNone
+#guard (check owlRules chain3 (chain3ByTwo (T (ex "a") (ex "greatGrandparent") (ex "c"))
+  [0, 1, 2, 3, 4, 7, 8])).toOption.isNone
+#guard (check owlRules chain3 (chain3ByTwo (T (ex "a") (ex "greatGrandparent") (ex "c"))
+  [0, 1, 2, 3, 6, 7, 8])).toOption.isNone
 
 /- 51 derivation rules, 11 axiom rules, on top of the 67 RDFS rules. -/
 #guard owlRules.length == 142

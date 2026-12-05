@@ -16,16 +16,22 @@ example {g : Graph} {t : Triple} (h : Derives owlRules g t) : g.OWLEntails (Grap
 -- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : prpSpo2Two ∈ owlRules := by simp [owlRules, owlRLRules, owlRLDerivationRules]
 
+-- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : prpSpo2Two.body.length = 7 ∧ prpSpo2Two.name = "prp-spo2-2" := ⟨rfl, rfl⟩
 
+-- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : elIntE1 ∈ owlELRules := by simp [owlELRules, elRules]
 
+-- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : elIntE1.body.length = 6 ∧ elIntE1.name = "el-int-e1" := ⟨rfl, rfl⟩
 
+-- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : elEx.body.length = 6 ∧ elIntI3.body.length = 10 := ⟨rfl, rfl⟩
 
+-- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : eqDiff1 ∈ owlClashRules := by simp [owlClashRules]
 
+-- @tg: verifies:: [[openspec:owl-rl#OWL 2 RL rules#Rules unfold in an importing module]] {level: unit}
 example : eqDiff1.body.length = 2 ∧ eqDiff1.name = "eq-diff1" := ⟨rfl, rfl⟩
 
 -- @tg: verifies:: [[openspec:owl-el#EL completion rules#Intersection patterns with caller-chosen list nodes]] {level: unit}
@@ -37,6 +43,7 @@ example : Build.int2 "y" "d" "e" "m" "m2" =
      ⟨.var "m2", .const (.iri Vocab.rdf.first), .var "e"⟩,
      ⟨.var "m2", .const (.iri Vocab.rdf.rest), .const (.iri Vocab.rdf.nil)⟩] := rfl
 
+-- @tg: verifies:: [[openspec:owl-el#EL completion rules#Intersection patterns with caller-chosen list nodes]] {level: unit}
 /-- `int3` with its own node names. -/
 example : Build.int3 "y" "d" "e" "f" "m" "m2" "m3" =
     [⟨.var "y", .const (.iri intersectionOf), .var "m"⟩,

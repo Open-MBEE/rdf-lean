@@ -66,7 +66,7 @@ Omitted are the conditions on vocabulary no included rule or clash rule uses (li
 
 The omitted list rules are `prp-key`, `prp-spo2` for chains longer than three, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni`, `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3`.
 
-A rule with a list premise has no fixed number of body patterns, which `Rule` and `ClashRule` need; `prp-spo2` is written once per chain length, see [[decisions#Property chains as one rule per length]]. The datatype rules (`dt-*`, `dt-not-type` among them) depend on value spaces the semantics does not interpret. The twelve fixed-arity rules that conclude `false` are clash rules since [[changes#add-inconsistency-certificates]]. Fewer rules lose completeness, and fewer clash rules lose inconsistencies, never soundness.
+A rule with a list premise has no fixed number of body patterns, which `Rule` and `ClashRule` need; `prp-spo2` is written once per chain length, for two and for three properties. The datatype rules (`dt-*`, `dt-not-type` among them) depend on value spaces the semantics does not interpret. The twelve fixed-arity rules that conclude `false` are clash rules since [[changes#add-inconsistency-certificates]]. Fewer rules lose completeness, and fewer clash rules lose inconsistencies, never soundness.
 
 - source:: OWL 2 Profiles §4.3
 - impact:: incompleteness

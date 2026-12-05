@@ -53,11 +53,13 @@ def prpSymp := R "prp-symp" [T (v "p") ty (c SymmetricProperty), T (v "x") (v "p
   (T (v "y") (v "p") (v "x"))
 def prpTrp := R "prp-trp" [T (v "p") ty (c TransitiveProperty), T (v "x") (v "p") (v "y"),
   T (v "y") (v "p") (v "z")] (T (v "x") (v "p") (v "z"))
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
 /-- `prp-spo2` for a chain of two properties. -/
 def prpSpo2Two := R "prp-spo2-2" [T (v "p") (c propertyChainAxiom) (v "l1"),
   T (v "l1") (c rdf.first) (v "p1"), T (v "l1") (c rdf.rest) (v "l2"),
   T (v "l2") (c rdf.first) (v "p2"), T (v "l2") (c rdf.rest) (c rdf.nil),
   T (v "u0") (v "p1") (v "u1"), T (v "u1") (v "p2") (v "u2")] (T (v "u0") (v "p") (v "u2"))
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
 /-- `prp-spo2` for a chain of three properties. -/
 def prpSpo2Three := R "prp-spo2-3" [T (v "p") (c propertyChainAxiom) (v "l1"),
   T (v "l1") (c rdf.first) (v "p1"), T (v "l1") (c rdf.rest) (v "l2"),

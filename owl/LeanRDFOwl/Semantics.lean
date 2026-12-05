@@ -91,6 +91,7 @@ structure OWLConds (I : SimpleInterp) : Prop where
   intersection of theirs (on resources). -/
   intersection : ∀ x l cs, I.IEXT (I.IS intersectionOf) x l → ListOf I l cs →
     I.IC x ∧ (∀ c ∈ cs, I.IC c) ∧ ∀ y, I.IR y → (I.InClass y x ↔ ∀ c ∈ cs, I.InClass y c)
+  -- @tg: implements:: [[openspec:owl-rl#Property chains]]
   /-- §5.11: a property with a chain axiom over a non-empty sequence of properties contains the
   composition of their extensions (the "only if" half of the condition). -/
   propertyChain : ∀ p l ps, ps ≠ [] → I.IEXT (I.IS propertyChainAxiom) p l → ListOf I l ps →

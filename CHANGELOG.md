@@ -6,7 +6,7 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 
 ### Fixed
 
-- **RDFC-1.0 stops at its work limit before it runs out of memory.** Hash N-Degree Quads built the list of all orders of a group of related blank nodes with one hash, `k!` lists for a group of `k`, before it counted any of them against the limit. Two stars of 12 blank leaves took 7.8 GB, and 13 leaves ran out of memory. It now reads one order at a time (`nthPermutation`), in the same sequence (`permutations_eq_map_nthPermutation`), so labels, digests and the datasets that reach the limit are unchanged.
+- **RDFC-1.0 stops at its work limit before it runs out of memory.** Hash N-Degree Quads built the list of all orders of a group of related blank nodes with one hash, `k!` lists for a group of `k`, before it counted any of them against the limit. Two stars of 12 blank leaves (groups of 11) took 7.8 GB, and 13 leaves ran out of memory. It now reads one order at a time (`nthPermutation`), in the same sequence (`permutations_eq_map_nthPermutation`), and does not compute the number of orders past the limit (`factorialMin`), so labels, digests and the datasets that reach the limit are unchanged.
 
 ## 0.6.0 — 2026-12-02
 

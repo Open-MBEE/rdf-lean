@@ -167,6 +167,38 @@ theorem length_nthPermutation {α : Type} (l : List α) (k : Nat) :
       List.length_cons, List.length_nil]
     omega
 
+/-- `nthPermutation l k` for `n = l.length`, without measuring each tail again. -/
+def nthPermutationOfLength {α : Type} : List α → Nat → Nat → List α
+  | [], _, _ => []
+  | x :: xs, n, k =>
+    let p := nthPermutationOfLength xs (n - 1) (k / n)
+    let i := k % n
+    p.take i ++ [x] ++ p.drop i
+
+theorem nthPermutationOfLength_eq {α : Type} (l : List α) (k : Nat) :
+    nthPermutationOfLength l l.length k = nthPermutation l k := by
+  induction l generalizing k with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [nthPermutationOfLength, nthPermutation, List.length_cons, Nat.add_sub_cancel, ih]
+
+/-- `min (factorial n) cap`, computed without the factorial: no product passes `n * cap`. -/
+def factorialMin : Nat → Nat → Nat
+  | 0, cap => min 1 cap
+  | n + 1, cap => min ((n + 1) * factorialMin n cap) cap
+
+theorem factorialMin_eq (n cap : Nat) : factorialMin n cap = min (factorial n) cap := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [factorialMin, ih, factorial]
+    rcases Nat.le_total (factorial n) cap with h | h
+    · rw [Nat.min_eq_left h]
+    · rw [Nat.min_eq_right h]
+      have h₁ : cap ≤ (n + 1) * cap := Nat.le_mul_of_pos_left _ (Nat.succ_pos n)
+      have h₂ : cap ≤ (n + 1) * factorial n := Nat.le_trans h₁ (Nat.mul_le_mul_left _ h)
+      rw [Nat.min_eq_right h₁, Nat.min_eq_right h₂]
+
 /-- A list read by index over `m * c` positions is its `m` blocks of `c` positions in turn. -/
 private theorem map_range_mul {β : Type} (g : Nat → β) (m c : Nat) :
     (List.range (m * c)).map g =
@@ -245,12 +277,14 @@ partial def hashNDegree (c : Ctx) (n : BlankNode) (issuer : Issuer) : Work (Stri
     data := data ++ h
     let mut chosenPath := ""
     let mut chosenIssuer : Option Issuer := none
-    -- one permutation at a time: building `permutations group` would take `group.length !`
-    -- lists before the work limit could stop it
+    -- One permutation at a time: building `permutations group` would take `group.length !`
+    -- lists before the work limit could stop it. Each turn counts one unit of work, so `tick`
+    -- fails before turn `c.limit + 1`, and the number of turns need not be computed past it.
     let group := (hn.getD h #[]).toList
-    for k in [0:factorial group.length] do
+    let size := group.length
+    for k in [0:factorialMin size (c.limit + 1)] do
       tick c
-      let perm := nthPermutation group k
+      let perm := nthPermutationOfLength group size k
       let mut copy := issuer
       let mut path := ""
       let mut recursion : Array BlankNode := #[]

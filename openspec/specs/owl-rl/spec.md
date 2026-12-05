@@ -35,8 +35,8 @@ TBD - created by archiving change add-owl-rl. Update Purpose after archive.
 - **THEN** the checker accepts it under `owlRules`, and rejects the same certificate with subject and object exchanged
 
 #### Scenario: A chain of three properties derives
-- **WHEN** a certificate derives `a :greatGrandparent d` from three `:parent` steps and `:greatGrandparent owl:propertyChainAxiom (:parent :parent :parent)` with `prp-spo2-3`
-- **THEN** the checker accepts it under `owlRules`, and rejects every use of `prp-spo2-2` on that list, whether to conclude `a :greatGrandparent d` or `a :greatGrandparent c`
+- **WHEN** a certificate derives `a :uncleInLaw d` from `a :spouse b`, `b :parent c`, `c :brother d` and `:uncleInLaw owl:propertyChainAxiom (:spouse :parent :brother)` with `prp-spo2-3`
+- **THEN** the checker accepts it under `owlRules`; it rejects steps whose properties are in another order than the list, and every use of `prp-spo2-2` on that list
 
 ### Requirement: OWL soundness
 Every rule in `owlRLRules` SHALL be proven sound against `IsOWL`, and `Derives owlRules g t` SHALL imply `g.OWLEntails (Graph.singleton t)`, with no `sorry` and only Lean's standard axioms.

@@ -23,6 +23,10 @@ TBD - created by archiving change add-owl-rl. Update Purpose after archive.
 - **WHEN** a certificate derives `b :hasParent a` from `a :hasChild b` and `:hasChild owl:inverseOf :hasParent` with `prp-inv1`
 - **THEN** the checker accepts it under `owlRules`
 
+#### Scenario: Rules unfold in an importing module
+- **WHEN** a module outside the package imports `LeanRDFOwl`
+- **THEN** it proves that `prpSpo2Two` is in `owlRules`, that `elIntE1` is in `owlELRules` and that `eqDiff1` is in `owlClashRules`, and computes the body and name of each
+
 #### Scenario: sameAs rewriting
 - **WHEN** a certificate derives `b :p c` from `a :p c` and `a owl:sameAs b` with `eq-rep-s`
 - **THEN** the checker accepts it under `owlRules`

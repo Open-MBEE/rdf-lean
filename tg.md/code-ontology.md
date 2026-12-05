@@ -60,6 +60,7 @@ In code, above the declaration the edge starts at:
 | `defines` | Concept → anything | `note` | where a term gets its meaning |
 | `introduced_by`, `changed_by` | anything → Change | `date`, `note` | provenance |
 | `deviates_from` | Simplification → Constraint | `note` | the spec rule a simplification departs from |
+| `explained_by` | Simplification → Decision | `note` | the decision that sets how far a simplification goes |
 
 When requirements live in OpenSpec, target them as `[[openspec:<capability>#<Requirement>]]` and `[[openspec:<capability>#<Requirement>#<Scenario>]]`; they appear as `Requirement` and `Scenario` nodes and `tg trace` reports coverage.
 

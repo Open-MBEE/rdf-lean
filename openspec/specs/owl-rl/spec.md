@@ -27,6 +27,17 @@ TBD - created by archiving change add-owl-rl. Update Purpose after archive.
 - **WHEN** a certificate derives `b :p c` from `a :p c` and `a owl:sameAs b` with `eq-rep-s`
 - **THEN** the checker accepts it under `owlRules`
 
+### Requirement: Property chains
+`OWLConds` SHALL include the condition of OWL 2 RDF-Based Semantics §5.11 for `owl:propertyChainAxiom`, in its "only if" direction and for a non-empty sequence of properties of any length: the property with the axiom contains the composition of the extensions of the properties of the sequence. `owlRLDerivationRules` SHALL include `prp-spo2` of OWL 2 Profiles §4.3 for chains of two and of three properties, as the rules `prp-spo2-2` and `prp-spo2-3`, each proven sound against `OWLCore`. Longer chains have no rule.
+
+#### Scenario: A chain of two properties derives
+- **WHEN** a certificate derives `e :attributedTo ag` from `e :qualifiedAttribution _:q`, `_:q :agent ag` and `:attributedTo owl:propertyChainAxiom (:qualifiedAttribution :agent)` with `prp-spo2-2`
+- **THEN** the checker accepts it under `owlRules`, and rejects the same certificate with subject and object exchanged
+
+#### Scenario: A chain of three properties derives
+- **WHEN** a certificate derives `a :uncleInLaw d` from `a :spouse b`, `b :parent c`, `c :brother d` and `:uncleInLaw owl:propertyChainAxiom (:spouse :parent :brother)` with `prp-spo2-3`
+- **THEN** the checker accepts it under `owlRules`; it rejects steps whose properties are in another order than the list, and every use of `prp-spo2-2` on that list
+
 ### Requirement: OWL soundness
 Every rule in `owlRLRules` SHALL be proven sound against `IsOWL`, and `Derives owlRules g t` SHALL imply `g.OWLEntails (Graph.singleton t)`, with no `sorry` and only Lean's standard axioms.
 

@@ -26,6 +26,9 @@ def equivalentClass := o "equivalentClass"
 def equivalentProperty := o "equivalentProperty"
 def inverseOf := o "inverseOf"
 def intersectionOf := o "intersectionOf"
+/-- `owl:propertyChainAxiom`: relates a property to the `rdf:List` of properties whose composition
+it contains. -/
+def propertyChainAxiom := o "propertyChainAxiom"
 def FunctionalProperty := o "FunctionalProperty"
 def InverseFunctionalProperty := o "InverseFunctionalProperty"
 def SymmetricProperty := o "SymmetricProperty"

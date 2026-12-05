@@ -31,7 +31,7 @@ abbrev Closure := Array Entry
 | `Closure.triples c` | the closure as a graph |
 | `Closure.wellOrdered c` | premises precede conclusions (checked in tests) |
 
-Any rule list works: `RDFS.rdfsRules` (80 rules), `Owl.owlRules` (140), `Owl.owlELRules` (150) or your own. Rules must be range-restricted. The fuel bounds Elpi's steps, and running out is an error, not a verdict.
+Any rule list works: `RDFS.rdfsRules` (80 rules), `Owl.owlRules` (142), `Owl.owlELRules` (152) or your own. Rules must be range-restricted. The fuel bounds Elpi's steps, and running out is an error, not a verdict.
 
 ## Certificates from a closure
 

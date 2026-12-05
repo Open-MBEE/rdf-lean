@@ -10,8 +10,10 @@ The OWL 2 RL/RDF rules of OWL 2 Profiles §4.3 (Tables 4 to 9) with a fixed numb
 a triple as conclusion, as `Rule` values. A rule with several conclusions is split into one rule
 per conclusion (`eq-ref-s`, `eq-ref-p`, …). Rules equal to RDFS patterns are not repeated:
 `prp-dom` is rdfs2, `prp-rng` rdfs3, `prp-spo1` rdfs7, `cax-sco` rdfs9, `scm-sco` rdfs11 and
-`scm-spo` rdfs5. Not included: the rules over lists (`prp-spo2`, `prp-key`, `prp-adp`, `cls-int1`,
-`cls-int2`, `cls-uni`, `cls-oo`, `cax-adc`, `eq-diff2`, `eq-diff3`, `scm-int`, `scm-uni`), the
+`scm-spo` rdfs5. `prp-spo2`, whose premise is a list, is included for chains of two and of three
+properties (`prp-spo2-2`, `prp-spo2-3`). Not included: the other rules over lists (`prp-key`,
+`prp-adp`, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `cax-adc`, `eq-diff2`, `eq-diff3`, `scm-int`,
+`scm-uni`), the
 rules that conclude `false` (the clash rules of `LeanRDFOwl.Clash`), and the datatype rules.
 -- SIMPLIFICATION: [[simplifications#OWL 2 RL without list rules]]
 -/
@@ -51,6 +53,20 @@ def prpSymp := R "prp-symp" [T (v "p") ty (c SymmetricProperty), T (v "x") (v "p
   (T (v "y") (v "p") (v "x"))
 def prpTrp := R "prp-trp" [T (v "p") ty (c TransitiveProperty), T (v "x") (v "p") (v "y"),
   T (v "y") (v "p") (v "z")] (T (v "x") (v "p") (v "z"))
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
+/-- `prp-spo2` for a chain of two properties. -/
+def prpSpo2Two := R "prp-spo2-2" [T (v "p") (c propertyChainAxiom) (v "l1"),
+  T (v "l1") (c rdf.first) (v "p1"), T (v "l1") (c rdf.rest) (v "l2"),
+  T (v "l2") (c rdf.first) (v "p2"), T (v "l2") (c rdf.rest) (c rdf.nil),
+  T (v "u0") (v "p1") (v "u1"), T (v "u1") (v "p2") (v "u2")] (T (v "u0") (v "p") (v "u2"))
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
+/-- `prp-spo2` for a chain of three properties. -/
+def prpSpo2Three := R "prp-spo2-3" [T (v "p") (c propertyChainAxiom) (v "l1"),
+  T (v "l1") (c rdf.first) (v "p1"), T (v "l1") (c rdf.rest) (v "l2"),
+  T (v "l2") (c rdf.first) (v "p2"), T (v "l2") (c rdf.rest) (v "l3"),
+  T (v "l3") (c rdf.first) (v "p3"), T (v "l3") (c rdf.rest) (c rdf.nil),
+  T (v "u0") (v "p1") (v "u1"), T (v "u1") (v "p2") (v "u2"), T (v "u2") (v "p3") (v "u3")]
+  (T (v "u0") (v "p") (v "u3"))
 def prpEqp1 := R "prp-eqp1" [T (v "p1") (c equivalentProperty) (v "p2"), T (v "x") (v "p1") (v "y")]
   (T (v "x") (v "p2") (v "y"))
 def prpEqp2 := R "prp-eqp2" [T (v "p1") (c equivalentProperty) (v "p2"), T (v "x") (v "p2") (v "y")]
@@ -139,7 +155,7 @@ def scmAvf2 := R "scm-avf2" [T (v "c1") (c allValuesFrom) (v "y"), T (v "c1") (c
 /-- The derivation rules, without the axioms. -/
 def owlRLDerivationRules : List Rule :=
   [eqRefS, eqRefP, eqRefO, eqSym, eqTrans, eqRepS, eqRepP, eqRepO,
-   prpFp, prpIfp, prpSymp, prpTrp, prpEqp1, prpEqp2, prpInv1, prpInv2,
+   prpFp, prpIfp, prpSymp, prpTrp, prpSpo2Two, prpSpo2Three, prpEqp1, prpEqp2, prpInv1, prpInv2,
    clsSvf1, clsSvf2, clsAvf, clsHv1, clsHv2, clsMaxc2, clsMaxqc3, clsMaxqc4,
    caxEqc1, caxEqc2,
    scmCls1, scmCls2, scmCls3, scmCls4, scmEqc1a, scmEqc1b, scmEqc2, scmOp1, scmOp2, scmDp1, scmDp2,

@@ -1608,3 +1608,16 @@ Hash N-Degree Quads reads the orders of a group of related blank nodes by index,
 **Consequences.** `ground_skolemize` gives data with no blank node. Nothing checks that `base` is an authority or that the result is a valid IRI. That skolemization preserves entailment (RDF 1.1 Semantics §6) is not stated. `Tests/Datasets/Skolem.lean` holds the scenarios.
 
 - motivated_by:: [[decisions#Opaque hash-set graph]] {weight: secondary}
+
+## Property chains as one rule per length
+
+`prp-spo2` is two rules, `prp-spo2-2` and `prp-spo2-3`, for `owl:propertyChainAxiom` over a list of two and of three properties; `OWLConds.propertyChain` states the condition for a list of any length.
+
+**Context.** A `Rule` has a fixed list of body patterns, and the premise of `prp-spo2` is an `rdf:List` of any length, so it was left out with the other list rules. Ontologies use it with short chains: each of the 13 chain axioms of PROV-O joins two properties, a qualified influence and the property to its other end.
+
+**Decision.** The semantic condition is general: for a non-empty sequence `ps` denoted by the list, the property contains `Chain I ps`, the composition of the extensions. Only the "only if" direction of OWL 2 RDF-Based Semantics §5.11 is kept, as for the other fields. The rules are written per length, as the EL rules are for intersections of two and three classes, and each is proven sound by building `ListOf` from its `rdf:first` and `rdf:rest` premises.
+
+**Consequences.** A chain of four or more properties derives nothing; that stays an incompleteness. The rule names carry the length, so a certificate names which one it used. The test model gives `owl:propertyChainAxiom` an empty extension.
+
+- motivated_by:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {weight: primary}
+- motivated_by:: [[constraints#OWL 2 RL rules]]

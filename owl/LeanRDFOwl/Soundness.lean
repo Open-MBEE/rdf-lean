@@ -28,6 +28,10 @@ private theorem b6 {α : Type} {x y z w a b c : α} {l : List α} :
     c ∈ x :: y :: z :: w :: a :: b :: c :: l := .tail _ b5
 private theorem b7 {α : Type} {x y z w a b c d : α} {l : List α} :
     d ∈ x :: y :: z :: w :: a :: b :: c :: d :: l := .tail _ b6
+private theorem b8 {α : Type} {x y z w a b c d e : α} {l : List α} :
+    e ∈ x :: y :: z :: w :: a :: b :: c :: d :: e :: l := .tail _ b7
+private theorem b9 {α : Type} {x y z w a b c d e f : α} {l : List α} :
+    f ∈ x :: y :: z :: w :: a :: b :: c :: d :: e :: f :: l := .tail _ b8
 
 /-! ## Facts from the RDFS axioms -/
 
@@ -168,6 +172,46 @@ theorem prpTrp_sound : prpTrp.SoundIn OWLCore := by
   obtain ⟨y', p₂, z, hy', hp₂, hz, h2⟩ := holds_any (hb _ b2)
   cases same hp hp₁; cases same hp hp₂; cases same hy hy'
   exact Holds.intro I hx hp hz (hI.2.transitive _ ht _ _ _ h1 h2)
+
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
+theorem prpSpo2Two_sound : prpSpo2Two.SoundIn OWLCore := by
+  intro I hI A σ _ hb
+  obtain ⟨p, l1, hp, hl1, hc⟩ := holds_iri (hb _ b0)
+  obtain ⟨l1', p1, hl1', hp1, hf1⟩ := holds_iri (hb _ b1)
+  obtain ⟨l1'', l2, hl1'', hl2, hr1⟩ := holds_iri (hb _ b2)
+  obtain ⟨l2', p2, hl2', hp2, hf2⟩ := holds_iri (hb _ b3)
+  obtain ⟨l2'', n, hl2'', hn, hr2⟩ := holds_iri (hb _ b4)
+  obtain ⟨u0, q1, u1, hu0, hq1, hu1, h1⟩ := holds_any (hb _ b5)
+  obtain ⟨u1', q2, u2, hu1', hq2, hu2, h2⟩ := holds_any (hb _ b6)
+  cases same hl1 hl1'; cases same hl1 hl1''; cases same hl2 hl2'; cases same hl2 hl2''
+  cases same hp1 hq1; cases same hp2 hq2; cases same hu1 hu1'
+  have hn : I.denote A (.iri rdf.nil) = some n := hn
+  rw [denote_iri] at hn; cases hn
+  exact Holds.intro I hu0 hp hu2
+    ((hI.2.propertyChain p l1 [p1, p2] (by simp) hc (listOf_two hf1 hr1 hf2 hr2)).2.2 u0 u2
+      ⟨u1, h1, u2, h2, rfl⟩)
+
+-- @tg: implements:: [[openspec:owl-rl#Property chains]]
+theorem prpSpo2Three_sound : prpSpo2Three.SoundIn OWLCore := by
+  intro I hI A σ _ hb
+  obtain ⟨p, l1, hp, hl1, hc⟩ := holds_iri (hb _ b0)
+  obtain ⟨l1', p1, hl1', hp1, hf1⟩ := holds_iri (hb _ b1)
+  obtain ⟨l1'', l2, hl1'', hl2, hr1⟩ := holds_iri (hb _ b2)
+  obtain ⟨l2', p2, hl2', hp2, hf2⟩ := holds_iri (hb _ b3)
+  obtain ⟨l2'', l3, hl2'', hl3, hr2⟩ := holds_iri (hb _ b4)
+  obtain ⟨l3', p3, hl3', hp3, hf3⟩ := holds_iri (hb _ b5)
+  obtain ⟨l3'', n, hl3'', hn, hr3⟩ := holds_iri (hb _ b6)
+  obtain ⟨u0, q1, u1, hu0, hq1, hu1, h1⟩ := holds_any (hb _ b7)
+  obtain ⟨u1', q2, u2, hu1', hq2, hu2, h2⟩ := holds_any (hb _ b8)
+  obtain ⟨u2', q3, u3, hu2', hq3, hu3, h3⟩ := holds_any (hb _ b9)
+  cases same hl1 hl1'; cases same hl1 hl1''; cases same hl2 hl2'; cases same hl2 hl2''
+  cases same hl3 hl3'; cases same hl3 hl3''
+  cases same hp1 hq1; cases same hp2 hq2; cases same hp3 hq3; cases same hu1 hu1'; cases same hu2 hu2'
+  have hn : I.denote A (.iri rdf.nil) = some n := hn
+  rw [denote_iri] at hn; cases hn
+  exact Holds.intro I hu0 hp hu3
+    ((hI.2.propertyChain p l1 [p1, p2, p3] (by simp) hc
+      (listOf_three hf1 hr1 hf2 hr2 hf3 hr3)).2.2 u0 u3 ⟨u1, h1, u2, h2, u3, h3, rfl⟩)
 
 theorem prpEqp1_sound : prpEqp1.SoundIn OWLCore := by
   intro I hI A σ _ hb
@@ -496,7 +540,7 @@ theorem owlRLDerivationRules_sound : ∀ r ∈ owlRLDerivationRules, r.SoundIn O
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl
+    rfl | rfl | rfl | rfl | rfl
   all_goals first
     | exact eqRefS_sound
     | exact eqRefP_sound
@@ -510,6 +554,8 @@ theorem owlRLDerivationRules_sound : ∀ r ∈ owlRLDerivationRules, r.SoundIn O
     | exact prpIfp_sound
     | exact prpSymp_sound
     | exact prpTrp_sound
+    | exact prpSpo2Two_sound
+    | exact prpSpo2Three_sound
     | exact prpEqp1_sound
     | exact prpEqp2_sound
     | exact prpInv1_sound

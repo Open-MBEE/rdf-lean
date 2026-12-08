@@ -16,6 +16,29 @@ RDF 1.2 datasets in LeanRDF: quads, an opaque dataset type used through membersh
 - **WHEN** `Dataset.ofGraph g` is taken
 - **THEN** its default graph is `g` and it has no graph names, by the membership lemmas
 
+### Requirement: Skolemization
+The library SHALL define `skolemize base` and `unskolemize base` on `Term`, `Triple`, `Quad`, `Graph` and `Dataset`: `skolemize` replaces each blank node `_:l` by the IRI `base ++ "/.well-known/genid/" ++ l` (RDF 1.1 Concepts §3.5) in every position, the graph name included, and inside triple terms at any depth; `unskolemize` replaces each IRI with that prefix by the blank node in the same positions except the predicate, of a triple, a quad or a triple term, which it leaves as it is. On data whose subjects, objects and graph names have no IRI of that prefix and whose predicates have no blank node (`SkolemFree`), `unskolemize base ∘ skolemize base` SHALL be proven to be the identity, as an equality on terms, triples and quads and as an equivalence of membership on graphs and datasets. Skolemized data SHALL be proven to have no blank node (`Ground`). No theorem uses `sorry`.
+
+#### Scenario: Blank nodes become well-known IRIs
+- **WHEN** the dataset `{_:a ex:p _:b _:g . ex:r rdf:reifies <<( _:a ex:p ex:o )>>}` is skolemized with base `http://example.org`
+- **THEN** every `_:l` is `<http://example.org/.well-known/genid/l>`, in the graph name and inside the triple term too, and unskolemizing gives the dataset back
+
+#### Scenario: Skolemization is reversible
+- **WHEN** a dataset has no IRI under `base ++ "/.well-known/genid/"` as a subject, an object or a graph name and no blank node as a predicate
+- **THEN** `Dataset.mem_unskolemize_skolemize` proves that unskolemizing its skolemization has the same quads
+
+#### Scenario: An existing skolem IRI is not preserved
+- **WHEN** `<http://example.org/.well-known/genid/x>` is skolemized and unskolemized with base `http://example.org`
+- **THEN** the result is the blank node `_:x`, so `SkolemFree` is needed for the round trip
+
+#### Scenario: Skolemized data is ground
+- **WHEN** any dataset is skolemized
+- **THEN** `Dataset.ground_skolemize` proves that no quad of the result has a blank node
+
+#### Scenario: A predicate is not unskolemized
+- **WHEN** the quad `ex:s <http://example.org/.well-known/genid/p> <http://example.org/.well-known/genid/o>` is unskolemized with base `http://example.org`
+- **THEN** the object is `_:o` and the predicate is unchanged
+
 ### Requirement: N-Quads
 `NQuads.parse` SHALL accept exactly the documents of the `nquadsDoc` production of RDF 1.2 N-Quads, using the RDF 1.2 N-Triples term rules (triple terms as objects, `LANG_DIR`, `VERSION`), and reject every other input with a `ParseError` carrying the line and column. A graph label SHALL be an IRI or a blank node. `toNQuads` SHALL write the canonical form, and parsing it back SHALL give the same dataset.
 

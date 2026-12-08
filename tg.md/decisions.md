@@ -1596,3 +1596,15 @@ Hash N-Degree Quads reads the orders of a group of related blank nodes by index,
 
 - motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
 - motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+
+## Skolemization by the well-known path
+
+`skolemize base` replaces a blank node `_:l` by the IRI `base/.well-known/genid/l` and `unskolemize base` reverses it, on terms, triples, quads, graphs and datasets.
+
+**Context.** RDF 1.1 Concepts §3.5 lets a system replace blank nodes by fresh IRIs and recommends the well-known path so that such IRIs can be recognized and turned back. A user with data where one node is a blank node in one encoding and an IRI in another needs both directions and a proof that they are inverse.
+
+**Decision.** `skolemize` acts in every position, the predicate and the graph name included, and inside triple terms at any depth, like `renameBNodes`. `unskolemize` acts in the same positions except the predicate: a predicate of RDF is an IRI, so an IRI there never stands for a blank node, and turning it into one would lose a property name. The label is kept as the last segment of the IRI, so no table of minted IRIs is needed and `unskolemize` is a function of the IRI alone. The round trip is proven where no subject, object or graph name already has the prefix and no predicate has a blank node (`SkolemFree`), which for well-formed triples is the first condition alone: an equality on terms, triples and quads, and an equivalence of membership on `Graph` and `Dataset`, which are opaque. Rejected: minting IRIs from a counter (needs state and is not reversible without a table) and escaping labels (the label grammar of N-Triples is already IRI-safe; a label from elsewhere is the caller's concern).
+
+**Consequences.** `ground_skolemize` gives data with no blank node. Nothing checks that `base` is an authority or that the result is a valid IRI. That skolemization preserves entailment (RDF 1.1 Semantics §6) is not stated. `Tests/Datasets/Skolem.lean` holds the scenarios.
+
+- motivated_by:: [[decisions#Opaque hash-set graph]] {weight: secondary}

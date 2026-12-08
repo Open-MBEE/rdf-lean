@@ -4,6 +4,11 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 
 ## Unreleased
 
+### Added
+
+- **Skolemization** (RDF 1.1 Concepts §3.5), `LeanRDF/Core/Skolem.lean`: `skolemize base` and `unskolemize base` on `Term`, `Triple`, `Quad`, `Graph` and `Dataset` replace blank nodes by IRIs under `base ++ "/.well-known/genid/"` and back, in every position and inside triple terms; `unskolemize` leaves predicates as they are.
+  - Theorems: `unskolemize_skolemize` on terms, triples and quads and `mem_unskolemize_skolemize` on graphs and datasets, for data without skolem IRIs of that authority outside predicates and without blank predicates (`SkolemFree`); `ground_skolemize`, skolemized data has no blank node.
+
 ### Changed
 
 - **Lean module system**: every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` is a module, so packages written with the module system can import them. Definitions are exposed unless they use a private helper; `Graph` and `Dataset` stay abstract. No theorem statement changes.

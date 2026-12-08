@@ -6,6 +6,7 @@ public import LeanRDF.Core.Triple
 public import LeanRDF.Core.Graph
 public import LeanRDF.Core.Iso
 public import LeanRDF.Core.Dataset
+public import LeanRDF.Core.Skolem
 public import LeanRDF.Parse.NTriples.Parser
 public import LeanRDF.Parse.NTriples.Serializer
 public import LeanRDF.Parse.Turtle.Parser

@@ -276,3 +276,28 @@ The N-Triples serializer and Turtle parser reject subtags longer than eight char
 Capabilities `sparql-algebra`, `sparql-syntax`, `ntriples` and `turtle`. Depends on [[changes#add-rdf12-syntax]]. Listed in `CHANGELOG.md` with [[changes#perf-10x]].
 
 - status:: applied
+
+## lean-module-system
+
+PR #7, closing issue #6, by Nicolas Rouquette: every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` is a Lean module, and CI also builds every package on Lean 4.36.0. Release v0.6.1.
+
+Done without an OpenSpec change. See [[decisions#Core, OWL and SHACL libraries are Lean modules]]. Listed in `CHANGELOG.md` under 0.6.1.
+
+- status:: applied
+
+## fix-rdfc-lazy-permutations
+
+PR #8, by Nicolas Rouquette: RDFC-1.0 reads the orders of a hash group one at a time, so it reaches its work limit before it runs out of memory. Labels and digests are unchanged. Release v0.6.1.
+
+Done without an OpenSpec change. Merged before #7, which carries the same commits; see [[decisions#RDFC orders of a hash group read one at a time]].
+
+- status:: applied
+
+## add-skolemization
+
+PR #9, by Nicolas Rouquette: `skolemize` and `unskolemize` by the well-known `genid` path, with round-trip and groundness theorems. Release v0.6.1.
+
+Capability `datasets`, requirement *Skolemization*, added without a change folder. Depends on [[changes#lean-module-system]]. See [[decisions#Skolemization by the well-known path]].
+
+- status:: applied
+

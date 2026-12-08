@@ -2,22 +2,24 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.6.1 — 2026-12-08
+
+A contributors' release: everything below is by Nicolas Rouquette (@NicolasRouquette), with Devin (Cognition AI) as collaborator, in #7, #8 and #9. Every package is at version 0.6.1.
 
 ### Added
 
-- **Skolemization** (RDF 1.1 Concepts §3.5), `LeanRDF/Core/Skolem.lean`: `skolemize base` and `unskolemize base` on `Term`, `Triple`, `Quad`, `Graph` and `Dataset` replace blank nodes by IRIs under `base ++ "/.well-known/genid/"` and back, in every position and inside triple terms; `unskolemize` leaves predicates as they are.
+- **Skolemization** (#9; RDF 1.1 Concepts §3.5), `LeanRDF/Core/Skolem.lean`: `skolemize base` and `unskolemize base` on `Term`, `Triple`, `Quad`, `Graph` and `Dataset` replace blank nodes by IRIs under `base ++ "/.well-known/genid/"` and back, in every position and inside triple terms; `unskolemize` leaves predicates as they are.
   - Theorems: `unskolemize_skolemize` on terms, triples and quads and `mem_unskolemize_skolemize` on graphs and datasets, for data without skolem IRIs of that authority outside predicates and without blank predicates (`SkolemFree`); `ground_skolemize`, skolemized data has no blank node.
 
 ### Changed
 
-- **Lean module system**: every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` is a module, so packages written with the module system can import them. Definitions are exposed unless they use a private helper; `Graph` and `Dataset` stay abstract. No theorem statement changes.
+- **Lean module system** (#7, closes #6): every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` is a module, so packages written with the module system can import them. Definitions are exposed unless they use a private helper; `Graph` and `Dataset` stay abstract. No theorem statement changes.
   - Now public: `Vocab.rdf.mk`, `Vocab.rdfs.mk`, `Owl.o`, `Shacl.cc`, and the pattern helpers `v`, `c`, `tt`, `abc`, `abcProposition` of `LeanRDF.RDFS`.
-- **Lean 4.36.0 is supported** beside the pinned 4.37.0-rc1: CI builds and tests every package on it (`scripts/toolchain.sh v4.36.0`). On 4.36 deeply nested JSON is rejected at the end of the input, not at level 10,000, because that limit is Lean 4.37's.
+- **Lean 4.36.0 is supported** (#7) beside the pinned 4.37.0-rc1: CI builds and tests every package on it (`scripts/toolchain.sh v4.36.0`). On 4.36 deeply nested JSON is rejected at the end of the input, not at level 10,000, because that limit is Lean 4.37's.
 
 ### Fixed
 
-- **RDFC-1.0 stops at its work limit before it runs out of memory.** Hash N-Degree Quads built the list of all orders of a group of related blank nodes with one hash, `k!` lists for a group of `k`, before it counted any of them against the limit. Two stars of 12 blank leaves (groups of 11) took 7.8 GB, and 13 leaves ran out of memory. It now reads one order at a time (`nthPermutation`), in the same sequence (`permutations_eq_map_nthPermutation`), and does not compute the number of orders past the limit (`factorialMin`), so labels, digests and the datasets that reach the limit are unchanged.
+- **RDFC-1.0 stops at its work limit before it runs out of memory** (#8). Hash N-Degree Quads built the list of all orders of a group of related blank nodes with one hash, `k!` lists for a group of `k`, before it counted any of them against the limit. Two stars of 12 blank leaves (groups of 11) took 7.8 GB, and 13 leaves ran out of memory. It now reads one order at a time (`nthPermutation`), in the same sequence (`permutations_eq_map_nthPermutation`), and does not compute the number of orders past the limit (`factorialMin`), so labels, digests and the datasets that reach the limit are unchanged.
 
 ## 0.6.0 — 2026-12-02
 

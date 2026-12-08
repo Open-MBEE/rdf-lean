@@ -11,7 +11,7 @@ It never searches: finders supply the certificates. -/
 -- @tg: implements:: [[openspec:release#Release version]]
 package «leanrdf-gate» where
   testDriver := "gateTests"
-  version := v!"0.6.0"
+  version := v!"0.6.1"
   description := "Admission control for agent writes: SHACL on the post-state, certified derivations, clash and model checks, and statement records with provenance, proven."
   keywords := #["rdf", "shacl", "certificates", "agents", "memory", "verification"]
   homepage := "https://volland.github.io/rdf-lean/"

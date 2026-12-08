@@ -1,5 +1,5 @@
 LeanRDF: 5 data triples, 1 query triples
-Elpi closure under 140 rules: 351 triples
+Elpi closure under 142 rules: 351 triples
 Clash: cax-dw on nodes [0, 4, 2]
 Certificate: 5 nodes
   [0] <http://example.org/Cat> <http://www.w3.org/2002/07/owl#disjointWith> <http://example.org/Dog>  (fact)

@@ -2,6 +2,13 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+### Added
+
+- **Property chains** (`prp-spo2` of OWL 2 RL), `leanrdf-owl`: `owlRules` gains `prp-spo2-2` and `prp-spo2-3`, for `owl:propertyChainAxiom` over a list of two and of three properties, each proven sound. `OWLConds` gains the field `propertyChain` (OWL 2 RDF-Based Semantics §5.11, for a chain of any length), so a hand-built `OWLConds` needs that field. `owlRLDerivationRules` has 51 rules. Longer chains have no rule.
+  - `listOf_two` and `listOf_three` moved from `LeanRDFOwl.ELSoundness` to `LeanRDFOwl.Lists`, beside the new `Chain`.
+
 ## 0.6.1 — 2026-12-08
 
 A contributors' release: everything below is by Nicolas Rouquette (@NicolasRouquette), with Devin (Cognition AI) as collaborator, in #7, #8 and #9. Every package is at version 0.6.1.
@@ -10,8 +17,6 @@ A contributors' release: everything below is by Nicolas Rouquette (@NicolasRouqu
 
 - **Skolemization** (#9; RDF 1.1 Concepts §3.5), `LeanRDF/Core/Skolem.lean`: `skolemize base` and `unskolemize base` on `Term`, `Triple`, `Quad`, `Graph` and `Dataset` replace blank nodes by IRIs under `base ++ "/.well-known/genid/"` and back, in every position and inside triple terms; `unskolemize` leaves predicates as they are.
   - Theorems: `unskolemize_skolemize` on terms, triples and quads and `mem_unskolemize_skolemize` on graphs and datasets, for data without skolem IRIs of that authority outside predicates and without blank predicates (`SkolemFree`); `ground_skolemize`, skolemized data has no blank node.
-- **Property chains** (`prp-spo2` of OWL 2 RL), `leanrdf-owl`: `owlRules` gains `prp-spo2-2` and `prp-spo2-3`, for `owl:propertyChainAxiom` over a list of two and of three properties, each proven sound. `OWLConds` gains the field `propertyChain` (OWL 2 RDF-Based Semantics §5.11, for a chain of any length), so a hand-built `OWLConds` needs that field. `owlRLDerivationRules` has 51 rules. Longer chains have no rule.
-  - `listOf_two` and `listOf_three` moved from `LeanRDFOwl.ELSoundness` to `LeanRDFOwl.Lists`, beside the new `Chain`.
 
 ### Changed
 

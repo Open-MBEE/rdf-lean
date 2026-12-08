@@ -1,5 +1,8 @@
-import LeanRDF.Entailment.Rule
-import LeanRDF.Canon.Digest
+module
+public import LeanRDF.Entailment.Rule
+public import LeanRDF.Canon.Digest
+
+@[expose] public section
 
 /-!
 # Certificate envelopes

@@ -1,5 +1,8 @@
-import Std.Data.HashSet
-import LeanRDF.Core.Graph
+module
+public import Std.Data.HashSet
+public import LeanRDF.Core.Graph
+
+@[expose] public section
 
 /-!
 # Datasets
@@ -54,38 +57,38 @@ namespace Dataset
 private def mk (s : Std.HashSet Quad) : Dataset :=
   ⟨s, Thunk.mk fun _ => s.toList.mergeSort (fun a b => compare a b != .gt), rfl⟩
 
-instance : Membership Quad Dataset := ⟨fun d q => q ∈ d.quads⟩
+@[no_expose] instance : Membership Quad Dataset := ⟨fun d q => q ∈ d.quads⟩
 
 private theorem mem_def {d : Dataset} {q : Quad} : q ∈ d ↔ q ∈ d.quads := Iff.rfl
 
-instance (q : Quad) (d : Dataset) : Decidable (q ∈ d) :=
+@[no_expose] instance (q : Quad) (d : Dataset) : Decidable (q ∈ d) :=
   decidable_of_iff (d.quads.contains q) (by rw [mem_def, Std.HashSet.mem_iff_contains])
 
 /-- The empty dataset. -/
-def empty : Dataset := mk ∅
+@[no_expose] def empty : Dataset := mk ∅
 
 instance : EmptyCollection Dataset := ⟨empty⟩
 
 /-- Add one quad. -/
-def insert (q : Quad) (d : Dataset) : Dataset := mk (d.quads.insert q)
+@[no_expose] def insert (q : Quad) (d : Dataset) : Dataset := mk (d.quads.insert q)
 
 /-- Set union of two datasets. -/
-def union (d e : Dataset) : Dataset := mk (d.quads ∪ e.quads)
+@[no_expose] def union (d e : Dataset) : Dataset := mk (d.quads ∪ e.quads)
 
 instance : Union Dataset := ⟨union⟩
 
 /-- The dataset of the quads in a list. -/
-def ofList (l : List Quad) : Dataset := mk (Std.HashSet.ofList l)
+@[no_expose] def ofList (l : List Quad) : Dataset := mk (Std.HashSet.ofList l)
 
 /-- The quads of a dataset, each once, sorted by `Ord Quad`. The sort runs on the first call
 and is cached in the dataset. -/
-def toList (d : Dataset) : List Quad := d.sorted.get
+@[no_expose] def toList (d : Dataset) : List Quad := d.sorted.get
 
 private theorem toList_eq (d : Dataset) :
     d.toList = d.quads.toList.mergeSort (fun a b => compare a b != .gt) := d.sorted_eq
 
 /-- The number of quads. -/
-def size (d : Dataset) : Nat := d.quads.size
+@[no_expose] def size (d : Dataset) : Nat := d.quads.size
 
 /-- A graph as the default graph of a dataset with no named graphs. -/
 def ofGraph (g : Graph) : Dataset := ofList (g.toList.map (Quad.ofTriple · none))

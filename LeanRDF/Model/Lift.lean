@@ -1,4 +1,7 @@
-import LeanRDF.Model.Interp
+module
+public import LeanRDF.Model.Interp
+
+@[expose] public section
 
 /-!
 # Lifting lemmas

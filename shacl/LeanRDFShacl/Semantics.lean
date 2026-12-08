@@ -1,4 +1,7 @@
-import LeanRDFShacl.Shapes
+module
+public import LeanRDFShacl.Shapes
+
+@[expose] public section
 
 /-!
 # The SHACL Core semantics

@@ -1,4 +1,7 @@
-import LeanRDFShacl.Validate
+module
+public import LeanRDFShacl.Validate
+
+@[expose] public section
 
 /-!
 # The validator is correct

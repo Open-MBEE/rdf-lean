@@ -1,7 +1,10 @@
-import Lean.Data.Json
-import LeanRDF.Cert.Check
-import LeanRDF.Parse.NTriples.Parser
-import LeanRDF.Parse.NTriples.Serializer
+module
+public import Lean.Data.Json
+public import LeanRDF.Cert.Check
+public import LeanRDF.Parse.NTriples.Parser
+public import LeanRDF.Parse.NTriples.Serializer
+
+@[expose] public section
 
 /-!
 # Certificate JSON
@@ -37,7 +40,7 @@ private def tripleJson (t : Triple) : Json :=
   Json.arr #[Json.str t.s.toNTriples, Json.str t.p.toNTriples, Json.str t.o.toNTriples]
 
 /-- A node as JSON. -/
-def Node.toJson (n : Node) : Json :=
+@[no_expose] def Node.toJson (n : Node) : Json :=
   Json.mkObj [("id", Lean.toJson n.id), ("conclusion", tripleJson n.conclusion),
     ("rule", Json.str n.rule), ("premises", Lean.toJson n.premises)]
 
@@ -94,7 +97,7 @@ private def strField (j : Json) (k : String) : Except String String := do
   | .error _ => throw s!"envelope: missing field {k}"
 
 /-- Read an envelope from JSON; every field is required. -/
-def Envelope.ofJson (j : Json) : Except String Envelope := do
+@[no_expose] def Envelope.ofJson (j : Json) : Except String Envelope := do
   let rules ← match j.getObjVal? "rules" with
     | .ok r => pure r
     | .error _ => throw "envelope: missing field rules"
@@ -104,7 +107,7 @@ def Envelope.ofJson (j : Json) : Except String Envelope := do
            toolchain := ← strField j "toolchain", thm := ← strField j "theorem" }
 
 /-- Read a certificate from JSON: version 1, or version 2 with its envelope. -/
-def Certificate.ofJson (j : Json) : Except String Certificate := do
+@[no_expose] def Certificate.ofJson (j : Json) : Except String Certificate := do
   let version ← (← j.getObjVal? "version").getNat?
   unless version == 1 || version == 2 do
     -- a number of many digits is not written out: that takes time quadratic in its length

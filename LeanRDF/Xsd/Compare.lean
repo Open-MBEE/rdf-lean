@@ -1,4 +1,7 @@
-import LeanRDF.Xsd.Value
+module
+public import LeanRDF.Xsd.Value
+
+@[expose] public section
 
 /-!
 # Comparing XSD values

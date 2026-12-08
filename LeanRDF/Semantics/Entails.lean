@@ -1,4 +1,7 @@
-import LeanRDF.Semantics.RDFS
+module
+public import LeanRDF.Semantics.RDFS
+
+@[expose] public section
 
 /-!
 # Entailment

@@ -1,10 +1,13 @@
-import LeanRDFShacl.Vocab
-import LeanRDFShacl.Path
-import LeanRDFShacl.Index
-import LeanRDFShacl.Shapes
-import LeanRDFShacl.Semantics
-import LeanRDFShacl.Validate
-import LeanRDFShacl.Correct
-import LeanRDFShacl.Read
-import LeanRDFShacl.Report
-import LeanRDFShacl.Run
+module
+public import LeanRDFShacl.Vocab
+public import LeanRDFShacl.Path
+public import LeanRDFShacl.Index
+public import LeanRDFShacl.Shapes
+public import LeanRDFShacl.Semantics
+public import LeanRDFShacl.Validate
+public import LeanRDFShacl.Correct
+public import LeanRDFShacl.Read
+public import LeanRDFShacl.Report
+public import LeanRDFShacl.Run
+
+@[expose] public section

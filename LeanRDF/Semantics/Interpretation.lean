@@ -1,5 +1,8 @@
-import LeanRDF.Core.Graph
-import LeanRDF.Core.Vocab
+module
+public import LeanRDF.Core.Graph
+public import LeanRDF.Core.Vocab
+
+@[expose] public section
 
 /-!
 # Simple interpretations and D-interpretations

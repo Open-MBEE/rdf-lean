@@ -1,5 +1,8 @@
-import LeanRDF.Semantics.Interpretation
-import LeanRDF.Semantics.Axioms
+module
+public import LeanRDF.Semantics.Interpretation
+public import LeanRDF.Semantics.Axioms
+
+@[expose] public section
 
 /-!
 # RDF and RDFS interpretations

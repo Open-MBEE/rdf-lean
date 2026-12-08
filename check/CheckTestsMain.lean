@@ -185,7 +185,8 @@ def echoBounded : IO (List String) := do
   return if ok then [] else
     [s!"bounded echo: exit {c1} {c2} {c3} {c4}\n{t1.take 500}\n{j2.take 500}\n{t3.take 500}\n{t4.take 500}"]
 
-/-- Malformed input exits 3 with a positioned message: JSON nested past 10,000 levels, a triple
+/-- Malformed input exits 3 with a positioned message: JSON nested past 10,000 levels (a limit
+of Lean 4.37's parser; an older Lean reads to the end of the input), a triple
 term nested past the parser's limit, an unterminated Turtle collection, bytes that are not
 UTF-8. -/
 def malformedInput : IO (List String) := do
@@ -207,7 +208,9 @@ def malformedInput : IO (List String) := do
   let (c2, o2) ← run deepTT.toString certOk
   let (c3, o3) ← run coll.toString certOk
   let (c4, o4) ← run utf8.toString certOk
-  let ok := c1 == 3 && has o1 "nesting deeper than 10000 levels" &&
+  let deepMsg := if Lean.version.major == 4 && Lean.version.minor < 37
+    then "unexpected end of input" else "nesting deeper than 10000 levels"
+  let ok := c1 == 3 && has o1 deepMsg &&
     c2 == 3 && has o2 s!"{deepTT}:1:" && has o2 "triple term nested deeper than 1024" &&
     c3 == 3 && has o3 s!"{coll}:2:15: expected ')'" &&
     c4 == 3 && has o4 s!"{utf8}:1:2: not UTF-8: byte 0xff at byte offset 1"

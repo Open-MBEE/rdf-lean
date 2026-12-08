@@ -1,5 +1,8 @@
-import LeanRDFShacl.Semantics
-import LeanRDFShacl.Index
+module
+public import LeanRDFShacl.Semantics
+public import LeanRDFShacl.Index
+
+@[expose] public section
 
 /-!
 # The validator

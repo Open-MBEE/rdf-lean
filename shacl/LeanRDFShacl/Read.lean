@@ -1,4 +1,7 @@
-import LeanRDFShacl.Validate
+module
+public import LeanRDFShacl.Validate
+
+@[expose] public section
 
 /-!
 # Reading a shapes graph
@@ -45,7 +48,7 @@ def readList : Nat → Term → Except String (List Term)
 private def listOf (t : Term) : Except String (List Term) := readList X (G.size + 1) t
 
 /-- A path from its RDF form (§2.3.1), at most `fuel` deep. -/
-def readPath : Nat → Term → Except String Path
+@[no_expose] def readPath : Nat → Term → Except String Path
   | 0, t => .error s!"path too deep at {t.toNTriples}"
   | n + 1, t =>
     match t with
@@ -96,7 +99,7 @@ private def isA (n : Term) (c : IRI) : Bool := instB X n (.iri c)
 
 -- @tg: implements:: [[openspec:shacl-core#Shapes]]
 /-- Read the shape at node `n`; `stack` holds the shapes being read, to reject recursion. -/
-partial def readShape (stack : List Term) (n : Term) : Except String Shape := do
+@[no_expose] partial def readShape (stack : List Term) (n : Term) : Except String Shape := do
   if stack.contains n then throw s!"recursive shape: {n.toNTriples} refers to itself"
   let st := n :: stack
   let o := objsX X n
@@ -170,7 +173,7 @@ partial def readShape (stack : List Term) (n : Term) : Except String Shape := do
 end
 
 /-- The shapes of a shapes graph that have targets. -/
-def readShapes : Except String (List Shape) := do
+@[no_expose] def readShapes : Except String (List Shape) := do
   let X := GIdx.build G
   let withTargets := [sh.targetNode, sh.targetClass, sh.targetSubjectsOf, sh.targetObjectsOf].flatMap
     fun p => (X.byPred.get.getD (.iri p) []).map (·.s)

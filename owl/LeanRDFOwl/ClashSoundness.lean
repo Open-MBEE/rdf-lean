@@ -1,6 +1,10 @@
-import LeanRDFOwl.Clash
-import LeanRDFOwl.Soundness
-import LeanRDFOwl.ELSoundness
+module
+public import LeanRDFOwl.Clash
+import all LeanRDFOwl.Clash
+public import LeanRDFOwl.Soundness
+public import LeanRDFOwl.ELSoundness
+
+@[expose] public section
 
 /-!
 # Soundness of the OWL 2 RL clash rules

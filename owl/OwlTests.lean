@@ -3,3 +3,4 @@ import OwlTests.Rules
 import OwlTests.EL
 import OwlTests.Axioms
 import OwlTests.Clash
+import OwlTests.Module

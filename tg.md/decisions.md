@@ -1571,6 +1571,19 @@ A removed triple must be the triple of a store record live now; each such record
 - motivated_by:: [[constraints#tiramemsu record model]]
 - introduced_by:: [[changes#add-write-gate]]
 
+## Core, OWL and SHACL libraries are Lean modules
+
+Every file of `LeanRDF`, `LeanRDFOwl` and `LeanRDFShacl` starts with `module`, so a package written with the module system can import them. Definitions are exposed unless they use a private helper.
+
+**Context.** A Lean module cannot import a file that is not a module, so a downstream package that requires the module system could build LeanRDF but not import it.
+
+**Decision.** Imports are `public import` and each file opens one `@[expose] public section`, which keeps what an importer can unfold as it was. A definition whose body names a private declaration is `@[no_expose]`: `Graph` and `Dataset` stay abstract behind their `mem_*` theorems, and the parsers, hashes and regex engine keep their helpers private. The pattern helpers of the RDFS rules and the IRI builders of the vocabularies are public, because the rule sets and vocabulary constants must unfold in soundness proofs of other packages. In `owl/` the rule files are not exposed and their soundness files use `import all`. The tests, SPARQL, statement graphs, the checker, the gate and the Elpi bridge are not modules; they import the libraries unchanged.
+
+**Consequences.** A module importer proves facts about graphs through the API theorems, not by unfolding. `Tests/Module`, `OwlTests/Module` and `ShaclTests/Module` are modules that import each library, so the build fails if a file stops being a module.
+
+- motivated_by:: [[constraints#Lake requires per package]]
+- motivated_by:: [[decisions#Layers as packages in one repository]]
+
 ## RDFC orders of a hash group read one at a time
 
 Hash N-Degree Quads reads the orders of a group of related blank nodes by index, so the work limit stops a large group before its `k!` orders exist.

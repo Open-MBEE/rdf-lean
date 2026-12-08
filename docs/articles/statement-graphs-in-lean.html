@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statements about statements</title>
+<meta name="description" content="What a statement graph is, how edge properties, provenance, n-ary events, groups and edges between edges are built from one simple brick, and how LeanRDF proves the export in Lean.">
+<style>
+.sga{--ink:#1f2328;--muted:#57606a;--line:#d0d7de;--soft:#f6f8fa;--accent:#4f46e5;--ok:#16a34a;--bad:#cf222e;
+  max-width:760px;margin:0 auto;padding:24px 16px 64px;color:var(--ink);background:#fff;
+  font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.sga h1{font-size:2.1em;line-height:1.2;margin:.2em 0 .3em}
+.sga h2{font-size:1.4em;margin:2em 0 .5em;padding-top:.4em;border-top:1px solid var(--line)}
+.sga h3{font-size:1.1em;margin:1.5em 0 .3em}
+.sga .lede{font-size:1.15em;color:var(--muted)}
+.sga .meta{font-size:.9em;color:var(--muted)}
+.sga code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:.1em .3em;border-radius:4px}
+.sga pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:.82em;line-height:1.5}
+.sga pre code{background:none;padding:0;font-size:1em}
+.sga figure{margin:1.6em 0}
+.sga figure svg{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:10px}
+.sga figcaption{font-size:.9em;color:var(--muted);margin-top:.5em}
+.sga table{border-collapse:collapse;width:100%;font-size:.92em;margin:1em 0}
+.sga th,.sga td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.sga th{background:var(--soft)}
+.sga .note{border-left:4px solid var(--accent);background:#eef2ff;padding:10px 14px;border-radius:0 8px 8px 0}
+.sga a{color:var(--accent)}
+.sga .kw{color:#8250df}.sga .cm{color:#6e7781}.sga .st{color:#0a3069}
+</style>
+</head>
+<body style="margin:0;background:#fff">
+<article class="sga">
+
+<p class="meta">LeanRDF · statement graphs · November 2026</p>
+<h1>Statements about statements</h1>
+<p class="lede">What a statement graph is, how much bigger structures you can build from that one simple brick, and how we proved, in Lean, that it all survives the trip to RDF 1.2 and back.</p>
+
+<h2>The trouble with a plain fact</h2>
+
+<p>A knowledge graph is made of small facts: <em>Frankfurt has a route to London</em>. Subject, predicate, object. That is enough until you want to say something <em>about</em> the fact:</p>
+
+<ul>
+<li>The route is 655 km long. (A property of the connection, not of either city.)</li>
+<li>We got that number from an atlas. (Where a fact came from.)</li>
+<li>We trust the atlas about 90%. (A fact about where a fact came from.)</li>
+<li>Alice booked that route, seat 12A, for €120. (One event with many parts.)</li>
+<li>Another source says 650 km, which disagrees with the atlas. (A link between two facts.)</li>
+</ul>
+
+<p>A plain triple has no name, so nothing can point at it. People work around this with blank nodes, named graphs or "reification" vocabularies, and each workaround loses something. A <strong>statement graph</strong> fixes the problem at its root. Every statement gets an identity, and a statement may point at other statements.</p>
+
+<h2>What a statement graph is</h2>
+
+<p>The idea comes from Gelling, Fletcher and Schmidt, who formalized the data model behind Amazon Neptune's OneGraph. In plain words, a statement graph is a graph with two kinds of things:</p>
+
+<ul>
+<li><strong>Values</strong>: cities, numbers, names, words. They sit at the bottom.</li>
+<li><strong>Statements</strong>: each has its own id and exactly three outgoing arrows, labelled <em>s</em> (subject), <em>p</em> (predicate) and <em>o</em> (object). The predicate arrow points at a value. The subject and object arrows point at a value <em>or at another statement</em>.</li>
+</ul>
+
+<p>Two rules keep it honest. Every arrow must land on something that exists, so <strong>nothing is missing</strong>. And no statement may lean on itself, even through a chain of others, so there are <strong>no loops</strong>.</p>
+
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="Four statements: #1 says FRA route LHR; #2 says #1 has distanceKm 655; #3 says #2 has source atlas; #4 says #3 has confidencePct 90.">
+<defs><marker id="sga-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#57606a"/></marker></defs>
+<g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">
+<!-- statements -->
+<g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6">
+<rect x="70" y="50" width="80" height="36" rx="8"/><rect x="250" y="50" width="80" height="36" rx="8"/>
+<rect x="430" y="50" width="80" height="36" rx="8"/><rect x="610" y="50" width="80" height="36" rx="8"/>
+</g>
+<g fill="#3730a3" font-weight="600"><text x="110" y="73">#1</text><text x="290" y="73">#2</text><text x="470" y="73">#3</text><text x="650" y="73">#4</text></g>
+<!-- values -->
+<g fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4">
+<rect x="25" y="176" width="50" height="28" rx="14"/><rect x="80" y="176" width="60" height="28" rx="14"/><rect x="145" y="176" width="50" height="28" rx="14"/>
+<rect x="214" y="176" width="92" height="28" rx="14"/><rect x="313" y="176" width="44" height="28" rx="14"/>
+<rect x="408" y="176" width="64" height="28" rx="14"/><rect x="482" y="176" width="56" height="28" rx="14"/>
+<rect x="571" y="176" width="108" height="28" rx="14"/><rect x="694" y="176" width="36" height="28" rx="14"/>
+</g>
+<g fill="#14532d"><text x="50" y="195">FRA</text><text x="110" y="195">route</text><text x="170" y="195">LHR</text>
+<text x="260" y="195">distanceKm</text><text x="335" y="195">655</text><text x="440" y="195">source</text><text x="510" y="195">atlas</text>
+<text x="625" y="195">confidencePct</text><text x="712" y="195">90</text></g>
+<!-- arrows -->
+<g stroke="#57606a" stroke-width="1.4" fill="none" marker-end="url(#sga-a1)">
+<line x1="100" y1="86" x2="55" y2="174"/><line x1="110" y1="86" x2="110" y2="174"/><line x1="120" y1="86" x2="165" y2="174"/>
+<line x1="282" y1="86" x2="262" y2="174"/><line x1="298" y1="86" x2="332" y2="174"/>
+<line x1="462" y1="86" x2="442" y2="174"/><line x1="478" y1="86" x2="508" y2="174"/>
+<line x1="642" y1="86" x2="626" y2="174"/><line x1="658" y1="86" x2="708" y2="174"/>
+<line x1="250" y1="68" x2="153" y2="68" stroke="#4f46e5" stroke-width="2"/>
+<line x1="430" y1="68" x2="333" y2="68" stroke="#4f46e5" stroke-width="2"/>
+<line x1="610" y1="68" x2="513" y2="68" stroke="#4f46e5" stroke-width="2"/>
+</g>
+<g font-size="12" font-style="italic" fill="#57606a">
+<text x="70" y="135">s</text><text x="117" y="135">p</text><text x="152" y="135">o</text>
+<text x="264" y="135">p</text><text x="324" y="135">o</text><text x="444" y="135">p</text><text x="502" y="135">o</text>
+<text x="626" y="135">p</text><text x="692" y="135">o</text>
+</g>
+<g font-size="12" font-style="italic" fill="#4f46e5"><text x="200" y="61">s</text><text x="380" y="61">s</text><text x="560" y="61">s</text></g>
+<text x="380" y="236" font-size="12" fill="#57606a">boxes are statements (they have ids) · pills are values · the blue arrows point at statements</text>
+</g>
+</svg>
+<figcaption>Figure 1. Four statements. Statement #1 is the plain fact. #2 points at #1 (the route is 655 km), #3 points at #2 (the number came from an atlas), and #4 points at #3 (we trust the atlas 90%).</figcaption>
+</figure>
+
+<p>That is the whole model. The power comes from what it leaves out: there is no special kind of edge, no separate annotation layer, no second type of node for metadata. A statement about a statement is just another statement.</p>
+
+<h2>Building bigger things from one brick</h2>
+
+<p>Because any statement can be the subject or object of another, structures that usually need special features fall out of the same rule. Here are five, all taken from one small travel memory (the full list of eleven statements is in the Lean section below).</p>
+
+<figure>
+<svg viewBox="0 0 760 480" role="img" aria-label="Four panels: edge properties, provenance chain, n-ary event, groups and edges between edges.">
+<defs><marker id="sga-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#57606a"/></marker>
+<marker id="sga-a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#cf222e"/></marker></defs>
+<g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">
+<g fill="#fafbfc" stroke="#d0d7de"><rect x="8" y="8" width="366" height="226" rx="10"/><rect x="386" y="8" width="366" height="226" rx="10"/>
+<rect x="8" y="246" width="366" height="226" rx="10"/><rect x="386" y="246" width="366" height="226" rx="10"/></g>
+<g font-weight="700" font-size="14" text-anchor="start" fill="#1f2328">
+<text x="24" y="34">1 · Edge properties</text><text x="402" y="34">2 · Provenance, as deep as you like</text>
+<text x="24" y="272">3 · Events with many parts</text><text x="402" y="272">4 · Groups and edges between edges</text></g>
+
+<!-- panel 1 -->
+<g fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4"><circle cx="70" cy="110" r="26"/><circle cx="310" cy="110" r="26"/></g>
+<g fill="#14532d"><text x="70" y="115">FRA</text><text x="310" y="115">LHR</text></g>
+<line x1="96" y1="110" x2="282" y2="110" stroke="#4f46e5" stroke-width="2.4" marker-end="url(#sga-a2)"/>
+<text x="190" y="100" fill="#3730a3" font-weight="600">route · #1</text>
+<line x1="190" y1="110" x2="190" y2="140" stroke="#57606a" stroke-dasharray="4 3"/>
+<rect x="116" y="140" width="148" height="28" rx="6" fill="#eef2ff" stroke="#4f46e5"/>
+<text x="190" y="159" fill="#3730a3">distanceKm 655 · #2</text>
+<text x="190" y="200" fill="#57606a" font-size="12">#2 is a statement whose subject is #1:</text>
+<text x="190" y="217" fill="#57606a" font-size="12">a property graph edge with a property</text>
+
+<!-- panel 2 -->
+<g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"><rect x="410" y="50" width="160" height="34" rx="7"/><rect x="410" y="115" width="160" height="34" rx="7"/><rect x="410" y="180" width="160" height="34" rx="7"/></g>
+<g fill="#3730a3"><text x="490" y="72">#2 distance 655 km</text><text x="490" y="137">#3 source: atlas</text><text x="490" y="202">#4 confidence 90%</text></g>
+<g stroke="#4f46e5" stroke-width="1.8" marker-end="url(#sga-a2)"><line x1="490" y1="115" x2="490" y2="87"/><line x1="490" y1="180" x2="490" y2="152"/></g>
+<g font-size="12" fill="#57606a" text-anchor="start"><text x="590" y="92">each layer is a</text><text x="590" y="108">statement about the</text><text x="590" y="124">one above it, and the</text><text x="590" y="140">chain can be as long</text><text x="590" y="156">as the story needs</text></g>
+
+<!-- panel 3 -->
+<rect x="112" y="340" width="150" height="38" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+<text x="187" y="364" fill="#3730a3" font-weight="600">#5 alice booked #1</text>
+<g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"><rect x="24" y="288" width="110" height="30" rx="7"/><rect x="24" y="404" width="110" height="30" rx="7"/></g>
+<g fill="#3730a3"><text x="79" y="308">#6 seat 12A</text><text x="79" y="424">#7 fare 120</text></g>
+<g stroke="#4f46e5" stroke-width="1.6" marker-end="url(#sga-a2)"><line x1="100" y1="318" x2="150" y2="338"/><line x1="100" y1="404" x2="150" y2="380"/></g>
+<g fill="#f0fdf4" stroke="#16a34a" stroke-width="1.4"><rect x="290" y="296" width="64" height="28" rx="14"/></g>
+<rect x="290" y="396" width="64" height="28" rx="7" fill="#eef2ff" stroke="#4f46e5"/>
+<g fill="#14532d"><text x="322" y="315">alice</text></g><text x="322" y="415" fill="#3730a3">#1 route</text>
+<g stroke="#57606a" stroke-width="1.4" marker-end="url(#sga-a2)"><line x1="250" y1="340" x2="292" y2="324"/><line x1="250" y1="378" x2="292" y2="396"/></g>
+<text x="187" y="458" fill="#57606a" font-size="12">one hub statement, any number of roles hanging off it</text>
+
+<!-- panel 4 -->
+<rect x="404" y="292" width="150" height="132" rx="14" fill="#fff8e6" stroke="#bf8700" stroke-dasharray="6 4"/>
+<text x="479" y="312" fill="#7d4e00" font-weight="600">tripPlan</text>
+<g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"><rect x="424" y="326" width="110" height="30" rx="7"/><rect x="424" y="372" width="110" height="30" rx="7"/></g>
+<g fill="#3730a3"><text x="479" y="346">#1 route</text><text x="479" y="392">#5 booking</text></g>
+<text x="479" y="444" fill="#57606a" font-size="12">#8, #9: "… partOf tripPlan"</text>
+<g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4"><rect x="600" y="300" width="130" height="30" rx="7"/><rect x="600" y="400" width="130" height="30" rx="7"/></g>
+<g fill="#3730a3"><text x="665" y="320">#10 650 km</text><text x="665" y="420">#2 655 km</text></g>
+<line x1="665" y1="330" x2="665" y2="398" stroke="#cf222e" stroke-width="2.2" marker-end="url(#sga-a2r)"/>
+<text x="672" y="362" fill="#cf222e" text-anchor="start" font-weight="600">#11</text>
+<text x="672" y="378" fill="#cf222e" text-anchor="start" font-size="12">conflictsWith</text>
+<text x="665" y="452" fill="#57606a" font-size="12">an edge between edges</text>
+</g>
+</svg>
+<figcaption>Figure 2. One rule, many structures. (1) A property on an edge. (2) A chain of provenance. (3) An event with many parts, around a hub statement. (4) A group of statements, and a statement that links two other statements.</figcaption>
+</figure>
+
+<h3>1. Edges with properties</h3>
+<p>Property graphs (Neo4j, Neptune, Kùzu) let an edge carry key-value pairs. Here that is two statements: #1 is the edge, and #2 is a statement whose subject is #1. Nothing new is needed, and the property can itself carry properties.</p>
+
+<h3>2. Provenance, as deep as you like</h3>
+<p>"Who said so" is a statement about a statement (#3 about #2). "How much do we trust them" is a statement about that (#4 about #3). Most systems stop at one level of metadata. This model has no levels: you add as many as your story needs.</p>
+
+<h3>3. Events with many parts</h3>
+<p>"Alice booked the route, seat 12A, fare €120" does not fit in one triple. Statement #5 (<em>alice booked #1</em>) acts as the hub, and #6 and #7 hang the seat and the fare off it. This is the n-ary relation pattern, with a real identity for the event instead of a blank node.</p>
+
+<h3>4. Groups of statements</h3>
+<p>Named graphs put triples into a box. Here the box is a value (<em>tripPlan</em>), and membership is an ordinary statement: #8 says <em>#1 partOf tripPlan</em> and #9 says <em>#5 partOf tripPlan</em>. A statement can belong to several groups, and membership can itself be annotated, dated or retracted.</p>
+
+<h3>5. Edges between edges</h3>
+<p>Statement #11 has a statement at <em>both</em> ends: <em>#10 conflictsWith #2</em>. One edge points at another edge, the core move of a metagraph, where edges can be the ends of other edges. Disagreements, justifications ("#x because #y") and versions ("#a replaces #b") are all edges of this kind.</p>
+
+<h3>And time</h3>
+<p>In <a href="https://tiramemsu.com">tiramemsu</a>, the store these records come from, each statement also carries two clocks. One records <em>when we learned it</em> (the transaction that added it, and the one that retracted it). The other records <em>when it was true in the world</em> (a valid-time interval). Retracting a statement doesn't delete it, so you can always ask what the graph looked like at transaction 42, or what was true on 1 March.</p>
+
+<h2>Why "no loops, nothing missing" matters</h2>
+
+<p>Real data is messy. A statement can point at one that was never loaded, or two statements can point at each other. These graphs can still be stored, but they are not statement graphs, and they cannot be written out as nested RDF 1.2: you can't write a triple term that contains itself, or one that contains a statement you don't have.</p>
+
+<p>So LeanRDF computes the <strong>kernel</strong>: the largest part of the data that is a proper statement graph. It works like peeling an onion. First keep the statements that point only at values, then those that point only at statements already kept, and repeat until nothing changes. Whatever is left out is dangling, sits on a cycle, or depends on something that does.</p>
+
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="A broken graph: #1 and #6 are kept; #2 points at a missing #99, #3 depends on #2, #4 and #5 form a cycle.">
+<defs><marker id="sga-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#57606a"/></marker>
+<marker id="sga-a3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#cf222e"/></marker></defs>
+<g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">
+<rect x="20" y="20" width="170" height="190" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-dasharray="6 4"/>
+<text x="105" y="42" fill="#14532d" font-weight="700">kernel: kept</text>
+<g fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"><rect x="55" y="60" width="100" height="34" rx="7"/><rect x="55" y="150" width="100" height="34" rx="7"/></g>
+<g fill="#14532d"><text x="105" y="82">#1 route</text><text x="105" y="172">#6 distance</text></g>
+<line x1="105" y1="150" x2="105" y2="97" stroke="#16a34a" stroke-width="1.8" marker-end="url(#sga-a3)"/>
+
+<rect x="250" y="60" width="100" height="34" rx="7" fill="#fff" stroke="#8c959f" stroke-dasharray="5 4"/>
+<text x="300" y="82" fill="#8c959f">#99 ?</text>
+<g fill="#f6f8fa" stroke="#8c959f" stroke-width="1.4"><rect x="250" y="150" width="100" height="34" rx="7"/><rect x="400" y="150" width="100" height="34" rx="7"/>
+<rect x="580" y="60" width="100" height="34" rx="7"/><rect x="580" y="150" width="100" height="34" rx="7"/></g>
+<g fill="#57606a"><text x="300" y="172">#2 source</text><text x="450" y="172">#3 confidence</text><text x="630" y="82">#4 supports</text><text x="630" y="172">#5 supports</text></g>
+<line x1="300" y1="150" x2="300" y2="97" stroke="#cf222e" stroke-width="1.8" marker-end="url(#sga-a3r)"/>
+<line x1="400" y1="167" x2="353" y2="167" stroke="#57606a" stroke-width="1.6" marker-end="url(#sga-a3)"/>
+<path d="M610,150 C590,130 590,114 610,97" fill="none" stroke="#cf222e" stroke-width="1.8" marker-end="url(#sga-a3r)"/>
+<path d="M650,94 C670,114 670,130 650,147" fill="none" stroke="#cf222e" stroke-width="1.8" marker-end="url(#sga-a3r)"/>
+<g font-size="12" fill="#cf222e"><text x="300" y="126" text-anchor="end" dx="-8">missing</text><text x="712" y="126">cycle</text></g>
+<g font-size="12" fill="#57606a"><text x="300" y="206">dangling</text><text x="450" y="206">leans on #2</text><text x="630" y="206">point at each other</text></g>
+<text x="380" y="238" font-size="12" fill="#57606a">every record is fine on its own; the kernel keeps the largest part that is a statement graph</text>
+</g>
+</svg>
+<figcaption>Figure 3. The kernel of a broken graph. #2 points at a statement that isn't there, #3 leans on #2, and #4 and #5 point at each other. Only #1 and #6 form a proper statement graph.</figcaption>
+</figure>
+
+<p>The kernel isn't a heuristic. We prove it is closed (nothing missing), acyclic (no loops), and the <em>largest</em> such part: any other part with those two properties lies inside it.</p>
+
+<h2>What it looks like in RDF 1.2</h2>
+
+<p>RDF 1.2 adds <em>triple terms</em>: a whole triple, written <code>&lt;&lt;( s p o )&gt;&gt;</code>, can sit in the object position, and <code>rdf:reifies</code> connects a name to it. So each statement becomes a name (<code>urn:tiramemsu:stmt:N</code>), the triple it reifies, its clocks, and, if it is live in the view you asked for, the triple itself. This is LeanRDF's real output for the first three statements, unedited:</p>
+
+<pre><code>&lt;http://example.org/FRA&gt; &lt;http://example.org/route&gt; &lt;http://example.org/LHR&gt; .
+&lt;urn:tiramemsu:stmt:1&gt; &lt;http://example.org/distanceKm&gt; "655"^^&lt;http://www.w3.org/2001/XMLSchema#integer&gt; .
+&lt;urn:tiramemsu:stmt:1&gt; &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies&gt; &lt;&lt;( &lt;http://example.org/FRA&gt; &lt;http://example.org/route&gt; &lt;http://example.org/LHR&gt; )&gt;&gt; .
+&lt;urn:tiramemsu:stmt:1&gt; &lt;urn:tiramemsu:tm:txAdded&gt; "1"^^&lt;http://www.w3.org/2001/XMLSchema#integer&gt; .
+&lt;urn:tiramemsu:stmt:2&gt; &lt;http://example.org/source&gt; &lt;http://example.org/atlas&gt; .
+&lt;urn:tiramemsu:stmt:2&gt; &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies&gt; &lt;&lt;( &lt;urn:tiramemsu:stmt:1&gt; &lt;http://example.org/distanceKm&gt; "655"^^&lt;http://www.w3.org/2001/XMLSchema#integer&gt; )&gt;&gt; .
+&lt;urn:tiramemsu:stmt:2&gt; &lt;urn:tiramemsu:tm:txAdded&gt; "2"^^&lt;http://www.w3.org/2001/XMLSchema#integer&gt; .
+&lt;urn:tiramemsu:stmt:3&gt; &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies&gt; &lt;&lt;( &lt;urn:tiramemsu:stmt:2&gt; &lt;http://example.org/source&gt; &lt;http://example.org/atlas&gt; )&gt;&gt; .
+&lt;urn:tiramemsu:stmt:3&gt; &lt;urn:tiramemsu:tm:txAdded&gt; "3"^^&lt;http://www.w3.org/2001/XMLSchema#integer&gt; .</code></pre>
+
+<p>Inside the kernel, a statement can also be written as one nested triple term, a quotation of a quotation. Statement #4 becomes a triple term four levels deep: <em>((((FRA route LHR) distanceKm 655) source atlas) confidencePct 90)</em>.</p>
+
+<h2>Formalizing it in Lean</h2>
+
+<p>LeanRDF is an RDF library written in Lean 4, a programming language whose type checker also checks mathematical proofs. Its <code>statements</code> package (<code>import LeanRDFStatements</code>) models these records and proves the claims above. Every snippet below comes from <code>statements/StatementsTests/Article.lean</code>, which compiles with the test suite, so if the library changes and the article becomes false, the build fails.</p>
+
+<h3>The model</h3>
+
+<p>A record is a statement with an id, a subject and an object that are each a value or a reference to another id, a predicate, and two clocks. A graph keeps its records sorted by id, so ids are distinct and two graphs with the same records are equal.</p>
+
+<pre><code><span class="kw">structure</span> Record <span class="kw">where</span>
+  eid : Nat
+  s : Node                      <span class="cm">-- a term, or `.eid n`: a reference to statement n</span>
+  p : IRI
+  o : Node
+  txAdded : Nat
+  txRetracted : Option Nat := none
+  validFrom : Option Int := none
+  validTo : Option Int := none
+
+<span class="kw">structure</span> StatementGraph <span class="kw">where</span>
+  records : List Record
+  sorted : records.Pairwise (·.eid &lt; ·.eid)</code></pre>
+
+<h3>The travel memory, in Lean</h3>
+
+<p>A small helper writes a statement whose id is also the transaction that added it. The eleven statements of Figure 2 then read almost like the sentences above:</p>
+
+<pre><code><span class="kw">def</span> say (e : Nat) (s : Node) (p : String) (o : Node) : Record :=
+  { eid := e, s, p := ex p, o, txAdded := e }
+
+<span class="kw">def</span> memoryRecords : List Record := [
+  say 1 (thing <span class="st">"FRA"</span>) <span class="st">"route"</span> (thing <span class="st">"LHR"</span>),          <span class="cm">-- a plain fact</span>
+  say 2 (stmt 1) <span class="st">"distanceKm"</span> (num 655),              <span class="cm">-- a property of the edge 1</span>
+  say 3 (stmt 2) <span class="st">"source"</span> (thing <span class="st">"atlas"</span>),            <span class="cm">-- who said the distance</span>
+  say 4 (stmt 3) <span class="st">"confidencePct"</span> (num 90),            <span class="cm">-- how sure we are of that source</span>
+  say 5 (thing <span class="st">"alice"</span>) <span class="st">"booked"</span> (stmt 1),            <span class="cm">-- an n-ary event, with 5 as its hub</span>
+  say 6 (stmt 5) <span class="st">"seat"</span> (str <span class="st">"12A"</span>),
+  say 7 (stmt 5) <span class="st">"fare"</span> (num 120),
+  say 8 (stmt 1) <span class="st">"partOf"</span> (thing <span class="st">"tripPlan"</span>),         <span class="cm">-- a group of statements</span>
+  say 9 (stmt 5) <span class="st">"partOf"</span> (thing <span class="st">"tripPlan"</span>),
+  say 10 (stmt 1) <span class="st">"distanceKm"</span> (num 650),             <span class="cm">-- a second opinion</span>
+  say 11 (stmt 10) <span class="st">"conflictsWith"</span> (stmt 2)           <span class="cm">-- an edge between two edges</span>
+]
+
+<span class="cm">/-- The records are listed by increasing id, which `decide` checks. -/</span>
+<span class="kw">def</span> memory : StatementGraph := ⟨memoryRecords, <span class="kw">by</span> decide⟩</code></pre>
+
+<h3>Checks that run at compile time</h3>
+
+<p><code>#guard</code> evaluates an expression while the file compiles and fails the build if it is false. These are tests, run by the compiler:</p>
+
+<pre><code>#guard memory.check == []                             <span class="cm">-- well formed</span>
+#guard memory.isClosed &amp;&amp; memory.isAcyclic            <span class="cm">-- no dangling reference, no cycle</span>
+#guard memory.kernel == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+#guard (memory.toRDF {}).size == 33                   <span class="cm">-- 11 × (reifier, clock, asserted triple)</span>
+#guard (decode {} (memory.toRDF {})).toOption.map (·.records) == some memory.records
+
+#guard broken.check == []                             <span class="cm">-- every record is fine on its own</span>
+#guard !broken.isClosed &amp;&amp; !broken.isAcyclic          <span class="cm">-- the graph as a whole is not</span>
+#guard broken.kernel == [1, 6]                        <span class="cm">-- the largest part that is a statement graph</span></code></pre>
+
+<h3>Theorems from the library</h3>
+
+<p>Tests check one example. Theorems hold for every graph. These are the main ones the package provides, proved once for all inputs. The first three are the results of the export-boundaries paper (Zenodo <a href="https://doi.org/10.5281/zenodo.23335652">10.5281/zenodo.23335652</a>), stated for these records:</p>
+
+<table>
+<tr><th>Theorem</th><th>In plain words</th></tr>
+<tr><td><code>criterion</code></td><td>A graph can be exported as a Statement Graph (in Gelling, Fletcher and Schmidt's sense) exactly when nothing is missing and there are no loops.</td></tr>
+<tr><td><code>kernel_closed</code>, <code>kernel_acyclic</code>, <code>kernel_greatest</code></td><td>The kernel has nothing missing and no loops, and it is the largest part of the graph with both properties.</td></tr>
+<tr><td><code>quote_kernel</code></td><td>Every statement in the kernel can be written as one nested RDF 1.2 triple term.</td></tr>
+<tr><td><code>history_kernel</code></td><td>If statements only point at statements added earlier, the whole graph is its own kernel.</td></tr>
+<tr><td><code>decode_toRDF</code>, <code>toRDF_decode</code></td><td>The RDF 1.2 export loses nothing: decoding it gives back exactly the graph you started with, and anything the decoder accepts re-exports to the same RDF.</td></tr>
+</table>
+
+<h3>Our own theorems, built on the library</h3>
+
+<p>Most real stores grow in layers: you can only point at a statement that already exists. <code>TxStrict</code> says exactly that: every reference points at a statement added in an earlier transaction. From the library's results we prove that such a graph <em>always</em> has a Statement Graph export, and that every one of its statements can be quoted, whatever it says:</p>
+
+<pre><code><span class="cm">/-- If every statement points only at statements added in earlier transactions, the graph has
+a Statement Graph export (Gelling, Fletcher and Schmidt), whatever it says. -/</span>
+<span class="kw">theorem</span> layered_exports (g : StatementGraph) (h : g.TxStrict) :
+    ∃ G : SGraph Nat Term, G.IsSG ∧ DirectExport g.content id g.S G := <span class="kw">by</span>
+  <span class="kw">have</span> ordered : g.TxOrdered := <span class="kw">fun</span> r hr x hx =&gt; <span class="kw">by</span>
+    <span class="kw">obtain</span> ⟨r', hr', he, hlt⟩ := h r hr x hx
+    <span class="kw">exact</span> ⟨r', hr', he, Nat.le_of_lt hlt⟩
+  <span class="kw">exact</span> (criterion g).2
+    ⟨(isClosed_iff g).2 (history_closed ordered), (isAcyclic_iff g).2 (history_kernel h).1⟩
+
+<span class="cm">/-- In such a graph every statement can be written as one nested RDF 1.2 triple term. -/</span>
+<span class="kw">theorem</span> layered_quotes (g : StatementGraph) (h : g.TxStrict) {e : Nat} (he : e ∈ g.eids) :
+    ∃ t, g.quote e = .ok t :=
+  quote_kernel ((history_kernel h).2 e |&gt;.2 he)</code></pre>
+
+<p>Then the travel memory gets a proof instead of a test. Lean's <code>decide</code> checks that the memory is built in layers, and the general theorem does the rest:</p>
+
+<pre><code><span class="kw">theorem</span> memory_layered : memory.TxStrict := <span class="kw">by</span> unfold TxStrict; decide
+
+<span class="kw">theorem</span> memory_exports : ∃ G : SGraph Nat Term, G.IsSG ∧ DirectExport memory.content id memory.S G :=
+  layered_exports memory memory_layered</code></pre>
+
+<p>These proofs depend on nothing beyond Lean's three standard axioms (<code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>). There is no <code>sorry</code> and no <code>native_decide</code>.</p>
+
+<figure>
+<svg viewBox="0 0 760 214" role="img" aria-label="Pipeline: records, well-formed check, kernel, RDF 1.2 export, decoded records, with the theorem behind each step.">
+<defs><marker id="sga-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#57606a"/></marker></defs>
+<g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" text-anchor="middle">
+<g fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6">
+<rect x="12" y="40" width="128" height="52" rx="10"/><rect x="164" y="40" width="128" height="52" rx="10"/><rect x="316" y="40" width="128" height="52" rx="10"/>
+<rect x="468" y="40" width="128" height="52" rx="10"/><rect x="620" y="40" width="128" height="52" rx="10"/></g>
+<g fill="#3730a3" font-weight="600"><text x="76" y="62">records</text><text x="228" y="62">well formed?</text><text x="380" y="62">kernel</text><text x="532" y="62">RDF 1.2</text><text x="684" y="62">records</text></g>
+<g fill="#57606a" font-size="11"><text x="76" y="80">tiramemsu, JSON</text><text x="228" y="80">check</text><text x="380" y="80">largest SG part</text><text x="532" y="80">toRDF view</text><text x="684" y="80">decode</text></g>
+<g stroke="#57606a" stroke-width="1.6" marker-end="url(#sga-a4)"><line x1="140" y1="66" x2="162" y2="66"/><line x1="292" y1="66" x2="314" y2="66"/><line x1="444" y1="66" x2="466" y2="66"/><line x1="596" y1="66" x2="618" y2="66"/></g>
+<g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" fill="#16a34a">
+<text x="228" y="120">check_nil_iff</text><text x="380" y="120">kernel_greatest</text><text x="380" y="136">criterion</text>
+<text x="532" y="120">toRDF_wellFormed</text><text x="684" y="120">decode_toRDF</text><text x="684" y="136">toRDF_decode</text></g>
+<path d="M684,150 C684,190 76,190 76,96" fill="none" stroke="#16a34a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#sga-a4)"/>
+<text x="380" y="202" fill="#16a34a" font-size="12">the same graph comes back: proved for every well-formed input, not tested on a few</text>
+</g>
+</svg>
+<figcaption>Figure 4. The path from records to RDF 1.2 and back, with the theorem behind each step.</figcaption>
+</figure>
+
+<h2>What is proven, and what is not</h2>
+
+<div class="note">
+<p><strong>Proven, for every graph:</strong> the export criterion, the kernel's three properties, quoting inside the kernel, history closure, and the exact round trip through RDF 1.2. Also the two layered-graph theorems in this article, and that the travel memory has a Statement Graph export.</p>
+<p><strong>Tested, not proven:</strong> the <code>#guard</code> lines check particular examples. tiramemsu's Rust exporter (<code>tm export --format sg-nt12</code>) is not verified in Lean. Instead, its recorded exports are decoded and re-exported byte for byte by LeanRDF's test suite on every build.</p>
+<p><strong>Not claimed:</strong> that the facts are true. A proof that 655 km survives the export says nothing about whether the atlas is right. That is what statements #3, #4 and #11 are for.</p>
+</div>
+
+<h2>Try it</h2>
+
+<pre><code>git clone https://github.com/Volland/rdf-lean
+cd rdf-lean/statements
+lake build StatementsTests        <span class="cm"># compiles Article.lean: every #guard and every proof</span></code></pre>
+
+<p>The <a href="https://volland.github.io/rdf-lean/book/statements/">book chapter on statement graphs</a> explains the ideas at a slower pace, and the <a href="https://volland.github.io/rdf-lean/docs/statements/">documentation page</a> lists the API and the <code>leanrdf-sg</code> command-line tool. The source is at <a href="https://github.com/Volland/rdf-lean">github.com/Volland/rdf-lean</a>, and the store the records come from is <a href="https://tiramemsu.com">tiramemsu</a>.</p>
+
+<p>One simple brick, a statement that can point at statements, gives you edge properties, provenance chains, events, groups and edges between edges. Lean then lets you prove that none of it gets lost on the way to RDF 1.2 and back.</p>
+
+</article>
+</body>
+</html>

@@ -15,6 +15,7 @@ A simple interpretation has a non-empty set IR, a set IP that may overlap IR, IE
 
 - source:: RDF 1.1 Semantics §5 (Simple Interpretations)
 - constrains:: [[decisions#Single-carrier interpretations]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
 
 ## Entailed blank nodes are existential
 
@@ -22,6 +23,7 @@ Blank nodes of an entailed graph are existentially quantified, and a graph entai
 
 - source:: RDF 1.1 Semantics §5.2 (Blank nodes) and §6 (Simple entailment properties)
 - constrains:: [[decisions#Graph queries with instance mappings]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
 
 ## RDF interpretations recognize two datatypes
 
@@ -38,6 +40,7 @@ An RDFS interpretation adds ICEXT and IC and the conditions on `rdfs:domain`, `r
 
 - source:: RDF 1.2 Semantics §9 (RDFS Interpretations); RDF 1.1 Semantics §9 before add-rdf12-semantics
 - constrains:: [[decisions#Layered interpretations with a core]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
 
 ## Entailment rules use generalized RDF
 
@@ -331,6 +334,7 @@ The propositions of an interpretation are the image of `IT`.
 - constrains:: [[decisions#IT is part of SimpleInterp from the first change]] {strength: must}
 - constrains:: [[decisions#Small models become free triple-term extensions]] {strength: must}
 - constrains:: [[decisions#Triple-term sorts keyed by component sorts]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must, note: "D2"}
 
 ## RDF 1.2 N-Triples grammar
 
@@ -407,6 +411,7 @@ The special datatypes `rdf:langString` and `rdf:dirLangString` have no ill-typed
 
 - source:: RDF 1.2 Semantics §7.1 (D-interpretations) and §8 (RDF Interpretations)
 - constrains:: [[decisions#Three recognized datatypes with abstract values]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
 
 ## RDF 1.2 RDFS conditions
 

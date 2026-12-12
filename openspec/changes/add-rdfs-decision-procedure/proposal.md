@@ -23,7 +23,7 @@ This change builds on the presentation layer as `tighten-lexical-checks` (O6) an
   - otherwise UNKNOWN with a reason.
 
   Every piece of evidence is checked by the existing trusted checkers.
-- `Fragment r g q`, a decidable predicate with nine named conditions, and theorems:
+- `Fragment r g q`, a decidable predicate with ten named conditions, and theorems:
   - soundness of each outcome, through `checkQuery_sound*`, `checkCountermodel_sound_*`, `checkClash_sound_rdfs` and `checkClash_sound_rdf`; INCONSISTENT implies entailment of every query;
   - `decideEntailment_complete`: on the fragment the outcome is never UNKNOWN;
   - `entails_iff_proven`: on the fragment, for each of the three regimes, entailment holds exactly when the outcome is PROVEN or INCONSISTENT.

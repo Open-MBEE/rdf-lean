@@ -2,6 +2,7 @@ module
 public import LeanRDF.Core.Triple
 public import LeanRDF.Core.Vocab
 public import LeanRDF.Core.Literal
+import Std.Data.String.ToNat
 
 @[expose] public section
 
@@ -82,6 +83,20 @@ theorem containerIndex?_spec {i : IRI} {n : Nat} (h : containerIndex? i = some n
     · rw [ite_eq_right hk] at h; cases h
 
 open Vocab in
+/-- `containerIndex?` recognizes every `rdf:_n`, `n ≥ 1`. -/
+theorem containerIndex?_member (n : Nat) : containerIndex? (rdf.member (n + 1)) = some (n + 1) := by
+  have hs : ((rdf.member (n + 1)).val.drop (rdfNS.length + 1)).toString = toString (n + 1) := by
+    apply String.toList_inj.1
+    rw [String.Slice.toString_eq, String.toList_copy_drop]
+    simp only [rdf.member, rdf.mk, String.toList_append, ← String.length_toList]
+    rw [List.drop_append]; rfl
+  unfold containerIndex?
+  rw [hs]
+  show (match (Nat.repr (n + 1)).toNat? with | some m => _ | none => _) = _
+  rw [Nat.toNat?_repr]
+  simp
+
+open Vocab in
 /-- Decide a guard. -/
 def Guard.check : Guard → Subst → Bool
   | .containerMembership v, σ =>
@@ -141,6 +156,30 @@ theorem Guard.check_sound {g : Guard} {σ : Subst} (h : g.check σ = true) : g.H
       obtain ⟨rfl, hs⟩ := h
       exact ⟨s, hv, hs⟩
     · cases h
+
+/-- The checker of a guard is complete for its meaning. -/
+theorem Guard.check_complete {g : Guard} {σ : Subst} (h : g.Holds σ) : g.check σ = true := by
+  cases g with
+  | containerMembership v =>
+    obtain ⟨n, hn⟩ := h
+    simp [Guard.check, hn, containerIndex?_member]
+  | stringLiteral v => obtain ⟨s, hs⟩ := h; simp [Guard.check, hs]
+  | langLiteral v => obtain ⟨s, t, hs⟩ := h; simp [Guard.check, hs]
+  | dirLangLiteral v => obtain ⟨s, t, d, hs⟩ := h; simp [Guard.check, hs]
+  | illTypedString v => obtain ⟨s, hs, hl⟩ := h; simp [Guard.check, hs, hl]
+
+theorem Guard.check_iff {g : Guard} {σ : Subst} : g.check σ = true ↔ g.Holds σ :=
+  ⟨Guard.check_sound, Guard.check_complete⟩
+
+/-- The variable a guard tests. -/
+def Guard.var : Guard → String
+  | .containerMembership v | .stringLiteral v | .langLiteral v | .dirLangLiteral v
+  | .illTypedString v => v
+
+/-- A guard depends only on the value of its variable. -/
+theorem Guard.check_congr {g : Guard} {σ τ : Subst} (h : σ g.var = τ g.var) :
+    g.check σ = g.check τ := by
+  cases g <;> simp only [Guard.var] at h <;> simp only [Guard.check, h]
 
 -- @tg: implements:: [[openspec:rdfs-entailment#Rule format]]
 /-- A Horn rule: if every body pattern holds under σ and every guard holds, the head holds. -/

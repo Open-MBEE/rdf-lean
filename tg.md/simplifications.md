@@ -26,7 +26,7 @@ Other datatypes are unrecognized, so their literals are interpreted only through
 
 The one D-clash over these datatypes, an `xsd:string` literal outside the lexical space, is the clash rule `dClashString` since [[changes#add-inconsistency-certificates]]. Since [[changes#tighten-lexical-checks]], `DInterp` defines `strVal` exactly on that lexical space, so the RDFS clash theorem needs no extra assumption ([[decisions#Ill-typed strings in every D-interpretation]]).
 
-Since `add-xsd-values`, `LeanRDF.Xsd` computes XSD values for queries and validation (`Literal.value?`, `XsdValue.compare?`), but entailment still does not use them: `"01"^^xsd:integer` and `"1"^^xsd:integer` are different terms to every rule and interpretation.
+Since `add-xsd-values`, `LeanRDF.Xsd` computes XSD values for queries and validation (`Literal.value?`, `XsdValue.compare?`), but entailment still does not use them: `"01"^^xsd:integer` and `"1"^^xsd:integer` are different terms to every rule and interpretation. The decision procedure's fragment condition D8 (the classes of the three datatypes hold only their literals) keeps the canonical countermodel within these value spaces ([[simplifications#Entailment decided only on a fragment]]).
 
 - source:: RDF 1.2 Semantics §7 and §8
 - impact:: scope
@@ -50,7 +50,7 @@ The IRI recognizer `Rfc3987.check` is tested on the examples of RFC 3986 and RFC
 
 The closure adds the axiomatic triples for `rdf:_n` only for `rdf:_n` IRIs that occur as a predicate in the input graph (rules `rdfs-axiom-cmp-*`, guard `containerMembership`).
 
-The semantics keeps the infinite `∀ n` conditions; only the derivation side is finite, which loses completeness and not soundness. IRIs `rdf:_n` occurring only as subject or object get no axioms.
+The semantics keeps the infinite `∀ n` conditions; only the derivation side is finite, which loses completeness and not soundness. IRIs `rdf:_n` occurring only as subject or object get no axioms. The decision procedure's fragment condition D5 excludes such inputs ([[simplifications#Entailment decided only on a fragment]]).
 
 - source:: RDF 1.1 Semantics §8 and §9 (axiomatic triples)
 - impact:: incompleteness
@@ -103,7 +103,7 @@ Subsumptions that need them are missed, never wrong. The semantic condition itse
 
 The GrdfD1 rules type a literal that is the object of a triple; a literal inside a triple term, or in subject or predicate position, is not typed.
 
-RDF 1.2 Semantics §8.1.1 states rdfD1 for a literal that *appears* in a triple, triple terms included. Soundness is unaffected, since every typing the rules derive is entailed; the rule set is only less complete.
+RDF 1.2 Semantics §8.1.1 states rdfD1 for a literal that *appears* in a triple, triple terms included. Soundness is unaffected, since every typing the rules derive is entailed; the rule set is only less complete. The decision procedure's fragment conditions D2 (no triple terms) and D6 (literals asserted as objects) exclude the inputs where this matters ([[simplifications#Entailment decided only on a fragment]]).
 
 - source:: RDF 1.2 Semantics §8.1.1
 - impact:: incompleteness
@@ -141,3 +141,14 @@ What is proven is that canonicalization never merges or invents blank nodes (`ca
 - impact:: assurance
 - deviates_from:: [[constraints#RDFC-1.0]]
 - deviates_from:: [[constraints#SHA-256 (FIPS 180-4)]]
+
+## Entailment decided only on a fragment
+
+`decideEntailment` is complete only on the fragment D1 to D10; outside it, a simple, RDF or RDFS entailment question may get UNKNOWN.
+
+The fragment excludes inputs whose entailments have no witness in the closure (unanchored query blank nodes, D9) or whose canonical countermodel would not be a model (triple terms, D2; container IRIs not used as predicates, D5; literals not asserted as objects, D6; ill-typed strings under simple entailment, D10). Every verdict the procedure gives, inside or outside the fragment, is checked, so the departure is one of completeness only.
+
+- source:: RDF 1.2 Semantics §5, §8, §9
+- impact:: incompleteness
+- deviates_from:: [[constraints#RDFS interpretation conditions]]
+- explained_by:: [[decisions#Completeness relative to a decidable fragment]]

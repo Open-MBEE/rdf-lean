@@ -61,7 +61,7 @@
 - **THEN** a theorem `¬ g.RDFSEntails q` is obtained through `decideEntailment_refuted`
 
 ### Requirement: Decidable fragment
-`Fragment r g q` SHALL be the conjunction of the conditions D1 to D9 of the design: well-formed query (simple), no triple terms, lowercase language tags, no representative terms, container IRIs used as predicates, literals asserted as objects, query IRIs in the data or the axioms (rdfs), datatype classes holding only their literals, and anchored query blank nodes. `fragment? r g q` SHALL decide it, with `fragment?_iff`, and report the first condition that fails.
+`Fragment r g q` SHALL be the conjunction of the named conditions D1 to D10 of the design's fragment table, each decidable and each traced to the simplification or model feature that needs it. `fragment? r g q` SHALL decide it, with `fragment?_iff`, and report the first condition that fails.
 
 #### Scenario: A triple term leaves the fragment
 - **WHEN** `fragment? .rdfs` runs on a graph with `ex:r rdf:reifies <<( ex:s ex:p ex:o )>>`
@@ -70,6 +70,10 @@
 #### Scenario: An unanchored blank node leaves the fragment
 - **WHEN** `fragment? .rdfs` runs on the empty graph and the query `_:b rdf:type rdf:langString`
 - **THEN** it is `false` and the report names D9, although the query is entailed (as is `_:b rdf:type xsd:string`, through `strVal_lex_some`)
+
+#### Scenario: An ill-typed string leaves the simple fragment
+- **WHEN** `fragment? .simple` runs on a graph with the literal `"a\u0000b"` (an ill-typed `xsd:string`)
+- **THEN** it is `false` and the report names D10, while `fragment? .rdf` on the same input does not fail on D10
 
 #### Scenario: The pet ontology is in the fragment
 - **WHEN** `fragment? .rdfs` runs on the pet ontology and the query `ex:bob ex:hasPet _:x . _:x rdf:type ex:Animal .`
@@ -106,7 +110,7 @@
 - **THEN** it exits 1 with the reason `resource limit`, and the report says whether the input is in the fragment
 
 ### Requirement: Decision conformance
-The W3C RDF 1.2 semantics tests of the simple, RDF and RDFS regimes SHALL be decided from the vendored suite. Every test in the fragment SHALL give `proven` for a positive test and `refuted` for a negative one. No test SHALL give `proven` for a negative test or `refuted` for a positive one. The driver SHALL print the number of tests in the fragment.
+The W3C RDF 1.2 semantics tests of the simple, RDF and RDFS regimes SHALL be decided from the vendored suite. Tests listed in the suite's `expected-not-run.txt`, which need a recognized datatype outside `D`, SHALL not be run. Every test in the fragment SHALL give `proven` for a positive test and `refuted` for a negative one. No test SHALL give `proven` for a negative test or `refuted` for a positive one. The driver SHALL print the number of tests in the fragment.
 
 #### Scenario: Tests in the fragment are decided
 - **WHEN** the conformance driver runs

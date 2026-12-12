@@ -58,7 +58,7 @@ through `checkClash_unsat`, `rdfRules_sound`, `DInterp.IsRDF.toRDFCore` and O6's
 
 ### Completeness relative to a decidable fragment
 
-`Fragment r g q` (new) is a conjunction of nine conditions. Each is decidable, and `fragment? r g q : Bool` decides it with `fragment?_iff`. D8 and D9 read `C_g`, which the procedure computes anyway.
+`Fragment r g q` (new) is a conjunction of ten conditions. Each is decidable, and `fragment? r g q : Bool` decides it with `fragment?_iff`. D8 and D9 read `C_g`, which the procedure computes anyway.
 
 | | Condition | Regimes | Why it is needed |
 |---|---|---|---|
@@ -71,6 +71,7 @@ through `checkClash_unsat`, `rdfRules_sound`, `DInterp.IsRDF.toRDFCore` and O6's
 | D7 | every IRI of `q` occurs in `g` or in an axiomatic triple of `rdfsRules` | rdfs | `x rdf:type rdfs:Resource` is entailed for every IRI `x`, but rdfs4 types only the terms of `g` |
 | D8 | in `C_g`, every `x rdf:type D` with `D` one of `xsd:string`, `rdf:langString`, `rdf:dirLangString` has `x` a literal of datatype `D` | rdf, rdfs | otherwise `g` puts a non-literal in a datatype class: either inconsistent with no clash rule to show it, or consistent only by equating an IRI with a value, which presentations cannot express ([[simplifications#Three recognized datatypes with abstract values]]) |
 | D9 | every blank node of `q` is the subject or object of a triple of `q` whose predicate is an IRI `p`; for rdf and rdfs, `p` is in neither the `rdf:` nor the `rdfs:` namespace; for rdfs, no IRI of those namespaces is a subproperty of `p` in `C_g` | all | the calculus has no witness for the values every interpretation has: `_:b rdf:type rdf:langString` is entailed by the empty graph (`langVal` is total, so `langString_class` puts `langVal "" ""` in the class), and nothing derives it; after O6 the same holds for `xsd:string`, through `strVal_lex_some`; a blank node that only meets vocabulary could fall on a default sort |
+| D10 | no literal of `g` is an ill-typed `xsd:string` | simple | after O6 a presentation gives an ill-typed `xsd:string` no value (sort 0), so no candidate satisfies such a graph; a simple interpretation may give it a value, so the graph has simple models, and simple entailment has no clash rule that would decide it instead. Under `rdf` and `rdfs` the clash step decides it (INCONSISTENT). Added during implementation: the procedure returned UNKNOWN on `examples/inconsistency/bad-string.nt` under `simple`, inside D1 to D9 |
 
 The theorem:
 
@@ -152,7 +153,7 @@ The pure `decideEntailment` has no limits, and its completeness is about it. The
 
 ## Risks / Trade-offs
 
-- **Proof size:** the model lemmas cover every field of `RDFSorts` and `RDFSSorts` over the closure, and `build_queryFails` needs a careful account of the default sorts. This is the largest proof in the library so far. → It is split into the five lemmas above, each in its own module. The fragment may be adjusted while proving. Any change to D1 to D9 is made in this change's spec before it is archived.
+- **Proof size:** the model lemmas cover every field of `RDFSorts` and `RDFSSorts` over the closure, and `build_queryFails` needs a careful account of the default sorts. This is the largest proof in the library so far. → It is split into the five lemmas above, each in its own module. The fragment may be adjusted while proving. Any change to D1 to D10 is made in this change's spec before it is archived. D10 was added this way.
 - **The fragment is narrow for RDF 1.2 data:** D2 excludes every graph with triple terms, so most of the W3C RDF 1.2 semantics tests are outside it. → O5's keyed triple sorts make relaxing D2 possible; that needs `build_queryFails` for queries with triple terms and is left to a later change. The test driver reports how many tests are in the fragment.
 - **D9 excludes some natural queries,** such as `?x rdf:type ex:C` with `?x` blank and no other triple. → Outside the fragment the procedure still runs and often decides. The open question below would remove most of D9.
 - **Dependence on O6:** the clash step, `decideEntailment_inconsistent_entails` and `entails_iff_proven` rely on O6's `DInterp` (both `strVal_lex` and `strVal_lex_some`). → This change is archived after O6; its theorems are pinned, so a change to `DInterp` breaks them at once.

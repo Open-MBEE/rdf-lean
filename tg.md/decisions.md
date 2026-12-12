@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision]
 ---
 # Decisions
 
@@ -1748,3 +1748,86 @@ The field `tripleSort` stays, as the sort of every triple term whose key is not 
 - motivated_by:: [[constraints#RDF 1.2 RDFS conditions]] {weight: primary}
 - motivated_by:: [[decisions#Sort-level conditions with lifting lemmas]]
 - introduced_by:: [[changes#add-triple-term-sorts]]
+
+## A decision procedure that only produces checked evidence
+
+`decideEntailment` returns INCONSISTENT, PROVEN, REFUTED or UNKNOWN, and returns evidence only after the trusted checker that stands for it has accepted it.
+
+**Context.** The checkers prove certificates and countermodels sound, but nothing in the library searched for them except the Elpi bridge, whose closure nothing proves complete.
+
+**Decision.** The procedure saturates the data in Lean, tries a clash (rdf and rdfs), then an instance of the query, then the canonical presentation of the closure of the data and the seeds. Each certificate or presentation goes through `checkClash`, `checkQuery` or `checkCountermodel` before it is returned. Otherwise the result is UNKNOWN with the checkers' reasons. The soundness theorems (`decideEntailment_proven`, `_refuted`, `_inconsistent`) are corollaries of the checkers' theorems. A Boolean decider with a proof that it agrees with entailment was rejected: its answers could not be re-checked by `leanrdf-check`.
+
+**Consequences.** The trusted base does not grow. A bug in the search can only give UNKNOWN. RDF inconsistency needed a clash theorem of its own, `checkClash_sound_rdf`.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- motivated_by:: [[decisions#Demo never claims non-entailment]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Completeness relative to a decidable fragment
+
+The procedure is complete on `Fragment r g q`, ten decidable conditions D1 to D10, and `fragment?` tells a user before the run whether UNKNOWN is possible.
+
+**Context.** Some entailments have no witness in the closure, such as `_:b rdf:type rdf:langString` from the empty graph, and some inputs have no countermodel the canonical construction can find, such as data with an ill-typed string under simple entailment.
+
+**Decision.** D1 to D10 each name what the completeness proof needs: well-formed queries (simple), no triple terms, lowercase tags, no representative terms, container IRIs used as predicates, literals asserted as objects, query IRIs in the data or the axioms (rdfs), datatype classes holding only their literals, anchored query blank nodes, and no ill-typed `xsd:string` in the data (simple). D10 was added during implementation, when the procedure returned UNKNOWN on `examples/inconsistency/bad-string.nt` under simple. Outside the fragment the procedure still runs and often decides.
+
+**Consequences.** `decideEntailment_complete` and `entails_iff_proven` are stated on the fragment. The 1000-pair generator run and the W3C suite exercise them before they are proven.
+
+- motivated_by:: [[decisions#Small-model family for vacuity]]
+- motivated_by:: [[decisions#Exhaustive sort search for the query]]
+- motivated_by:: [[decisions#Demo never claims non-entailment]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Representatives that add no facts to the data's vocabulary
+
+The decision procedure saturates the data with `seeds r q`, which never use `repCmp` as a predicate, instead of `Canonical.repTriples`.
+
+**Context.** `repTriples` emits `⟨repIri, repCmp, repLang⟩`, so with `rdfs:member rdfs:subPropertyOf ex:p` in the data the closure puts an `ex:p` pair in the candidate's `IEXT` that the data does not entail, and the candidate is rejected.
+
+**Decision.** The literal representatives and `repTriple` are objects of `repProp`; every query IRI is the subject of a `repProp` triple; `repCmp` gets only its axioms as triples (`rdf:type rdf:Property` for rdf, and the container membership triples for rdfs). The Elpi finder keeps `repTriples`, so its recorded countermodels do not change.
+
+**Consequences.** The default sorts carry only facts every interpretation forces, plus facts with the fresh `repProp`, which is what `seeds_conservative` needs.
+
+- motivated_by:: [[decisions#Canonical presentation from the closure]] {weight: primary}
+- amends:: [[decisions#Canonical presentation from the closure]] {note: "seeds in the decision procedure"}
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Saturation in Lean with a universe bound
+
+`saturate rules g` runs naive rounds of the rule list in Lean, with fuel the cube of the term universe plus one, and proves itself sound, closed and at a fixpoint.
+
+**Context.** Completeness needs a closure that is provably closed under every rule instance; the Elpi closure is checked entry by entry but nothing proves it complete, and it would make the procedure require lean-elpi.
+
+**Decision.** Each round joins every rule body against the closure (`joinBody`), keeps the instances whose guards check, and records each new triple with its rule and premises. Every triple is over the universe of the data's subterms and the rules' head constants (`saturate_subset_universe`), and a round before the fixpoint adds a triple, so the fuel suffices (`saturate_fixpoint`). Semi-naive rounds were left for a later, faster version proven equal to this one.
+
+**Consequences.** `saturate_sound`, `saturate_closed` and `saturate_fixpoint` hold with no budget. The RDFS closure of the pet ontology contains every triple of the Elpi closure (218), and a 50-class `rdfs:subClassOf` cycle saturates in well under a second compiled.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## `Canonical.build` as pure functions
+
+`Canonical.build` is to become a composition of named functions (`atomSorts`, `tripleSortTable`, `sortOfTerm`, `extTable`, `flags`), each with a lemma about its result, with byte-identical output.
+
+**Context.** The completeness proof reads the sorts, flags and table that `build` produces, and `build` is a `do` block over mutable state.
+
+**Decision.** Restate `build` in place, keeping every recorded countermodel byte-identical. A second, list-based `buildSpec` with an equality proof was rejected: nothing needs the old block.
+
+**Consequences.** The model lemmas `build_accepted_conditions`, `build_dataHolds` and `build_queryFails` are stated about the named functions.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## A decision package beside the checker
+
+The procedure and the `leanrdf-decide` tool live in the package `decide/`, which requires `leanrdf` and `leanrdf-check` and has no Elpi.
+
+**Context.** `leanrdf-check` promises it never searches, and the core has no use for a saturation engine.
+
+**Decision.** `decide/` reuses the checker's verdicts, reports and input readers. `leanrdf-decide` reports the verdict, the theorem and whether the input is in the fragment, tells `resource limit` (`--max-triples`, default 2²²; `--max-assignments`, default 10⁶) from `outside the fragment`, and with `--evidence` writes a version-2 certificate or countermodel that `leanrdf-check` checks on its own. CI greps the package's manifest for lean-elpi.
+
+**Consequences.** An agent that only checks evidence installs the checker alone. The pure `decideEntailment` has no limits; `decideWithin` adds them, and a limit can only give UNKNOWN.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]

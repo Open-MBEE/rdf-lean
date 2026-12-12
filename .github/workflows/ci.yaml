@@ -111,6 +111,19 @@ jobs:
       - name: Examples (certificate check)
         run: scripts/examples.sh check
 
+  decide:
+    name: leanrdf-decide (decision procedure)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: No Elpi in the decision procedure
+        run: "! grep -q lean-elpi decide/lake-manifest.json"
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: decide
+          build: true
+          test: true
+
   gate:
     name: leanrdf-gate (write gate)
     runs-on: ubuntu-latest

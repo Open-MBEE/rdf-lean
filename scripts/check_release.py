@@ -16,7 +16,7 @@ VERSION = "0.7.0"
 RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
             "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
-            "gate/lakefile.lean")
+            "gate/lakefile.lean", "decide/lakefile.lean")
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
@@ -63,6 +63,7 @@ def check_ci_workflow():
                    "lake-package-directory: check", "scripts/examples.sh check",
                    "test: true", "scripts/examples.sh statements",
                    "lake-package-directory: gate", "scripts/examples.sh gate",
+                   "lake-package-directory: decide", "! grep -q lean-elpi decide/lake-manifest.json",
                    "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt"):
         if needle not in s:
             errs.append(f"ci.yaml lacks `{needle}`")

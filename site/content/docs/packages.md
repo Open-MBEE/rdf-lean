@@ -15,6 +15,7 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | `leanrdf-shacl` | `shacl/` | `leanrdf` | the SHACL Core semantics, a validator proven to compute it, the shapes reader, the report and `leanrdf-shacl` |
 | `leanrdf-statements` | `statements/` | `leanrdf` | tiramemsu's bitemporal statement records, their exact RDF 1.2 export and decoder, the Statement Graph criterion, the export kernel, history closure, the quoting view and `leanrdf-sg` |
 | `leanrdf-check` | `check/` | `leanrdf`, `leanrdf-owl` | the regimes `simple`, `rdf`, `rdfs`, `owl` and `el` under `checkRegime_sound`, the verdict vocabulary, envelope verification and `leanrdf-check`; no search |
+| `leanrdf-decide` | `decide/` | `leanrdf`, `leanrdf-check` | `decideEntailment` for simple, RDF and RDFS entailment: saturation in Lean, certificates and countermodels from the closure, checked by the trusted checkers, the decidable fragment `fragment?`, and `leanrdf-decide`; no Elpi |
 | `leanrdf-gate` | `gate/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check` | the write gate: deltas and manifests, `admit` with `admit_conforms`, `admit_derived`, `admit_consistent` and `reject_sound`, record emission with provenance, and `leanrdf-gate`; no search |
 | `leanrdf-elpi` | `elpi/` | `leanrdf`, `leanrdf-owl`, lean-elpi v0.3.3 | Elpi saturation from the proven rules, certificates from closures, `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` |
 
@@ -66,5 +67,6 @@ Smaller imports work too, for example `import LeanRDF.Parse.Turtle.Parser` alone
 | `leanrdf-sparql` | `leanrdf-sparql` | run a SPARQL 1.1 query with the proven evaluator |
 | `leanrdf-shacl` | `leanrdf-shacl` | validate data against SHACL Core shapes |
 | `leanrdf-sg` | `leanrdf-statements` | check, export, decode, peel and quote statement records |
+| `leanrdf-decide` | `leanrdf-decide` | decide simple, RDF or RDFS entailment, with checked evidence |
 
 Run them with `lake exe NAME ARGS` in their package directory, or from `.lake/build/bin/NAME` after `lake build`. See [Command-line tools](/docs/cli/).

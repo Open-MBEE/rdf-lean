@@ -61,7 +61,7 @@
 - **THEN** a theorem `¬ g.RDFSEntails q` is obtained through `decideEntailment_refuted`
 
 ### Requirement: Decidable fragment
-`Fragment r g q` SHALL be the conjunction of the named conditions D1 to D10 of the design's fragment table, each decidable and each traced to the simplification or model feature that needs it. `fragment? r g q` SHALL decide it, with `fragment?_iff`, and report the first condition that fails.
+`Fragment r g q` SHALL be the conjunction of the named conditions D1 to D11 of the design's fragment table, each decidable and each traced to the simplification or model feature that needs it. `fragment? r g q` SHALL decide it, with `fragment?_iff`, and report the first condition that fails.
 
 #### Scenario: A triple term leaves the fragment
 - **WHEN** `fragment? .rdfs` runs on a graph with `ex:r rdf:reifies <<( ex:s ex:p ex:o )>>`
@@ -87,7 +87,7 @@
 `decideEntailment_complete` SHALL prove that on the fragment `decideEntailment r g q` is never `unknown`. `entails_iff_proven` SHALL prove, for each of `simple`, `rdf` and `rdfs` on the fragment, that entailment holds exactly when the outcome is `proven` or `inconsistent`. The theorems SHALL use no axiom beyond `propext`, `Classical.choice` and `Quot.sound`.
 
 #### Scenario: Completeness theorems are axiom-clean
-- **WHEN** the axioms of `decideEntailment_complete`, `entails_iff_proven`, `seeds_conservative`, `build_accepted_conditions` and `build_queryFails` are printed
+- **WHEN** the axioms of `decideEntailment_complete`, `entails_iff_proven`, `candidate_accepted` and `queryFails` are printed
 - **THEN** they are among `propext`, `Classical.choice` and `Quot.sound`
 
 #### Scenario: Generated inputs in the fragment are decided

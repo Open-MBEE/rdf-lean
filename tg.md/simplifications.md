@@ -144,9 +144,9 @@ What is proven is that canonicalization never merges or invents blank nodes (`ca
 
 ## Entailment decided only on a fragment
 
-`decideEntailment` is complete only on the fragment D1 to D10; outside it, a simple, RDF or RDFS entailment question may get UNKNOWN.
+`decideEntailment` is complete only on the fragment D1 to D11; outside it, a simple, RDF or RDFS entailment question may get UNKNOWN.
 
-The fragment excludes inputs whose entailments have no witness in the closure (unanchored query blank nodes, D9) or whose canonical countermodel would not be a model (triple terms, D2; container IRIs not used as predicates, D5; literals not asserted as objects, D6; ill-typed strings under simple entailment, D10). Every verdict the procedure gives, inside or outside the fragment, is checked, so the departure is one of completeness only.
+The fragment excludes inputs whose entailments have no witness in the closure (unanchored query blank nodes, D9) or whose canonical countermodel would not be a model (triple terms, D2; container IRIs not used as predicates, D5; literals not asserted as objects, D6; ill-typed strings under simple entailment, D10). D11, conservative seeds, is checked rather than proven from the others. Every verdict the procedure gives, inside or outside the fragment, is checked, so the departure is one of completeness only.
 
 - source:: RDF 1.2 Semantics §5, §8, §9
 - impact:: incompleteness

@@ -34,4 +34,16 @@ open Cert
 /-- info: 'LeanRDF.Decide.checkClash_sound_rdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms checkClash_sound_rdf
 
+-- @tg: verifies:: [[openspec:entailment-decision#Decision completeness#Completeness theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Decide.decideEntailment_complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decideEntailment_complete
+/-- info: 'LeanRDF.Decide.entails_iff_proven' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms entails_iff_proven
+/-- info: 'LeanRDF.Decide.candidate_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms candidate_accepted
+/-- info: 'LeanRDF.Decide.queryFails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms queryFails
+/-- info: 'LeanRDF.Decide.checkCountermodel_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms checkCountermodel_ok
+
 end LeanRDF.Decide.Tests

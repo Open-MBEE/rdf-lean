@@ -27,7 +27,7 @@ This change builds on the presentation layer as `tighten-lexical-checks` (O6) an
   - soundness of each outcome, through `checkQuery_sound*`, `checkCountermodel_sound_*`, `checkClash_sound_rdfs` and `checkClash_sound_rdf`; INCONSISTENT implies entailment of every query;
   - `decideEntailment_complete`: on the fragment the outcome is never UNKNOWN;
   - `entails_iff_proven`: on the fragment, for each of the three regimes, entailment holds exactly when the outcome is PROVEN or INCONSISTENT.
-- `LeanRDF.Model.Canonical.build`, as O5 and O6 leave it (a triple sort per component-sort key, sort 0 for ill-typed strings), is restated as pure functions, so that the proofs can read its sorts, flags and tables. Its output is byte-identical to that of the O5 `build`.
+- The countermodel is `cand C_m`, a list presentation over the terms of the closure that the proofs read directly. `LeanRDF.Model.Canonical.build`, as O5 and O6 leave it, is unchanged and is tried when the checker rejects `cand C_m`.
 - `leanrdf-decide --data D --query Q [--rules simple|rdf|rdfs] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N]`. It reports `proven`, `refuted`, `inconsistent` or `unknown` in the existing verdict vocabulary, with whether the input is in the fragment. Its evidence files are certificates and countermodels that `leanrdf-check` accepts on its own.
 - Tests: the W3C RDF 1.2 semantics tests for simple, RDF and RDFS that are in the fragment are decided with the expected verdict. Generated inputs in the fragment never give UNKNOWN.
 
@@ -45,13 +45,13 @@ None. `countermodels`, `certificates`, `inconsistency` and `certificate-check` a
 
 **Roadmap:** Ontology/verification track, item V1. Archive after `tighten-lexical-checks` and `add-triple-term-sorts`, in the track order O6 → O5 → V1 → O1. Both change the presentation layer that the completeness proof reads (`Presentation.dinterp`, `Canonical.build`), and this change is written against them:
 - `tighten-lexical-checks` (O6): `checkClash_sound_rdfs` without `IsWellTyped`, `DInterp.isWellTyped` for `checkClash_sound_rdf`, and `strVal_lex_some`, without which neither the RDF clash step nor the completeness theorem holds (an ill-typed string would leave the regime without a clash theorem, and `strVal ≡ none` interpretations would refute entailments the spec has);
-- `add-triple-term-sorts` (O5): `Canonical.build` with the triple-sort table, which this change restates as pure functions;
+- `add-triple-term-sorts` (O5): `Canonical.build` with the triple-sort table, the fallback candidate;
 - O1 (`add-d-entailment` and its three follow-ups) does not change `DInterp` or the base relations: it adds `XsdInterp ds extends DInterp` and the `Over` relations beside them. The completeness theorem stays a statement at D₀ and is not reopened; a completeness theorem over `ds` would be new work;
 - `add-trust-manifest` (V4) lists the new theorems.
 
 **Code:**
 - new package: `decide/` (`lakefile.lean`, `lean-toolchain`, `LeanRDFDecide/{Saturate,Instance,Certify,Clash,Seeds,Fragment,Model,Decide,Cli}.lean`, `DecideMain.lean`, `DecideTests/`);
-- `LeanRDF/Model/Canonical.lean` (`build` as pure functions, with lemmas), `LeanRDF/Cert/Match.lean` (completeness of `matchTPat` and `matchBody`), `LeanRDF/Entailment/Rule.lean` (`containerIndex?_member`); `LeanRDFDecide/Clash.lean` (new: `RDFClashCore`, `dClashString_sound_rdf`, `checkClash_sound_rdf`);
+- `LeanRDF/Cert/Match.lean` (completeness of `matchTPat` and `matchBody`), `LeanRDF/Entailment/Rule.lean` (`containerIndex?_member`); `LeanRDFDecide/Clash.lean` (new: `RDFClashCore`, `dClashString_sound_rdf`, `checkClash_sound_rdf`);
 - CI: the `decide/` job; docs: `site/content/docs/decide.md`.
 
 **tg.md sections touched:**
@@ -59,7 +59,7 @@ None. `countermodels`, `certificates`, `inconsistency` and `certificate-check` a
 - related engines, not used: [[decisions#Lean-driven rounds over interned terms]], [[decisions#Transitive rules in Lean past a threshold]];
 - binding constraints: [[constraints#Simple interpretations]], [[constraints#RDF 1.2 RDF interpretations]], [[constraints#RDFS interpretation conditions]], [[constraints#Entailed blank nodes are existential]], [[constraints#RDF 1.2 entailment patterns]], [[constraints#Triple-term denotation]];
 - simplifications that become fragment conditions: [[simplifications#Container axioms only for occurring rdf:_n]], [[simplifications#Datatype rules see asserted positions only]], [[simplifications#Three recognized datatypes with abstract values]] (the simplifications on triple-term sorts and on well-typed strings are removed by O5 and O6 before this change);
-- new decisions: *A decision procedure that only produces checked evidence*, *Completeness relative to a decidable fragment*, *Representatives that add no facts to the data's vocabulary*, *Saturation in Lean with a universe bound*, *`Canonical.build` as pure functions*, *A decision package beside the checker*;
+- new decisions: *A decision procedure that only produces checked evidence*, *Completeness relative to a decidable fragment*, *Representatives that add no facts to the data's vocabulary*, *Saturation in Lean with a universe bound*, *A list-based candidate, with `Canonical.build` as fallback*, *A decision package beside the checker*;
 - a new simplification: *Entailment decided only on a fragment*.
 
 **Requirements:**

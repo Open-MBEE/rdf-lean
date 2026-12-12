@@ -6,3 +6,6 @@ import LeanRDFDecide.Seeds
 import LeanRDFDecide.Decide
 import LeanRDFDecide.Fragment
 import LeanRDFDecide.Cli
+import LeanRDFDecide.CheckOk
+import LeanRDFDecide.CandRDFS
+import LeanRDFDecide.Complete

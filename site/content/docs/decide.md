@@ -55,9 +55,10 @@ theorem pets_not_tomDog : ¬ pets.RDFSEntails tomDog := by
 | D5 | every `rdf:_n` is a container IRI used as a predicate of the data | rdf, rdfs | `ex:a rdf:type rdf:_3` with no `rdf:_3` predicate |
 | D6 | every literal is the object of a triple of the data | rdf, rdfs | a query literal the data never asserts |
 | D7 | every query IRI occurs in the data or in an axiomatic triple | rdfs | a query about `ex:Unknown` |
-| D8 | in the closure, `xsd:string`, `rdf:langString` and `rdf:dirLangString` hold only their own literals | rdf, rdfs | `ex:a rdf:type xsd:string` |
+| D8 | in the closure with the representatives, `xsd:string`, `rdf:langString` and `rdf:dirLangString` hold only their own literals | rdf, rdfs | `ex:a rdf:type xsd:string` |
 | D9 | every query blank node is anchored by a non-vocabulary property | all | `_:x rdf:type ex:Animal` alone |
 | D10 | no ill-typed `xsd:string` in the data | simple | `ex:a ex:p "a\u0000b"` |
+| D11 | the representatives add no fact free of them, and none beside a query's anchoring property | all | not met by any tested input inside D1 to D10 |
 
 Each condition names what the completeness proof needs. D9, for example, excludes `_:b rdf:type rdf:langString`. That query follows from the empty graph, because every interpretation has a language string, but no triple of the closure witnesses it. Outside the fragment the procedure still runs and often decides: `_:x rdf:type ex:Animal` on the pet ontology is PROVEN. The departure is recorded as the simplification *Entailment decided only on a fragment*.
 

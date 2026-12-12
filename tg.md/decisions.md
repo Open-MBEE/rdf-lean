@@ -1765,11 +1765,11 @@ The field `tripleSort` stays, as the sort of every triple term whose key is not 
 
 ## Completeness relative to a decidable fragment
 
-The procedure is complete on `Fragment r g q`, ten decidable conditions D1 to D10, and `fragment?` tells a user before the run whether UNKNOWN is possible.
+The procedure is complete on `Fragment r g q`, eleven decidable conditions D1 to D11, and `fragment?` tells a user before the run whether UNKNOWN is possible.
 
 **Context.** Some entailments have no witness in the closure, such as `_:b rdf:type rdf:langString` from the empty graph, and some inputs have no countermodel the canonical construction can find, such as data with an ill-typed string under simple entailment.
 
-**Decision.** D1 to D10 each name what the completeness proof needs: well-formed queries (simple), no triple terms, lowercase tags, no representative terms, container IRIs used as predicates, literals asserted as objects, query IRIs in the data or the axioms (rdfs), datatype classes holding only their literals, anchored query blank nodes, and no ill-typed `xsd:string` in the data (simple). D10 was added during implementation, when the procedure returned UNKNOWN on `examples/inconsistency/bad-string.nt` under simple. Outside the fragment the procedure still runs and often decides.
+**Decision.** D1 to D10 each name what the completeness proof needs: well-formed queries (simple), no triple terms, lowercase tags, no representative terms, container IRIs used as predicates, literals asserted as objects, query IRIs in the data or the axioms (rdfs), datatype classes holding only their literals, anchored query blank nodes, no ill-typed `xsd:string` in the data (simple), and conservative seeds. D10 was added during implementation, when the procedure returned UNKNOWN on `examples/inconsistency/bad-string.nt` under simple. D11 was added in place of the theorem `seeds_conservative`: it held on every tested input inside D1 to D10, but its proof needs a rule-by-rule account of the representative triples, left to a later change. D8 and D11 read the closure with the seeds. Outside the fragment the procedure still runs and often decides.
 
 **Consequences.** `decideEntailment_complete` and `entails_iff_proven` are stated on the fragment. The 1000-pair generator run and the W3C suite exercise them before they are proven.
 
@@ -1806,15 +1806,15 @@ The decision procedure saturates the data with `seeds r q`, which never use `rep
 - motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
 - introduced_by:: [[changes#add-rdfs-decision-procedure]]
 
-## `Canonical.build` as pure functions
+## A list-based candidate, with `Canonical.build` as fallback
 
-`Canonical.build` is to become a composition of named functions (`atomSorts`, `tripleSortTable`, `sortOfTerm`, `extTable`, `flags`), each with a lemma about its result, with byte-identical output.
+The procedure first tries `cand C_m`, a list presentation whose sorts are the terms of the closure, and falls back to the unchanged `Canonical.build C_m`.
 
-**Context.** The completeness proof reads the sorts, flags and table that `build` produces, and `build` is a `do` block over mutable state.
+**Context.** The completeness proof reads the sorts, flags and `IEXT` of the candidate, and `build` is a `do` block over hash maps with per-key triple sorts and value overrides.
 
-**Decision.** Restate `build` in place, keeping every recorded countermodel byte-identical. A second, list-based `buildSpec` with an equality proof was rejected: nothing needs the old block.
+**Decision.** `cand C` numbers `sortTerms C`, the seven representatives and then every other term at a position of `C`. Every sort is a resource, a sort is a property when it is a predicate or typed `rdf:Property`, `IEXT` is the image of `C`, and the triple-sort table is empty. `ext_iff` makes `IEXT` membership equal to membership in `C`, so each RDF and RDFS condition is one rule of the closure (`RDFFacts.rdfSorts`, `RDFSFacts.rdfsSorts`). Restating `build` as named pure functions with byte-identical output was rejected as the harder proof. Using `cand` alone was rejected: the W3C negative tests with triple terms, outside the fragment, would become UNKNOWN.
 
-**Consequences.** The model lemmas `build_accepted_conditions`, `build_dataHolds` and `build_queryFails` are stated about the named functions.
+**Consequences.** The model lemmas are about `cand`. A rejected `cand` costs one more check of `build` within the same budget. Recorded countermodels are unchanged.
 
 - motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
 - introduced_by:: [[changes#add-rdfs-decision-procedure]]

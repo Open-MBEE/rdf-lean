@@ -29,7 +29,7 @@
 1. `C_g := saturate (rulesOf r) g`;
 2. for `rdf` and `rdfs`, a clash instance of `dClashString` in `C_g`, which gives `inconsistent` with the certificate `certifyClash`, checked by `checkClash (rulesOf r) rdfsClashRules`;
 3. an instance of `q` in `C_g` (`findInstance`), which gives `proven` with the certificate `certifyQuery`;
-4. `C_m := saturate (rulesOf r) (g ∪ seeds r q)` and `P := Canonical.build C_m`, which gives `refuted P`;
+4. `C_m := saturate (rulesOf r) (g ∪ seeds r q)` and `P := cand C_m`, which gives `refuted P`; when the checker rejects `cand C_m`, `Canonical.build C_m` is tried next, within the same budget;
 5. after each of steps 2 to 4, the existing checker runs on the evidence. If the checker rejects, the procedure goes on, and in the end returns `unknown` with the checker's reason.
 
 `rulesOf` and `Entails` (new) map `simple`, `rdf` and `rdfs` to the three rule lists and to `SimpleEntails`, `RDFEntails` and `RDFSEntails`. The soundness theorems are corollaries of the checkers' theorems:
@@ -58,7 +58,7 @@ through `checkClash_unsat`, `rdfRules_sound`, `DInterp.IsRDF.toRDFCore` and O6's
 
 ### Completeness relative to a decidable fragment
 
-`Fragment r g q` (new) is a conjunction of ten conditions. Each is decidable, and `fragment? r g q : Bool` decides it with `fragment?_iff`. D8 and D9 read `C_g`, which the procedure computes anyway.
+`Fragment r g q` (new) is a conjunction of eleven conditions. Each is decidable, and `fragment? r g q : Bool` decides it with `fragment?_iff`. D9 reads `C_g`, and D8 and D11 read `C_m` too; the procedure computes both anyway.
 
 | | Condition | Regimes | Why it is needed |
 |---|---|---|---|
@@ -69,9 +69,10 @@ through `checkClash_unsat`, `rdfRules_sound`, `DInterp.IsRDF.toRDFCore` and O6's
 | D5 | every IRI of `g` or `q` that starts with `rdf:_` is some `rdf.member (n + 1)`, and is the predicate of a triple of `g` | rdf, rdfs | [[simplifications#Container axioms only for occurring rdf:_n]]; `memberSorts` holds every listed IRI that starts with `rdf:_` |
 | D6 | every literal of `g` or `q` is the object of a triple of `g` | rdf, rdfs | [[simplifications#Datatype rules see asserted positions only]]; the datatype classes must hold every literal sort |
 | D7 | every IRI of `q` occurs in `g` or in an axiomatic triple of `rdfsRules` | rdfs | `x rdf:type rdfs:Resource` is entailed for every IRI `x`, but rdfs4 types only the terms of `g` |
-| D8 | in `C_g`, every `x rdf:type D` with `D` one of `xsd:string`, `rdf:langString`, `rdf:dirLangString` has `x` a literal of datatype `D` | rdf, rdfs | otherwise `g` puts a non-literal in a datatype class: either inconsistent with no clash rule to show it, or consistent only by equating an IRI with a value, which presentations cannot express ([[simplifications#Three recognized datatypes with abstract values]]) |
+| D8 | in `C_m`, every `x rdf:type D` with `D` one of `xsd:string`, `rdf:langString`, `rdf:dirLangString` has `x` a literal of datatype `D` | rdf, rdfs | otherwise `g` puts a non-literal in a datatype class: either inconsistent with no clash rule to show it, or consistent only by equating an IRI with a value, which presentations cannot express ([[simplifications#Three recognized datatypes with abstract values]]) |
 | D9 | every blank node of `q` is the subject or object of a triple of `q` whose predicate is an IRI `p`; for rdf and rdfs, `p` is in neither the `rdf:` nor the `rdfs:` namespace; for rdfs, no IRI of those namespaces is a subproperty of `p` in `C_g` | all | the calculus has no witness for the values every interpretation has: `_:b rdf:type rdf:langString` is entailed by the empty graph (`langVal` is total, so `langString_class` puts `langVal "" ""` in the class), and nothing derives it; after O6 the same holds for `xsd:string`, through `strVal_lex_some`; a blank node that only meets vocabulary could fall on a default sort |
 | D10 | no literal of `g` is an ill-typed `xsd:string` | simple | after O6 a presentation gives an ill-typed `xsd:string` no value (sort 0), so no candidate satisfies such a graph; a simple interpretation may give it a value, so the graph has simple models, and simple entailment has no clash rule that would decide it instead. Under `rdf` and `rdfs` the clash step decides it (INCONSISTENT). Added during implementation: the procedure returned UNKNOWN on `examples/inconsistency/bad-string.nt` under `simple`, inside D1 to D9 |
+| D11 | the seeds are conservative: every triple of `C_m` with no representative term (the seven representatives and `repProp`) at a position is in `C_g`, and no triple of `C_m` with one has a predicate of `q`, except, for rdf and rdfs, a vocabulary IRI | all | `queryFails` turns a satisfying assignment into an instance in `C_g` through it. Added during implementation in place of the theorem `seeds_conservative`: every generated pair and every hand-made vocabulary case inside D1 to D10 met it, but its proof from D1 to D10 needs a rule-by-rule account of the representative triples, left to a later change |
 
 The theorem:
 
@@ -88,10 +89,10 @@ The right-hand side lists INCONSISTENT because an inconsistent graph entails eve
 
 The proof has five lemmas:
 1. `certifyQuery_accepted` and `certifyClash_accepted`: an instance in `C_g` gives a certificate that the checker accepts, for `rdfRules` and `rdfsRules` in the clash case. They need completeness of `matchTPat` and `matchBody` (`matchBody_complete`, new) and of `Guard.check` on container IRIs (`containerIndex?_member`, new).
-2. `seeds_conservative`: under D2, D4 and D7, the triples of `C_m` that mention no representative term are exactly the triples of `C_g`.
-3. `build_accepted_conditions`: under D2, D3, D5, D6 and D8, and when `g` has no ill-typed string (otherwise step 2 has returned), `Canonical.build C_m` is `WellFormed` and satisfies `RDFSorts` and `RDFSSorts`, by `saturate_closed`, field by field: rdfs2 and rdfs3 give `domain` and `range`, rdfs5 to rdfs13 the hierarchy fields, rdfD2 `IP_iff`, rdfs4 `resource`, GrdfD1 the three datatype classes, rdfs14a `proposition`, the axiom rules and the seeds `axioms` and `axioms_member`.
-4. `build_dataHolds`: every triple of `g` is in `C_m`, so `DataHolds g`.
-5. `build_queryFails`: under D2, D4 and D9, if `q` has no instance in `C_g`, then `QueryFails q`. Every query blank node is anchored to a sort of an atom of `C_g`. Sorts are one per atom, plus O5's triple sorts. Under D2 every triple term of `C_m` comes from the rules or the seeds, and whatever triple sort O5's table gives it, its facts outside the representative vocabulary are the same, by lemma 2. A sort assignment that satisfies `q` therefore gives an instance in `C_g` by lemma 2.
+2. D11 (checked, in place of a lemma `seeds_conservative`): the triples of `C_m` that mention no representative term are triples of `C_g`, and those that do never carry an anchoring predicate of `q`.
+3. `rdfFacts`, `rdfsFacts`, `litsNormal` (`Complete.lean`): under D2, D3, D5, D6 and D8, and when `g` has no ill-typed string (otherwise step 2 has returned), `cand C_m` is `WellFormed` (`cand_wellFormed`) and satisfies `RDFSorts` and `RDFSSorts` (`RDFFacts.rdfSorts`, `RDFSFacts.rdfsSorts`), by `saturate_closed`, field by field: rdfs2 and rdfs3 give `domain` and `range`, rdfs5 to rdfs13 the hierarchy fields, rdfD2 `IP_iff`, rdfs4 `resource`, GrdfD1 the three datatype classes, rdfs14a `proposition`, the axiom rules and the seeds `axioms` and `axioms_member`.
+4. `cand_dataHolds`: every triple of `g` is in `C_m`, so `DataHolds g`.
+5. `queryFails`: under D2, D4, D6, D9 and D11, if `q` has no instance in `C_g`, then `QueryFails q`. A sort assignment that satisfies `q` maps each query blank node to the term of its sort, and puts each instantiated query triple in `C_m` (`ext_iff`). A blank node mapped to a representative would put it beside its anchoring predicate, which D9 and D11 exclude; the other constants are not representatives (D4, and D6 or, under simple, D11 for literals outside the data). So every instantiated triple is free of representatives, in `C_g` by D11, and the assignment is an instance in `C_g`.
 
 The budget of `checkCountermodel` is set to `P.searchSize q`, so the query search never runs out inside `decideEntailment`.
 
@@ -127,12 +128,13 @@ theorem saturate_closed (hr : r ∈ rules) (hg : ∀ gd ∈ r.guards, gd.check �
 - **Alternative rejected:** semi-naive rounds, as in Elpi. The proof of closure is harder, and it can come later as a faster version proven equal to the naive one, as [[decisions#Fast trusted code proven equal to its specification]] does.
 - **Reason:** termination is a theorem, not a budget, and `saturate_closed` is what the model lemmas need. Motivated by [[decisions#Dependency-free core package]] and [[decisions#Elpi finds, Lean checks]].
 
-### `Canonical.build` as pure functions
+### A list-based candidate, with `Canonical.build` as fallback
 
-`build`, as O5 leaves it, becomes a composition of named functions (`atomSorts`, `tripleSortTable`, `sortOfTerm`, `extTable`, `flags`, all new), each with a lemma about its result. Its output equals that of O5's `build`, so the JSON of every countermodel recorded after O5 stays byte-identical.
+The procedure's countermodel is `cand C_m` (new, `LeanRDFDecide/Candidate.lean`): its sorts are the indices of `sortTerms C_m`, the seven representatives first and then the other terms at positions of `C_m`. Every sort is a resource, a sort is a property when it is a predicate or typed `rdf:Property`, `IEXT` is the image of `C_m`, and the triple-sort table is empty. The completeness proof is about `cand` alone. When the checker rejects `cand C_m`, which happens outside the fragment, for example on triple terms, `Canonical.build C_m` is tried, so that the refutations of O5 outside the fragment remain. `Canonical.build` is left unchanged.
 
-- **Alternative rejected:** a second, list-based `buildSpec` with an equality proof. Nothing needs the old `do` block.
-- **Reason:** the completeness proof reads the sorts, flags and table that `build` produces. Motivated by [[decisions#Fast trusted code proven equal to its specification]].
+- **Alternative rejected:** restate `build` as named pure functions with lemmas, keeping its output byte-identical. Its hash maps, per-key triple sorts and value overrides would all have to be reasoned about, though the fragment excludes triple terms.
+- **Alternative rejected:** `cand` alone. The W3C negative tests with triple terms would become UNKNOWN.
+- **Reason:** a list presentation over `sortTerms` makes membership in `IEXT` equal to membership in `C_m` (`ext_iff`), and each condition a rule of the closure. Motivated by [[decisions#Fast trusted code proven equal to its specification]].
 
 ### A decision package beside the checker
 
@@ -153,7 +155,7 @@ The pure `decideEntailment` has no limits, and its completeness is about it. The
 
 ## Risks / Trade-offs
 
-- **Proof size:** the model lemmas cover every field of `RDFSorts` and `RDFSSorts` over the closure, and `build_queryFails` needs a careful account of the default sorts. This is the largest proof in the library so far. → It is split into the five lemmas above, each in its own module. The fragment may be adjusted while proving. Any change to D1 to D10 is made in this change's spec before it is archived. D10 was added this way.
+- **Proof size:** the model lemmas cover every field of `RDFSorts` and `RDFSSorts` over the closure, and `queryFails` needs a careful account of the default sorts. This is the largest proof in the library so far. → It is split into the five lemmas above, each in its own module. The fragment may be adjusted while proving. Any change to D1 to D10 is made in this change's spec before it is archived. D10 was added this way.
 - **The fragment is narrow for RDF 1.2 data:** D2 excludes every graph with triple terms, so most of the W3C RDF 1.2 semantics tests are outside it. → O5's keyed triple sorts make relaxing D2 possible; that needs `build_queryFails` for queries with triple terms and is left to a later change. The test driver reports how many tests are in the fragment.
 - **D9 excludes some natural queries,** such as `?x rdf:type ex:C` with `?x` blank and no other triple. → Outside the fragment the procedure still runs and often decides. The open question below would remove most of D9.
 - **Dependence on O6:** the clash step, `decideEntailment_inconsistent_entails` and `entails_iff_proven` rely on O6's `DInterp` (both `strVal_lex` and `strVal_lex_some`). → This change is archived after O6; its theorems are pinned, so a change to `DInterp` breaks them at once.

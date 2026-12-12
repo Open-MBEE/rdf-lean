@@ -3,11 +3,12 @@ import LeanRDFDecide.Decide
 /-!
 # The decidable fragment
 
-`Fragment r g q` is the conjunction of ten conditions, D1 to D10, on which
+`Fragment r g q` is the conjunction of eleven conditions, D1 to D11, on which
 `decideEntailment r g q` is never UNKNOWN (`decideEntailment_complete`). Each is decidable, and
 `fragmentFailure` names the first that fails. Each condition is traced, in the design of
-`add-rdfs-decision-procedure`, to the simplification or model feature that needs it. D8 and D9
-read the closure `C_g`, which the procedure computes anyway.
+`add-rdfs-decision-procedure`, to the simplification or model feature that needs it. D9 reads
+the closure `C_g`, D8 the closure `C_m` with the seeds, and D11 both; the procedure computes
+them anyway.
 -/
 
 namespace LeanRDF.Decide
@@ -89,7 +90,7 @@ def datatypeOk (D : IRI) (x : Term) : Bool :=
   | .lit (.dirLang _ _ _) => D == rdf.dirLangString
   | _ => false
 
-/-- D8, rdf and rdfs: in the closure, the classes of the recognized datatypes hold only literals
+/-- D8, rdf and rdfs: in the closure with the seeds, the classes of the recognized datatypes hold only literals
 of their datatype. -/
 def D8 (r : CRegime) (C : Array Triple) : Prop :=
   r ≠ .simple → ∀ t ∈ C.toList, t.p = .iri rdf.type →
@@ -110,6 +111,67 @@ def D9 (r : CRegime) (C : Array Triple) (q : Graph) : Prop :=
 
 /-- D10, simple: no literal of the data is an ill-typed `xsd:string`. -/
 def D10 (r : CRegime) (g : Graph) : Prop := r = .simple → ∀ l ∈ atomLits g, illTypedLit l = false
+
+/-- A representative term: one of `fixedTerms`, or `repProp`. -/
+def isRepTerm (x : Term) : Bool := fixedTerms.contains x || x == .iri repProp
+
+/-- A triple with a representative term at a position. -/
+def hasRep (t : Triple) : Bool := isRepTerm t.s || isRepTerm t.p || isRepTerm t.o
+
+/-- The IRI predicates of a graph. -/
+def queryPreds (q : Graph) : List IRI :=
+  q.toList.filterMap fun t => match t.p with | .iri p => some p | _ => none
+
+/-- D11: the seeds are conservative. Every triple of `C_m` free of representatives is in `C_g`,
+and no triple of `C_m` with one has a predicate of `q`, except, for rdf and rdfs, a vocabulary
+IRI. -/
+def D11 (r : CRegime) (Cg : Array Triple) (Cm : List Triple) (q : Graph) : Prop :=
+  (∀ t ∈ Cm, hasRep t = false → t ∈ Cg.toList) ∧
+  ∀ t ∈ Cm, hasRep t = true → ∀ p, t.p = .iri p → p ∈ queryPreds q → r ≠ .simple ∧ isVocab p = true
+
+/-- D11, decided through a hash set of `C_g`. -/
+def d11B (r : CRegime) (Cg : Array Triple) (Cm : List Triple) (q : Graph) : Bool :=
+  let H : Std.HashSet Triple := Std.HashSet.ofList Cg.toList
+  let qp := queryPreds q
+  Cm.all fun t =>
+    if hasRep t then
+      match t.p with
+      | .iri p => !qp.contains p || (decide (r ≠ .simple) && isVocab p)
+      | _ => true
+    else H.contains t
+
+theorem d11B_iff {r : CRegime} {Cg : Array Triple} {Cm : List Triple} {q : Graph} :
+    d11B r Cg Cm q = true ↔ D11 r Cg Cm q := by
+  unfold d11B D11
+  simp only [List.all_eq_true]
+  constructor
+  · intro h
+    refine ⟨fun t ht hr => ?_, fun t ht hr p hp hq => ?_⟩
+    · have := h t ht
+      rw [hr] at this
+      simpa [Std.HashSet.contains_ofList, List.contains_iff_mem] using this
+    · have := h t ht
+      rw [hr, hp] at this
+      simp only [if_true, Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_true,
+        decide_eq_true_eq] at this
+      rcases this with h1 | h1
+      · have : (queryPreds q).contains p = true := List.contains_iff_mem.2 hq
+        rw [this] at h1; cases h1
+      · exact h1
+  · rintro ⟨h1, h2⟩ t ht
+    cases hr : hasRep t
+    · simpa [Std.HashSet.contains_ofList, List.contains_iff_mem] using h1 t ht hr
+    · simp only [if_true]
+      split
+      · rename_i p hp
+        by_cases hq : p ∈ queryPreds q
+        · have := h2 t ht hr p hp hq
+          simp [this.1, this.2]
+        · simp [List.contains_iff_mem, hq]
+      · rfl
+
+instance (r : CRegime) (Cg : Array Triple) (Cm : List Triple) (q : Graph) :
+    Decidable (D11 r Cg Cm q) := decidable_of_iff _ d11B_iff
 
 instance (r : CRegime) (C : Array Triple) (b : BlankNode) (t : Triple) : Decidable (Anchors r C b t) := by
   unfold Anchors
@@ -163,13 +225,15 @@ structure Fragment (r : CRegime) (g q : Graph) : Prop where
   d5 : D5 r g q
   d6 : D6 r g q
   d7 : D7 r g q
-  d8 : D8 r (closureOf r g)
+  d8 : D8 r (modelClosure r g q).toArray
   d9 : D9 r (closureOf r g) q
   d10 : D10 r g
+  d11 : D11 r (closureOf r g) (modelClosure r g q) q
 
 /-- The conditions with their names and descriptions, decided, in order. -/
 def fragmentChecks (r : CRegime) (g q : Graph) : List (String × Bool) :=
   let C := closureOf r g
+  let Cm := modelClosure r g q
   [("D1: every query triple is well-formed", decide (D1 r q)),
    ("D2: no triple term in the data or the query", decide (D2 g q)),
    ("D3: every language tag is lowercase", decide (D3 g q)),
@@ -177,9 +241,10 @@ def fragmentChecks (r : CRegime) (g q : Graph) : List (String × Bool) :=
    ("D5: every rdf:_n is a container IRI used as a predicate of the data", decide (D5 r g q)),
    ("D6: every literal is the object of a triple of the data", decide (D6 r g q)),
    ("D7: every query IRI occurs in the data or the axioms", decide (D7 r g q)),
-   ("D8: the datatype classes hold only their literals", decide (D8 r C)),
+   ("D8: the datatype classes hold only their literals", decide (D8 r Cm.toArray)),
    ("D9: every query blank node is anchored by a non-vocabulary property", decide (D9 r C q)),
-   ("D10: no ill-typed xsd:string in the data", decide (D10 r g))]
+   ("D10: no ill-typed xsd:string in the data", decide (D10 r g)),
+   ("D11: the representatives add no fact to the data's terms", decide (D11 r C Cm q))]
 
 /-- The first condition of the fragment that fails, if any. -/
 def fragmentFailure (r : CRegime) (g q : Graph) : Option String :=
@@ -193,10 +258,10 @@ theorem fragment?_iff {r : CRegime} {g q : Graph} : fragment? r g q = true ↔ F
     List.find?_eq_none, fragmentChecks, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Bool.not_eq_true', decide_eq_false_iff_not, Decidable.not_not]
   constructor
-  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  · rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
 
 instance (r : CRegime) (g q : Graph) : Decidable (Fragment r g q) :=
   decidable_of_iff _ fragment?_iff

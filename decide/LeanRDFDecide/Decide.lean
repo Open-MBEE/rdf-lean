@@ -1,5 +1,5 @@
 import LeanRDFDecide.Certify
-import LeanRDFDecide.Seeds
+import LeanRDFDecide.Candidate
 
 /-!
 # The decision function
@@ -95,17 +95,31 @@ def queryStep (r : CRegime) (g q : Graph) (T : Trace) : Except String Certificat
       | .ok () => .ok c
       | .error e => .error s!"the query certificate was rejected: {e}"
 
-/-- The candidate countermodel: the canonical presentation of the closure of the data and the
-seeds. -/
-def candidate (r : CRegime) (g q : Graph) : Presentation :=
-  Canonical.build (saturate (rulesOf r) (g ∪ Graph.ofList (seeds r q))).concl.toList
+/-- The closure of the data and the seeds. -/
+def modelClosure (r : CRegime) (g q : Graph) : List Triple :=
+  (saturate (rulesOf r) (g ∪ Graph.ofList (seeds r q))).concl.toList
 
-/-- The model step: the candidate, if the model checker accepts it with a budget that covers
-its query search. -/
-def modelStep (r : CRegime) (g q : Graph) (P : Presentation) : Except String Presentation :=
+/-- The candidate countermodel: `cand` of the closure of the data and the seeds. -/
+def candidate (r : CRegime) (g q : Graph) : Presentation := cand (modelClosure r g q)
+
+/-- The second candidate, outside the fragment: `Canonical.build` of the same closure, whose
+triple-sort table tells triple terms apart. -/
+def candidate' (r : CRegime) (g q : Graph) : Presentation :=
+  Canonical.build (modelClosure r g q)
+
+/-- The model step: the first candidate the model checker accepts, with a budget that covers its
+query search; the second is tried only within the assignment limit. -/
+def modelStep (lim : Option Nat) (r : CRegime) (g q : Graph) (P P' : Presentation) :
+    Except String Presentation :=
   match checkCountermodel r g q P (P.searchSize q) with
   | .ok () => .ok P
-  | .error e => .error s!"the candidate countermodel was rejected: {e}"
+  | .error e =>
+    if Limits.over lim (P'.searchSize q) then
+      .error s!"the candidate countermodel was rejected: {e}"
+    else
+    match checkCountermodel r g q P' (P'.searchSize q) with
+    | .ok () => .ok P'
+    | .error _ => .error s!"the candidate countermodel was rejected: {e}"
 
 /-- Decide `g ⊨ q` under a regime within resource limits, with checked evidence. A limit can
 only turn a decision into UNKNOWN. -/
@@ -124,7 +138,7 @@ def decideWithin (lim : Limits) (r : CRegime) (g q : Graph) : Outcome :=
       if Limits.over lim.maxAssignments (P.searchSize q) then
         .unknown s!"{e₁}, and the model check needs {P.searchSize q} assignments" true
       else
-      match modelStep r g q P with
+      match modelStep lim.maxAssignments r g q P (candidate' r g q) with
       | .ok P => .refuted P
       | .error e₂ => .unknown s!"{e₁}; {e₂}"
 
@@ -166,12 +180,17 @@ theorem queryStep_ok {r : CRegime} {g q : Graph} {T : Trace} {c : Certificate}
     exact ⟨fun hs => by simpa [hs] using hwf, hc⟩
   · cases h
 
-theorem modelStep_ok {r : CRegime} {g q : Graph} {P P' : Presentation}
-    (h : modelStep r g q P' = .ok P) : ∃ budget, checkCountermodel r g q P budget = .ok () := by
+theorem modelStep_ok {lim : Option Nat} {r : CRegime} {g q : Graph} {P P₁ P₂ : Presentation}
+    (h : modelStep lim r g q P₁ P₂ = .ok P) :
+    ∃ budget, checkCountermodel r g q P budget = .ok () := by
   unfold modelStep at h
   split at h
   · rename_i hc; cases h; exact ⟨_, hc⟩
-  · cases h
+  · split at h
+    · cases h
+    · split at h
+      · rename_i hc; cases h; exact ⟨_, hc⟩
+      · cases h
 
 theorem queryWellFormed_iff {q : Graph} : queryWellFormed q = true → ∀ t ∈ q, t.WellFormed := by
   intro h t ht

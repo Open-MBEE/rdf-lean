@@ -109,6 +109,11 @@ The lexical spaces, lexical-to-value mappings and canonical mappings of the XSD 
 
 - source:: W3C XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes (5 April 2012) §3.3, §3.4, §E.3
 - constrains:: [[decisions#Exact XSD values with proven canonical forms]] {strength: must, note: "lexical mappings, canonical forms, dateTime order"}
+- constrains:: [[decisions#Values only for the five recognized IRIs]] {strength: must}
+- constrains:: [[decisions#Value equality as a relation on literals]] {strength: must}
+- constrains:: [[decisions#The dateTime canonical form keeps the timezone]] {strength: must, note: "dateTimeCanonicalMap, §3.3.7.2"}
+
+Since `add-d-entailment`, §3.3.1, §3.3.2, §3.3.3, §3.3.7 and §3.4.13 also bind the requirements `xsd-values#Recognized datatypes and their values` and `#Canonical literals of values` (must); they become typed edges when the change is archived and the requirements reach `openspec/specs/`.
 
 ## SPARQL operator mapping
 
@@ -412,6 +417,9 @@ The special datatypes `rdf:langString` and `rdf:dirLangString` have no ill-typed
 - source:: RDF 1.2 Semantics §7.1 (D-interpretations) and §8 (RDF Interpretations)
 - constrains:: [[decisions#Three recognized datatypes with abstract values]] {strength: must}
 - constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Recognized datatypes as a parameter of a separate interpretation]] {strength: must}
+
+Since `add-d-entailment`, §7.1, §7.2, §8 and §9 also bind the requirements `rdf-semantics#XSD interpretations`, `#XSD semantic conditions` and `#Entailment over recognized datatypes` (must); they become typed edges when the change is archived.
 
 ## RDF 1.2 RDFS conditions
 
@@ -466,6 +474,9 @@ A literal of a recognized datatype whose lexical form is not in the datatype's l
 - constrains:: [[decisions#The datatype clash is about xsd:string only]] {strength: must}
 - constrains:: [[decisions#Ill-typed strings in every D-interpretation]] {strength: must}
 - constrains:: [[decisions#Ill-typed strings get sort 0 in presentations]] {strength: must}
+- constrains:: [[decisions#Value equality as a relation on literals]] {strength: must}
+
+Since `add-d-entailment`, this constraint also binds the requirement `rdf-semantics#XSD interpretations` (must).
 
 ## OWL 2 inconsistency test suite
 

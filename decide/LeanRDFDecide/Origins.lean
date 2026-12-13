@@ -25,7 +25,7 @@ def headConstsPlainB (rules : List Rule) : Bool :=
   rules.all fun ru => ru.headConsts.all fun c => (Term.subterms c).all plainConst
 
 theorem headConstsPlainB_rulesOf : ∀ r, headConstsPlainB (rulesOf r) = true := by
-  intro r; cases r <;> decide
+  intro r; cases r <;> decide +kernel
 
 theorem headConsts_plain {r : CRegime} {ru : Rule} (hr : ru ∈ rulesOf r) {c : Term}
     (hc : c ∈ ru.headConsts) {u : Term} (hu : u ∈ Term.subterms c) : plainConst u = true := by

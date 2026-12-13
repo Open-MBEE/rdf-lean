@@ -25,6 +25,7 @@ theorem direction_distinguishes (I : DInterp) :
   · rw [I.IL_dirLang, I.IL_dirLang] at h
     have := (I.dirLangVal_inj _ _ _ _ _ _ (Option.some.inj h)).2.2
     cases this
+  -- native: string-op
   · have h : "EN".toLower = "en".toLower := by native_decide
     rw [I.IL_dirLang, I.IL_dirLang, h]
 

@@ -43,6 +43,7 @@ private def petsCert : Certificate :=
 
 -- @tg: verifies:: [[openspec:certificate-check#Regime checker soundness#An accepted RDFS certificate gives RDFS entailment]] {level: unit}
 theorem pets_rdfs : pets.RDFSEntails petsQuery :=
+  -- native: parsed-data
   checkRegimeB_sound (r := .rdfs) (c := petsCert) (by native_decide)
 
 private def owlData : Graph := nt "
@@ -63,6 +64,7 @@ private def owlCert : Certificate :=
 
 -- @tg: verifies:: [[openspec:certificate-check#Regime checker soundness#An accepted OWL certificate gives OWL entailment]] {level: unit}
 theorem partOf_owl : owlData.OWLEntails owlQuery :=
+  -- native: parsed-data
   checkRegimeB_sound (r := .owl) (c := owlCert) (by native_decide)
 
 -- @tg: verifies:: [[openspec:certificate-check#Regime checker soundness#A certificate is checked only under its regime]] {level: unit}
@@ -77,5 +79,10 @@ private def errorOf : Except String Unit → String
 /-- info: 'LeanRDF.Check.checkRegime_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms checkRegime_sound
+
+-- @tg: verifies:: [[openspec:kernel-check#Kernel checker soundness#Kernel soundness theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Check.checkRegimeK_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkRegimeK_sound
 
 end LeanRDF.Check.Tests

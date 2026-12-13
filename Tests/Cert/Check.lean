@@ -12,8 +12,8 @@ private def T (s p o : Term) : Triple := ⟨s, p, o⟩
 private def sc : Term := .iri rdfs.subClassOf
 private def ty : Term := .iri rdf.type
 
-private def g : Graph :=
-  Graph.ofList [T (ex "A") sc (ex "B"), T (ex "B") sc (ex "C"), T (ex "x") ty (ex "A")]
+private def gl : List Triple := [T (ex "A") sc (ex "B"), T (ex "B") sc (ex "C"), T (ex "x") ty (ex "A")]
+private def g : Graph := Graph.ofList gl
 
 /-- `ex:x rdf:type ex:C` by rdfs11 then rdfs9. -/
 private def cert : Certificate :=
@@ -27,15 +27,23 @@ private def cert : Certificate :=
 #guard (check rdfsRules g cert).toOption == some (T (ex "x") ty (ex "C"))
 
 -- @tg: verifies:: [[openspec:certificates#Checker soundness#An accepted certificate gives Derives]] {level: unit}
+-- @tg: implements:: [[openspec:kernel-check#Kernel proofs in tests]]
+-- @tg: verifies:: [[openspec:kernel-check#Kernel proofs in tests]] {level: unit}
 theorem x_type_C : Derives rdfsRules g (T (ex "x") ty (ex "C")) :=
-  checkB_sound (c := cert) (by native_decide)
+  checkK_sound (gl := gl) (c := cert) (by decide +kernel)
 
 /-- The query `_:who rdf:type ex:C`, answered with `_:who ↦ ex:x`. -/
-private def q : Graph := Graph.ofList [T (.bnode ⟨"who"⟩) ty (ex "C")]
+private def ql : List Triple := [T (.bnode ⟨"who"⟩) ty (ex "C")]
+private def q : Graph := Graph.ofList ql
 private def qcert : Certificate := { cert with mapping := [(⟨"who"⟩, ex "x")] }
 
 -- @tg: verifies:: [[openspec:certificates#Checker soundness#An accepted query certificate gives RDFS entailment]] {level: unit}
-theorem g_entails_q : g.RDFSEntails q := checkQueryB_sound (c := qcert) (by native_decide)
+-- @tg: verifies:: [[openspec:kernel-check#Kernel checker soundness#A kernel proof of RDFS entailment]] {level: unit}
+theorem g_entails_q : g.RDFSEntails q := checkQueryK_sound (gl := gl) (ql := ql) (c := qcert) (by decide +kernel)
+
+/-- info: 'LeanRDF.Tests.CertChecks.g_entails_q' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms g_entails_q
 
 -- @tg: verifies:: [[openspec:certificates#Certificate format#JSON round-trips]] {level: unit}
 #guard (Certificate.parse qcert.render).toOption == some qcert
@@ -87,10 +95,74 @@ private def rejects (c : Certificate) : Bool := (check rdfsRules g c).toOption.i
 #guard
   let j := toDatalog rdfsRules g cert
   match (j.getObjValD "graph").getObjValD "edges", j.getObjValD "program" with
-  -- the six Grdfs14 rules have triple-term patterns over variables, which Datalog cannot write
-  | .arr edges, .arr prog => edges.size == 5 && prog.size == rdfsRules.length - 6 + 3 &&
+  | .arr edges, .arr prog => edges.size == 5 && prog.size == rdfsRules.length + 3 &&
       ((edges[4]!.getObjValD "predecessors").getArr?.toOption.map (·.size)) == some 2 &&
-      ((prog[0]!.getObjValD "head").getObjValD "symbol") == .str "triple"
+      ((prog[0]!.getObjValD "head").getObjValD "symbol") == .str "triple" &&
+      -- the three facts hang from `graph()`, so a fake fact matches no rule
+      (prog.toList.drop rdfsRules.length).all (·.getObjValD "body" == .arr #[datalogAnchor]) &&
+      (edges[0]!.getObjValD "predecessors") == .arr #[datalogAnchor]
   | _, _ => false
+
+/-- The program and the edges of an export, as lists. -/
+private def parts (j : Lean.Json) : List Lean.Json × List Lean.Json :=
+  match j.getObjValD "program", (j.getObjValD "graph").getObjValD "edges" with
+  | .arr p, .arr e => (p.toList, e.toList)
+  | _, _ => ([], [])
+
+private def atomJ (sym : String) (cs : List String) : Lean.Json :=
+  Lean.Json.mkObj [("symbol", .str sym),
+    ("terms", .arr (cs.map fun c => Lean.Json.mkObj [("constant", .str c)]).toArray)]
+
+private def isFact (a : Lean.Json) (r : Lean.Json) : Bool :=
+  r.getObjValD "head" == a && r.getObjValD "body" == .arr #[]
+
+private def tt3 : Term := .triple (ex "a") (ex "p") (ex "b")
+private def gP : Graph := Graph.ofList [T (ex "r") (.iri rdf.reifies) tt3]
+private def certP : Certificate :=
+  { nodes := [⟨0, T (ex "r") (.iri rdf.reifies) tt3, "fact", []⟩,
+              ⟨1, T tt3 ty (.iri rdfs.Proposition), "Grdfs14-o", [0]⟩]
+    goals := [1] }
+
+-- @tg: verifies:: [[openspec:certificates#CertifyingDatalog export#Proposition rules are exported]] {level: unit}
+#guard
+  let (prog, edges) := parts (toDatalog rdfsRules gP certP)
+  let rule := (ruleDatalog? grdfs14O).getD .null
+  let ttFact := atomJ "tt" [tt3.toNTriples, "<http://example.org/a>", "<http://example.org/p>",
+    "<http://example.org/b>"]
+  let hasTT (r : Lean.Json) : Bool := match r.getObjValD "body" with
+    | .arr b => b.any (·.getObjValD "symbol" == .str "tt")
+    | _ => false
+  prog.contains rule && hasTT rule && prog.any (isFact ttFact) &&
+    edges.any fun e => e.getObjValD "vertex" == atomJ "triple" [tt3.toNTriples, ty.toNTriples,
+      (Term.iri rdfs.Proposition).toNTriples] &&
+      match e.getObjValD "predecessors" with
+      | .arr ps => ps.contains ttFact
+      | _ => false
+
+private def strX : Term := .lit (.typed "x" xsd.string)
+private def gS : Graph := Graph.ofList [T (ex "s") (ex "p") strX]
+private def certS : Certificate :=
+  { nodes := [⟨0, T (ex "s") (ex "p") strX, "fact", []⟩,
+              ⟨1, T strX ty (.iri xsd.string), "GrdfD1-string", [0]⟩]
+    goals := [1] }
+
+-- @tg: verifies:: [[openspec:certificates#CertifyingDatalog export#A guard is exported as a fact]] {level: unit}
+#guard
+  let (prog, edges) := parts (toDatalog rdfsRules gS certS)
+  -- `"x"^^xsd:string` is written `"x"` in N-Triples
+  let fact := atomJ "stringLiteral" [strX.toNTriples]
+  let rule := (rdfsRules.find? (·.name == "GrdfD1-string")).bind ruleDatalog? |>.getD .null
+  let hasGuard := match rule.getObjValD "body" with
+    | .arr b => b.any (·.getObjValD "symbol" == .str "stringLiteral")
+    | _ => false
+  (check rdfsRules gS certS).toOption.isSome && prog.contains rule && hasGuard &&
+    prog.any (isFact fact) &&
+    edges.any fun e => match e.getObjValD "predecessors" with
+      | .arr ps => ps.contains fact
+      | _ => false
+
+-- @tg: verifies:: [[openspec:certificates#CertifyingDatalog export#No rule is left out]] {level: unit}
+#guard rdfsRules.all (·.datalogExportable) &&
+  (parts (toDatalog rdfsRules (Graph.ofList []) { nodes := [], goals := [] })).1.length == rdfsRules.length
 
 end LeanRDF.Tests.CertChecks

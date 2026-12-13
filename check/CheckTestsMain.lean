@@ -5,7 +5,7 @@ import Lean.Data.Json
 /-! `lake test` for `leanrdf-check`: the recorded certificate corpus and the JSON verdicts, run
 through the command line. The build-time scenarios are in `CheckTests/`. -/
 
-open LeanRDF.Check Lean
+open LeanRDF LeanRDF.Check Lean
 
 def dataDir : System.FilePath := "CheckTests/data"
 
@@ -217,13 +217,84 @@ def malformedInput : IO (List String) := do
   return if ok then [] else
     [s!"malformed input: {c1} {o1}\n{c2} {o2.take 300}\n{c3} {o3}\n{c4} {o4}"]
 
+/-- The certificate, data and query of a corpus line, when they can be read. -/
+private def readLine (d q c : String) : IO (Option (Graph × Graph × Cert.Certificate)) := do
+  let r ← (do
+    let g ← Cli.readGraph "data" (dataDir / d)
+    let qg ← Cli.readGraph "query" (dataDir / q)
+    let src ← match ← (IO.FS.readFile (dataDir / c)).toBaseIO with
+      | .ok s => pure s
+      | .error e => throw (toString e)
+    match Cert.Certificate.parse src with
+    | .ok cert => return (g, qg, cert)
+    | .error e => throw e : ExceptT String IO _).run
+  return r.toOption
+
+-- @tg: verifies:: [[openspec:kernel-check#Kernel checker refines the checker#Kernel and compiled checkers agree on the corpus]] {level: integration}
+/-- Every query certificate of the corpus whose rules are kernel-safe: the kernel checker and the
+compiled checker both accept it or both reject it. Returns the failures and the number compared. -/
+def kernelAgrees : IO (List String × Nat) := do
+  let lines := (← IO.FS.readFile (dataDir / "corpus.tsv")).splitOn "\n"
+    |>.filter (fun l => !l.isEmpty && !l.startsWith "#")
+  let mut fails := []
+  let mut n := 0
+  for l in lines do
+    match l.splitOn "\t" with
+    | [r, d, q, c, _] =>
+      if q == "-" then continue
+      let some rg := Regime.ofName? r | continue
+      let some (g, qg, cert) ← readLine d q c | continue
+      let safe := cert.nodes.all fun nd => nd.rule == "fact" ||
+        match rg.rules.find? (·.name == nd.rule) with
+        | some rule => rule.guards.all Guard.kernelSafe
+        | none => true
+      if !safe then continue
+      n := n + 1
+      let k := checkRegimeK rg g.toList qg.toList cert
+      let compiled := (checkRegime rg g qg cert).toBool
+      if k != compiled then fails := fails ++ [s!"{l}: kernel {k}, compiled {compiled}"]
+    | _ => pure ()
+  return (fails, n)
+
+-- @tg: verifies:: [[openspec:kernel-check#Small certificates#A certificate over the bounds is not small]] {level: integration}
+/-- An accepted certificate of 33 nodes (an `rdfs11` chain) is proven, but `--emit-lean` writes
+no kernel replay for it. -/
+def overBounds : IO (List String) := do
+  let c (i : Nat) := s!"<http://example.org/C{i}>"
+  let sc := "<http://www.w3.org/2000/01/rdf-schema#subClassOf>"
+  let m := 17
+  let data := String.join ((List.range m).map fun i => s!"{c i} {sc} {c (i + 1)} .\n")
+  let triple (s o : Nat) := s!"[\"{c s}\", \"{sc}\", \"{c o}\"]"
+  let facts := (List.range m).map fun i =>
+    s!"\{\"id\": {i}, \"conclusion\": {triple i (i + 1)}, \"rule\": \"fact\", \"premises\": []}"
+  let derived := (List.range (m - 1)).map fun j =>
+    let prev := if j == 0 then 0 else m + j - 1
+    s!"\{\"id\": {m + j}, \"conclusion\": {triple 0 (j + 2)}, \"rule\": \"rdfs11\", \"premises\": [{prev}, {j + 1}]}"
+  let cert := s!"\{\"version\": 1, \"goals\": [{2 * m - 2}], \"nodes\": [{", ".intercalate (facts ++ derived)}]}"
+  let dir : System.FilePath := ".lake/robust"
+  IO.FS.createDirAll dir
+  IO.FS.writeFile (dir / "chain33.nt") data
+  IO.FS.writeFile (dir / "chain33-query.nt") s!"{c 0} {sc} {c m} .\n"
+  IO.FS.writeFile (dir / "chain33.json") cert
+  let out := dir / "Chain33.lean"
+  if ← out.pathExists then IO.FS.removeFile out
+  let (code, o) ← Cli.run ["--data", (dir / "chain33.nt").toString, "--query",
+    (dir / "chain33-query.nt").toString, "--cert", (dir / "chain33.json").toString,
+    "--emit-lean", out.toString, "--json"]
+  let ok := code == 0 && jsonField o "nodes" == some (toJson 33) &&
+    jsonField o "small" == some (.bool false) && !(← out.pathExists)
+  return if ok then [] else [s!"33-node certificate: exit {code}\n{o}"]
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
     (← boundAccepted) ++ (← otherDataRejected) ++ (← upgraded) ++ (← clashVerified) ++ (← clashTampered) ++
     (← countermodelAccepted) ++ (← countermodelForged) ++ (← countermodelOwl) ++
-    (← echoBounded) ++ (← malformedInput)
+    (← echoBounded) ++ (← malformedInput) ++ (← overBounds)
+  let (kfails, kn) ← kernelAgrees
+  let fails := fails ++ kfails
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println s!"certificate corpus: {", ".intercalate (counts.map fun (r, n) => s!"{r} {n}")}"
+  IO.println s!"kernel and compiled checkers compared on {kn} query certificates"
   IO.println (if fails.isEmpty then "leanrdf-check tests: ok" else s!"leanrdf-check tests: {fails.length} failure(s)")
   return if fails.isEmpty then 0 else 1

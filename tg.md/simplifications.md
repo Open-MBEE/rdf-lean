@@ -109,16 +109,6 @@ RDF 1.2 Semantics §8.1.1 states rdfD1 for a literal that *appears* in a triple,
 - impact:: incompleteness
 - deviates_from:: [[constraints#RDF 1.2 entailment patterns]]
 
-## Proposition rules are not exported to Datalog
-
-The CertifyingDatalog export writes ground triple-term patterns as constants and leaves out rules whose triple-term patterns have variables, since Datalog has no function terms.
-
-The six Grdfs14 rules are such rules, so a certificate that uses them does not re-check in CertifyingDatalog. The export is a cross-check, not part of LeanRDF's trusted base; LeanRDF's own checker accepts these certificates.
-
-- source:: CertifyingDatalog `GraphProblemInput` format; RDF 1.2 Semantics §9.2.1
-- impact:: scope
-- deviates_from:: [[constraints#RDF 1.2 entailment patterns]]
-
 ## Canonical labels for blank nodes in triple terms
 
 RDFC-1.0 predates RDF 1.2 triple terms, so LeanRDF extends it to blank nodes at any depth inside triple terms.

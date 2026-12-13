@@ -92,6 +92,11 @@ structure Report where
   bound : Option Bool := none
   /-- Where `--emit-envelope` wrote the version-2 certificate. -/
   emitted : Option String := none
+  /-- Where `--emit-lean` wrote the kernel replay. -/
+  emittedLean : Option String := none
+  /-- With `--emit-lean`: whether the certificate is small (`Certificate.isSmallK`), so that a
+  kernel replay was written. -/
+  small : Option Bool := none
   /-- The clash rule of a clash certificate. -/
   clash : Option String := none
   /-- For a countermodel: the number of sorts and the theorem of its regime. -/
@@ -125,6 +130,8 @@ def Report.toJson (r : Report) : Json :=
     ++ opt "query" (r.queryDigest.map Json.str)
     ++ opt "bound" (r.bound.map Json.bool)
     ++ opt "emitted" (r.emitted.map Json.str)
+    ++ opt "small" (r.small.map Json.bool)
+    ++ opt "emittedLean" (r.emittedLean.map Json.str)
     ++ opt "reason" (r.reason.map Json.str)
 
 /-- The report as text. -/
@@ -148,6 +155,9 @@ def Report.toText (r : Report) : String := Id.run do
   for (b, t) in r.mapping do
     out := out ++ s!"Query instance: {(Term.bnode b).toNTriples} ↦ {t.toNTriples}\n"
   if let some p := r.emitted then out := out ++ s!"Wrote the version-2 certificate to {p}\n"
+  if let some p := r.emittedLean then out := out ++ s!"Wrote the kernel replay to {p}\n"
+  if r.small == some false then
+    out := out ++ "Kernel replay: none; the certificate is not small (Certificate.isSmallK)\n"
   match r.verdict, r.regime with
   | .proven, some rg =>
     out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name}: by {rg.theoremName}, the data {rg.entailsName} the query."

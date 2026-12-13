@@ -28,6 +28,8 @@ jobs:
           test: true
       - name: Release contract
         run: python3 scripts/check_release.py
+      - name: Every native_decide has a reason
+        run: python3 scripts/native_decide.py && python3 scripts/test_native_decide.py
 
   sparql:
     name: leanrdf-sparql (algebra and evaluator)
@@ -110,6 +112,34 @@ jobs:
           test: true
       - name: Examples (certificate check)
         run: scripts/examples.sh check
+      - name: Kernel replays are current
+        run: |
+          scripts/emit-kernel.sh
+          git diff --exit-code -- check/CheckTests/Kernel
+          test -z "$(git status --porcelain -- check/CheckTests/Kernel)"
+
+  datalog:
+    name: CertifyingDatalog cross-check of the corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: check
+          build: true
+          test: false
+      - name: Cache the CertifyingDatalog build and the Mathlib cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            crosscheck/datalog/.cache
+            ~/.cache/mathlib
+          key: certifying-datalog-${{ hashFiles('crosscheck/datalog/REV') }}
+      - name: Cross-check every recorded certificate
+        run: crosscheck/datalog/check-corpus.sh
+      - name: A disagreement fails the job
+        run: crosscheck/datalog/test-disagreement.sh
 
   decide:
     name: leanrdf-decide (decision procedure)

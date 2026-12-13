@@ -10,13 +10,13 @@ This change gives small certificates a kernel path, with `decide +kernel` and no
 
 ## What Changes
 
-- New module `LeanRDF/Cert/Kernel.lean` (new names throughout): a checker over `List Triple` instead of `Graph`, with `Option` results instead of `Except String`, so the kernel can evaluate it. `checkK`, `checkQueryK` and `Certificate.isSmallK`.
+- New module `LeanRDF/Cert/Kernel.lean` (new names throughout): a checker over `List Triple` instead of `Graph`, with `Option` results instead of `Except String`, so the kernel can evaluate it. `checkK`, `checkQueryK`, `checkClashK` (clash certificates) and `Certificate.isSmallK`.
 - The kernel checker accepts only rules whose guards are *kernel-safe*: `stringLiteral`, `langLiteral` and `dirLangLiteral`. `containerMembership` and `illTypedString` need `String.drop`, `String.toNat?` and `Xsd.isStringLexical`, which the kernel cannot reduce. A certificate that uses such a rule is rejected by the kernel path and stays on `native_decide`.
-- Refinement theorems tie the kernel checker to the existing one: `checkK_ok` and `checkQueryK_ok`. Soundness follows from the existing theorems, whose statements do not change: `checkK_sound`, `checkQueryK_sound`, `checkQueryK_sound_rdf`, `checkQueryK_sound_simple`, and in `check/` `checkRegimeK_sound`.
+- Refinement theorems tie the kernel checker to the existing one: `checkK_ok`, `checkQueryK_ok` and `checkClashK_ok`. Soundness follows from the existing theorems, whose statements do not change: `checkK_sound`, `checkQueryK_sound`, `checkQueryK_sound_rdf`, `checkQueryK_sound_simple`, and in `check/` `checkRegimeK_sound`.
 - A certificate is *small* when `Certificate.isSmallK` holds: at most 64 data triples, 8 query triples and 32 nodes, and only kernel-safe guards. The bounds are fixed by a measurement task before the code is written.
 - Test theorems over small certificates and literal data move from `native_decide` to `decide +kernel`. Each remaining `native_decide` carries a `-- native: <reason>` comment from a fixed list, checked by a script.
 - `leanrdf-check --emit-lean OUT.lean` writes an accepted small certificate, its data and its query as Lean literals, with a `decide +kernel` theorem. Every small certificate of the recorded corpus is replayed this way in `check/CheckTests/Kernel/`.
-- `toDatalog` exports guards and triple terms as domain facts, so every rule of every rule list is exported. This closes [[simplifications#Proposition rules are not exported to Datalog]].
+- `toDatalog` exports guards and triple terms as domain facts, so every rule of every rule list is exported. Graph triples and axiom nodes hang from a single atom `graph()`, because CertifyingDatalog's graph validation accepts any vertex without predecessors. This closes [[simplifications#Proposition rules are not exported to Datalog]].
 - A new CI job, `datalog`, builds CertifyingDatalog at a pinned commit on its own toolchain, and checks every recorded certificate exported by a new helper, `leanrdf-datalog`. The expected outcome of each certificate is listed in `check/CheckTests/data/datalog.tsv`.
 
 ## Capabilities

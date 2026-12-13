@@ -250,6 +250,17 @@ CertifyingDatalog requires mathlib4. Its DAG input is a list of atom-keyed verti
 
 - source:: Lean 4.35.0 core, `String.hash`
 - constrains:: [[decisions#Axiom-clean library]] {strength: must}
+- constrains:: [[decisions#A list checker for the kernel beside the hash-set checker]] {strength: must}
+
+## String slicing is opaque to the kernel
+
+`String.drop`, `String.toNat?` and `Xsd.isStringLexical` do not reduce under `decide` or `decide +kernel`, so container-membership and ill-typed-string guards cannot be evaluated in the kernel.
+
+Observed on Lean 4.37.0-rc1: `decide +kernel` gets stuck on `containerIndex? (rdf.member 3)` (at the `match` on `(i.val.drop 44).toString.toNat?`) and on `Xsd.isStringLexical "abc"` (at `String.Slice` position arithmetic), as on `hash "a"`. It does evaluate `String` equality, `List.lookup` over string keys and the kernel checker on `rdfs11` chains, depending only on `propext`, `Classical.choice` and `Quot.sound`.
+
+- source:: Lean 4.37.0-rc1 core, `String.drop` and `String.toNat?`
+- constrains:: [[decisions#Small certificates by fixed bounds]] {strength: must}
+- constrains:: [[decisions#Kernel-safe guards only]] {strength: must}
 
 ## String toLower is opaque to decide
 

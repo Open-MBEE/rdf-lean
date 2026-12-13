@@ -2,6 +2,19 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+### Added
+
+- **A kernel path for small certificates** (`shrink-trusted-base`), `LeanRDF/Cert/Kernel.lean`: `checkK`, `checkQueryK` and `checkClashK` over `List Triple`, which `decide +kernel` evaluates, with `checkK_ok`, `checkQueryK_ok` and `checkClashK_ok` (they accept only what the compiled checker accepts) and the corollaries `checkK_sound`, `checkQueryK_sound` (`_rdf`, `_simple`); in `leanrdf-check`, `checkRegimeK_sound`. `Certificate.isSmallK`: at most 64 data triples, 8 query triples, 32 nodes, kernel-safe guards only. The certificate theorems of the core and OWL tests are now proven without `native_decide`.
+- `leanrdf-check --emit-lean OUT.lean` writes the kernel replay of an accepted small certificate; `check/CheckTests/Kernel/` replays the nine small certificates of the corpus.
+- `scripts/native_decide.py`: every remaining `native_decide` names its reason (`-- native: <reason>`); none in library code.
+- The `datalog` CI job runs CertifyingDatalog, pinned in `crosscheck/datalog/REV`, on every recorded certificate (`check/CheckTests/data/datalog.tsv`), through the new helper `leanrdf-datalog`.
+
+### Changed
+
+- **`toDatalog` exports every rule**: guards become atoms over one predicate per guard kind and triple-term patterns atoms over `tt/4`, backed by facts, so the Grdfs14 rules are exported. Graph triples are rules `triple(s, p, o) :- graph()` and fact nodes have the predecessor `graph()`, so CertifyingDatalog rejects a fake fact.
+
 ## 0.7.0 — 2026-12-12
 
 A contributors' release, contributed by Nicolas Rouquette (@NicolasRouquette), with Devin (Cognition AI) as collaborator, in #10 and #11: OWL 2 RL property chains, and OWL rule definitions that importing packages can unfold, both needed to prove PROV-O entailments downstream. Every package is at version 0.7.0. The digest of `owlRules` changes, so a certificate issued against the 0.6.x rule set is rejected; reissue it.

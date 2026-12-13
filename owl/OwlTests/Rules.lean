@@ -10,8 +10,9 @@ open Vocab LeanRDF.Cert
 private def ex (n : String) : Term := .iri ⟨"http://example.org/" ++ n⟩
 private def T (s p o : Term) : Triple := ⟨s, p, o⟩
 
-private def family : Graph :=
-  Graph.ofList [T (ex "a") (ex "hasChild") (ex "b"), T (ex "hasChild") (.iri inverseOf) (ex "hasParent")]
+private def familyL : List Triple :=
+  [T (ex "a") (ex "hasChild") (ex "b"), T (ex "hasChild") (.iri inverseOf) (ex "hasParent")]
+private def family : Graph := Graph.ofList familyL
 
 /-- `ex:b ex:hasParent ex:a` by prp-inv1. -/
 private def invCert : Certificate :=
@@ -24,9 +25,10 @@ private def invCert : Certificate :=
 #guard (check owlRules family invCert).toOption == some (T (ex "b") (ex "hasParent") (ex "a"))
 #guard (check RDFS.rdfsRules family invCert).toOption.isNone
 
+-- @tg: verifies:: [[openspec:kernel-check#Kernel proofs in tests]] {level: unit}
 /-- The inverse triple is OWL-entailed. -/
 theorem family_entails : family.OWLEntails (Graph.singleton (T (ex "b") (ex "hasParent") (ex "a"))) :=
-  Derives.owl_sound (checkB_sound (c := invCert) (by native_decide))
+  Derives.owl_sound (checkK_sound (gl := familyL) (c := invCert) (by decide +kernel))
 
 private def same : Graph :=
   Graph.ofList [T (ex "a") (ex "p") (ex "c"), T (ex "a") (.iri sameAs) (ex "b")]
@@ -125,5 +127,13 @@ first two properties and the list cut after them, nor to conclude after two step
 
 /- 51 derivation rules, 11 axiom rules, on top of the 67 RDFS rules. -/
 #guard owlRules.length == 142
+
+-- @tg: verifies:: [[openspec:certificates#CertifyingDatalog export#No rule is left out]] {level: unit}
+/- Every OWL 2 RL and EL rule is exported to Datalog: the program of an export has one rule per
+rule of the list. -/
+#guard [owlRules, owlELRules].all fun rules => rules.all (·.datalogExportable) &&
+  match (toDatalog rules (Graph.ofList []) { nodes := [], goals := [] }).getObjValD "program" with
+  | .arr p => p.size == rules.length
+  | _ => false
 
 end LeanRDF.Owl.Tests.Rules

@@ -31,6 +31,7 @@ private def cert : Certificate := (entailmentCertificate g q).toOption.getD defa
 #guard cert.nodes.length == 7 && cert.mapping == [(⟨"pet"⟩, .iri ⟨"http://example.org/rex"⟩)]
 
 -- @tg: verifies:: [[openspec:certificates#End-to-end#Parse, derive, check, obtain entailment]] {level: e2e}
+-- native: parsed-data
 theorem g_entails_q : g.RDFSEntails q := checkQueryB_sound (c := cert) (by native_decide)
 
 -- @tg: verifies:: [[openspec:certificates#Certificates from Elpi#Non-derived queries have no certificate]] {level: e2e}
@@ -57,7 +58,9 @@ private def q12 : Graph := Graph.ofList [⟨tt, .iri Vocab.rdf.type, exT "C"⟩]
 /- The Elpi certificate survives JSON and exports to CertifyingDatalog. -/
 #guard (Certificate.parse cert.render).toOption == some cert
 #guard match (toDatalog RDFS.rdfsRules g cert).getObjValD "graph" |>.getObjValD "edges" with
-  | .arr es => es.size == cert.nodes.length
+  -- one edge per node; the other edges are guard and `tt` facts
+  | .arr es => (es.filter fun e => (e.getObjValD "vertex").getObjValD "symbol" == .str "triple").size ==
+      cert.nodes.length
   | _ => false
 
 end LeanRDF.BridgeTests.EndToEnd

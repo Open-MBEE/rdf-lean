@@ -34,10 +34,12 @@ private def bad : Graph := ttl ":ada a :Person ; :name \"Ada\", \"A. Lovelace\" 
 /-- The report says "conforms", so the data conforms to the shapes, in the sense of the SHACL
 semantics (`DataConforms`), not just of the validator. -/
 theorem good_conforms : DataConforms good shapes :=
+  -- native: hash-index
   (validate_conforms good shapes).1 (by native_decide)
 
 /-- The report has results, so the data does not conform. -/
 theorem bad_does_not_conform : ¬ DataConforms bad shapes := fun h =>
+  -- native: hash-index
   absurd ((validate_conforms bad shapes).2 h) (by native_decide)
 
 /-- And every result is a real violation of the shape it names. -/

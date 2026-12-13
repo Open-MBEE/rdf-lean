@@ -439,6 +439,7 @@ RDF entailment has the patterns rdfD1, rdfD1a and rdfD2. RDFS adds rdfs14, which
 - constrains:: [[decisions#rdfs14 as generalized Horn rules plus graph queries]] {strength: must}
 - constrains:: [[decisions#Triple-term patterns in rules]] {strength: must}
 - constrains:: [[decisions#Regime rule sets for simple and RDF entailment]] {strength: must}
+- constrains:: [[decisions#Datatype rules in every position]] {strength: must, note: "binds rdfs-entailment#Datatype rules over recognized datatypes and #Datatype typing in every position"}
 
 ## RDF 1.2 semantics test suite
 
@@ -447,6 +448,7 @@ The W3C RDF 1.2 semantics suite has 29 active positive and negative entailment t
 - source:: w3c/rdf-tests `rdf/rdf12/rdf-semantics/manifest.ttl`
 - constrains:: [[decisions#The W3C semantics suite in the bridge package]] {strength: must}
 - constrains:: [[decisions#Vacuity with propositions]] {strength: should}
+- constrains:: [[decisions#The suite runner reads the recognized datatypes]] {strength: must, note: "binds rdf-semantics#RDF 1.2 semantics conformance"}
 
 ## RDFC-1.0
 
@@ -475,8 +477,9 @@ A literal of a recognized datatype whose lexical form is not in the datatype's l
 - constrains:: [[decisions#Ill-typed strings in every D-interpretation]] {strength: must}
 - constrains:: [[decisions#Ill-typed strings get sort 0 in presentations]] {strength: must}
 - constrains:: [[decisions#Value equality as a relation on literals]] {strength: must}
+- constrains:: [[decisions#Ill-typed literals clash at any depth]] {strength: must, note: "binds inconsistency#Ill-typed literal clashes"}
 
-Since `add-d-entailment`, this constraint also binds the requirement `rdf-semantics#XSD interpretations` (must).
+Since `add-d-entailment`, this constraint also binds the requirement `rdf-semantics#XSD interpretations` (must), and since `add-datatype-rules` the requirement `inconsistency#Ill-typed literal clashes` (must).
 
 ## OWL 2 inconsistency test suite
 

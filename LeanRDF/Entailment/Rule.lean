@@ -2,6 +2,7 @@ module
 public import LeanRDF.Core.Triple
 public import LeanRDF.Core.Vocab
 public import LeanRDF.Core.Literal
+public import LeanRDF.Xsd.Recognized
 import Std.Data.String.ToNat
 
 @[expose] public section
@@ -35,7 +36,45 @@ structure TPat where
 /-- A substitution: a term for every variable name. -/
 abbrev Subst := String → Term
 
+/-- A literal of a datatype in `ds` with no value (an ill-typed literal, RDF 1.2 Semantics §7.1)
+occurs in the term, at any depth inside triple terms. -/
+inductive Term.IllTypedIn (ds : List Xsd.DType) : Term → Prop
+  | lit {l : Literal} : l.recognized ds = true → l.dvalue? = none → Term.IllTypedIn ds (.lit l)
+  | s {s p o : Term} : Term.IllTypedIn ds s → Term.IllTypedIn ds (.triple s p o)
+  | p {s p o : Term} : Term.IllTypedIn ds p → Term.IllTypedIn ds (.triple s p o)
+  | o {s p o : Term} : Term.IllTypedIn ds o → Term.IllTypedIn ds (.triple s p o)
+
+/-- Decide `Term.IllTypedIn`. -/
+def Term.illTypedIn (ds : List Xsd.DType) : Term → Bool
+  | .lit l => l.recognized ds && l.dvalue?.isNone
+  | .triple s p o => s.illTypedIn ds || p.illTypedIn ds || o.illTypedIn ds
+  | _ => false
+
+theorem Term.illTypedIn_iff {ds : List Xsd.DType} {t : Term} :
+    t.illTypedIn ds = true ↔ t.IllTypedIn ds := by
+  induction t with
+  | iri _ => simp only [Term.illTypedIn, Bool.false_eq_true, false_iff]; intro h; cases h
+  | bnode _ => simp only [Term.illTypedIn, Bool.false_eq_true, false_iff]; intro h; cases h
+  | lit l =>
+    simp only [Term.illTypedIn, Bool.and_eq_true, Option.isNone_iff_eq_none]
+    constructor
+    · rintro ⟨h1, h2⟩; exact .lit h1 h2
+    · intro h; cases h with | lit h1 h2 => exact ⟨h1, h2⟩
+  | triple s p o hs hp ho =>
+    simp only [Term.illTypedIn, Bool.or_eq_true]
+    constructor
+    · rintro ((h | h) | h)
+      · exact .s (hs.1 h)
+      · exact .p (hp.1 h)
+      · exact .o (ho.1 h)
+    · intro h
+      cases h with
+      | s h => exact Or.inl (Or.inl (hs.2 h))
+      | p h => exact Or.inl (Or.inr (hp.2 h))
+      | o h => exact Or.inr (ho.2 h)
+
 -- @tg: implements:: [[openspec:rdfs-entailment#Guards]]
+-- @tg: implements:: [[openspec:rdfs-entailment#Value guards]]
 /-- A side condition on a rule instance: a decidable test of one variable's value, with a
 semantic meaning (`Guard.Holds`) and a checker (`Guard.check`) proven to agree. -/
 inductive Guard where
@@ -50,6 +89,14 @@ inductive Guard where
   /-- The variable is an `xsd:string` literal whose lexical form is not in the lexical space
   (an ill-typed literal, RDF 1.2 Semantics §7.1). Used by clash rules. -/
   | illTypedString (v : String)
+  /-- The variable is a well-typed literal of the recognized datatype `d`: its datatype is `d`
+  and its lexical form has a value, which is in the value space of `d` (RDF 1.2 Semantics §7.1).
+  The datatype is pinned, so that a rule over recognized datatypes `ds ∋ d` sees only literals
+  that `ds` recognizes. -/
+  | valueIn (v : String) (d : Xsd.DType)
+  /-- A literal of a datatype in `ds` with no value occurs in the variable's term, at any depth
+  inside triple terms. Used by clash rules. -/
+  | containsIllTyped (ds : List Xsd.DType) (v : String)
   deriving DecidableEq, Repr
 
 open Vocab in
@@ -60,6 +107,8 @@ def Guard.Holds : Guard → Subst → Prop
   | .langLiteral v, σ => ∃ s t, σ v = .lit (.lang s t)
   | .dirLangLiteral v, σ => ∃ s t d, σ v = .lit (.dirLang s t d)
   | .illTypedString v, σ => ∃ s, σ v = .lit (.typed s xsd.string) ∧ Xsd.isStringLexical s = false
+  | .valueIn v d, σ => ∃ lex x, σ v = .lit (.typed lex d.iri) ∧ d.lexValue lex = some x
+  | .containsIllTyped ds v, σ => (σ v).IllTypedIn ds
 
 open Vocab in
 /-- The number of a container membership IRI `rdf:_n`, `n ≥ 1`, found by reading the digits and
@@ -119,6 +168,11 @@ def Guard.check : Guard → Subst → Bool
     match σ v with
     | .lit (.typed s dt) => dt == xsd.string && !Xsd.isStringLexical s
     | _ => false
+  | .valueIn v d, σ =>
+    match σ v with
+    | .lit (.typed lex dt) => dt == d.iri && (d.lexValue lex).isSome
+    | _ => false
+  | .containsIllTyped ds v, σ => (σ v).illTypedIn ds
 
 /-- The checker of a guard is sound for its meaning. -/
 theorem Guard.check_sound {g : Guard} {σ : Subst} (h : g.check σ = true) : g.Holds σ := by
@@ -156,6 +210,16 @@ theorem Guard.check_sound {g : Guard} {σ : Subst} (h : g.check σ = true) : g.H
       obtain ⟨rfl, hs⟩ := h
       exact ⟨s, hv, hs⟩
     · cases h
+  | valueIn v d =>
+    simp only [Guard.check] at h
+    split at h
+    · rename_i lex dt hv
+      simp only [Bool.and_eq_true, beq_iff_eq] at h
+      obtain ⟨rfl, hs⟩ := h
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hs
+      exact ⟨lex, x, hv, hx⟩
+    · cases h
+  | containsIllTyped ds v => exact Term.illTypedIn_iff.1 h
 
 /-- The checker of a guard is complete for its meaning. -/
 theorem Guard.check_complete {g : Guard} {σ : Subst} (h : g.Holds σ) : g.check σ = true := by
@@ -167,6 +231,8 @@ theorem Guard.check_complete {g : Guard} {σ : Subst} (h : g.Holds σ) : g.check
   | langLiteral v => obtain ⟨s, t, hs⟩ := h; simp [Guard.check, hs]
   | dirLangLiteral v => obtain ⟨s, t, d, hs⟩ := h; simp [Guard.check, hs]
   | illTypedString v => obtain ⟨s, hs, hl⟩ := h; simp [Guard.check, hs, hl]
+  | valueIn v d => obtain ⟨lex, x, hs, hx⟩ := h; simp [Guard.check, hs, hx]
+  | containsIllTyped ds v => exact Term.illTypedIn_iff.2 h
 
 theorem Guard.check_iff {g : Guard} {σ : Subst} : g.check σ = true ↔ g.Holds σ :=
   ⟨Guard.check_sound, Guard.check_complete⟩
@@ -174,7 +240,7 @@ theorem Guard.check_iff {g : Guard} {σ : Subst} : g.check σ = true ↔ g.Holds
 /-- The variable a guard tests. -/
 def Guard.var : Guard → String
   | .containerMembership v | .stringLiteral v | .langLiteral v | .dirLangLiteral v
-  | .illTypedString v => v
+  | .illTypedString v | .valueIn v _ | .containsIllTyped _ v => v
 
 /-- A guard depends only on the value of its variable. -/
 theorem Guard.check_congr {g : Guard} {σ τ : Subst} (h : σ g.var = τ g.var) :

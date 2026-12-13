@@ -1916,3 +1916,100 @@ The procedure and the `leanrdf-decide` tool live in the package `decide/`, which
 
 - motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
 - introduced_by:: [[changes#add-d-entailment]]
+
+## rdfsRules stays frozen
+
+`rdfsRules` and `rdfRules` do not change: every rule over recognized datatypes, the base-datatype position variants included, is only in `rdfRulesOver ds` and `rdfsRulesOver ds`.
+
+**Context.** `rulesDigest rdfsRules` is bound in the envelope of every recorded `rdfs` certificate, and through `owlRules = rdfsRules ++ owlRLRules` in every `owl` one. The completeness proofs of `add-rdfs-decision-procedure` are about the closure under `rdfsRules`.
+
+**Decision.** New rules go into the `Over` lists only. New `Guard` constructors do not change how the five existing guards render, so `rulesDigest` of `rdfsRules`, `rdfRules` and `owlRules` keep their values, pinned in `Tests/Cert/Envelope.lean`, `Tests/Entailment/Datatypes.lean` and `owl/OwlTests/Rules.lean`. Rejected: adding the position variants to `rdfsRules`, which would reject every recorded envelope with `envelope: rules digest mismatch` and reopen V1's proofs.
+
+**Consequences.** The default `rdf` and `rdfs` regimes keep the position simplification ([[simplifications#Datatype rules see asserted positions only]]). Switching the default to `rdfsRulesOver []` is a separate release step that re-binds the corpus.
+
+- motivated_by:: [[decisions#Rules digest from a canonical rendering]] {weight: primary}
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Over rule lists bind their own regime and digest
+
+A certificate checked with `--datatypes` binds the regime `<regime>+<ds>` (for example `rdfs+xsd:integer,xsd:decimal`) and `rulesDigest` of its `Over` rule list in its envelope.
+
+**Context.** `rdfRulesOver []` is `rdfRules` and `simpleRules` has no rules, so the digest alone cannot tell an `rdf` or `simple` certificate over `ds` from a base one, although they prove different theorems.
+
+**Decision.** The datatypes are written in `DType` order, each once (`DType.canon`), so the order of the names on the command line does not matter; the rule lists are generated over the same order. A base envelope checked with `--datatypes`, or an `Over` envelope checked without it, is rejected with `envelope: regime mismatch`.
+
+**Consequences.** The envelope says what the certificate proves: the `Over` relation and its `ds`.
+
+- motivated_by:: [[decisions#Rules digest from a canonical rendering]] {weight: primary}
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Checking modulo values by normalizing the graphs
+
+`checkQueryOver ds rules g q c` is `checkQuery rules (g.vnorm ds) (q.vnorm ds) c`; `checkQuery`, `Derives`, the certificate format and their proofs are unchanged.
+
+**Context.** Two literals with equal values, such as `"042"^^xsd:integer` and `"42"^^xsd:integer`, denote the same element of every `XsdInterp` recognizing `xsd:integer`, but `Derives` and the fact check are syntactic.
+
+**Decision.** `checkQueryOver_sound`, `checkQueryOver_sound_rdf` and `checkQueryOver_sound_d` follow from the generic soundness over a class (`Derives.satisfies_graph`), the soundness of the `Over` rule lists and `XsdInterp.satisfies_vnorm` on both graphs. Rejected: a value-aware base case of `Derives`, which would change every proof over it, and a "same value" rule, whose head would need a literal not in its body.
+
+**Consequences.** A certificate is about `g.vnorm ds`: its fact nodes may show `"42"` where the data says `"042"`, and it is checked only with `--datatypes`. The Elpi bridge saturates the normalized graph.
+
+- motivated_by:: [[decisions#Horn rules matched by the checker]] {weight: primary}
+- motivated_by:: [[decisions#Graph queries with instance mappings]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Datatype rules in every position
+
+GrdfD1 for each `d ∈ ds` types a well-typed literal of `d` in object and subject position and, under RDFS, inside a proposition; the three base datatypes get the same position variants in `rdfsRulesOver ds` for every `ds`.
+
+**Context.** RDF 1.2 Semantics applies rdfD1 to every literal that appears in a triple, triple terms included. Under RDFS every denoting triple term is typed `rdfs:Proposition` by the Grdfs14 rules, so rules on propositions reach every depth.
+
+**Decision.** `Guard.valueIn v d` holds for a literal whose datatype is `d` and whose lexical form has a value. The guard pins the datatype because it does not know `ds`: GrdfD1 for `d` is sound only on literals `ds` recognizes, and `"7"^^xsd:integer` is not recognized by `[decimal]`. `GrdfD1-decimal-of-integer` gives an `xsd:integer`-typed literal the type `xsd:decimal` when both are in `ds`. Rules are named `GrdfD1-value-<d>` with `-s`, `-in-s`, `-in-o` for the positions, and `GrdfD1-string-s`, `GrdfD1-langString-in-o`, … for the base datatypes. Soundness is proven against `XsdCore ds` (`rdfRulesOver_sound`, `rdfsRulesOver_sound`), and the base variants against `RDFSCore`.
+
+**Consequences.** Under RDFS over any `ds`, `[]` included, a literal inside a triple term is typed. The RDF regime has no proposition typing, so there it is not. A decimal literal with an integer value, such as `"1.0"^^xsd:decimal`, is not typed `xsd:integer`: an incompleteness, not a soundness issue.
+
+- motivated_by:: [[constraints#RDF 1.2 entailment patterns]] {weight: primary}
+- motivated_by:: [[decisions#Rules generated from Lean]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## New guards in the rendering, in Elpi and in Datalog
+
+`Guard.render` writes `valueIn(?v, <iri>)` and `containsIllTyped(<iri>, …, ?v)`; in Elpi `valueIn` is the lookup `rdf.is-val X K` and `containsIllTyped` is `fail`; the Datalog export drops guards, as before.
+
+**Context.** Rules are generated into Elpi from Lean, and guards are table lookups over flags of interned terms. `toDatalog` drops every guard while `shrink-trusted-base` (V2) has not landed.
+
+**Decision.** The rendering stays injective on guards, so `rulesDigest` distinguishes every rule list. The `valueIn` flags of a literal, one bit per recognized datatype, are computed by `Guard.check` when the literal is interned; rule heads reuse body terms, so no new literal appears during saturation. Clash rules are matched in Lean, so `containsIllTyped` is never an Elpi goal. Once V2 exports guards, `valueIn v d` becomes a predicate `valueIn_<d>/1` and `containsIllTyped ds v` a predicate `containsIllTyped_<ds>/1`, with facts for the terms `Guard.check` accepts.
+
+**Consequences.** The facts are computed by untrusted code; the checker re-decides every guard.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Ill-typed literals clash at any depth
+
+`containsIllTyped ds v` holds when a literal of a datatype in `ds` with no value occurs in `σ v` at any depth; the clash rules `d-clash-s`, `d-clash-p` and `d-clash-o` form `dClashRulesOver ds`.
+
+**Context.** RDF 1.2 Semantics §7.1 gives an ill-typed literal of a recognized datatype no denotation, and a triple term denotes only when its components do. The W3C test `malformed-literal` has its ill-typed `"c"^^xsd:integer` inside a triple term.
+
+**Decision.** `SimpleInterp.denote_illTyped` proves, by induction on the occurrence, that such a term denotes nothing, so a triple with it is false. `dClashRulesOver_sound` needs only that ill-typed literals of `ds` denote nothing (`IllTypedNone`, implied by `XsdCore ds`). `checkClash_sound_over_d`, `_rdf` and `_rdfs` (the last with `rdfsClashRules ++ dClashRulesOver ds`) give `¬ ∃ I : XsdInterp ds, C I ∧ I.Satisfies g`. Rejected: a clash on the object only, as `dClashString` does, which would not certify `malformed-literal`.
+
+**Consequences.** `leanrdf-check --datatypes` checks clash certificates under `simple` and `rdf` as well as `rdfs`.
+
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]] {weight: primary}
+- motivated_by:: [[decisions#Clash rules are a separate rule kind]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## The suite runner reads the recognized datatypes
+
+The W3C semantics suite runner reads each test's recognized datatypes from the sixth column of `index.txt` and checks over them; only the seven `rdf:JSON` tests stay skipped.
+
+**Context.** `opaque-literal` needs `xsd:integer` to equate `"042"` and `"42"`, and `malformed-literal`, whose result is `false`, needs it to make the graph inconsistent.
+
+**Decision.** A positive test with a non-empty `ds` saturates and certifies the normalized graphs under the regime's rules over `ds` and is decided by `checkQueryOver ds`. A test whose result is `false` passes when a clash certificate found in the saturation is accepted under the regime's clash rules over `ds`. Tests with an empty `ds` run as before.
+
+**Consequences.** The suite runs 17 positive, 4 negative and 1 inconsistency test, and skips the 7 `json-*` tests.
+
+- motivated_by:: [[constraints#RDF 1.2 semantics test suite]] {weight: primary}
+- motivated_by:: [[decisions#The W3C semantics suite in the bridge package]]
+- introduced_by:: [[changes#add-datatype-rules]]

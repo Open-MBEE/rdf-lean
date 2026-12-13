@@ -78,4 +78,18 @@ private def errorOf : Except String Unit → String
 #guard_msgs in
 #print axioms checkRegime_sound
 
+-- The regime theorems over recognized datatypes (`--datatypes`) are axiom-clean too.
+/-- info: 'LeanRDF.Check.checkRegimeOver_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkRegimeOver_sound
+/-- info: 'LeanRDF.Check.checkRegimeClashOver_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkRegimeClashOver_sound
+
+-- Datatype lists are read in any order and written in `DType` order.
+#guard (parseDatatypes "xsd:decimal, xsd:integer").toOption == some [.integer, .decimal]
+#guard (parseDatatypes "http://www.w3.org/2001/XMLSchema#integer").toOption == some [.integer]
+#guard (parseDatatypes "xsd:double").toOption.isNone && (parseDatatypes "").toOption.isNone
+#guard Regime.overName .rdfs [.integer, .decimal] == "rdfs+xsd:integer,xsd:decimal"
+
 end LeanRDF.Check.Tests

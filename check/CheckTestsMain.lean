@@ -11,24 +11,31 @@ def dataDir : System.FilePath := "CheckTests/data"
 
 -- @tg: implements:: [[openspec:certificate-check#Certificate corpus]]
 -- @tg: verifies:: [[openspec:certificate-check#Certificate corpus#The corpus passes]] {level: integration}
-/-- Run every corpus line; return the failures and the count per regime. -/
+-- @tg: verifies:: [[openspec:certificate-check#Recognized datatypes option#Without the option nothing changes]] {level: integration}
+/-- Run every corpus line; return the failures and the count per regime. The lines recorded
+before `--datatypes` have five columns and run without it, so their verdicts and exit codes are
+those of the checker before the option; a sixth column gives `--datatypes`. -/
 def runCorpus : IO (List String × List (String × Nat)) := do
   let lines := (← IO.FS.readFile (dataDir / "corpus.tsv")).splitOn "\n"
     |>.filter (fun l => !l.isEmpty && !l.startsWith "#")
   let mut fails := []
   let mut counts : List (String × Nat) := []
   for l in lines do
-    match l.splitOn "\t" with
-    | [r, d, q, c, e] =>
+    let cols := l.splitOn "\t"
+    match cols.take 5, cols.drop 5 with
+    | [r, d, q, c, e], extra =>
       -- `-` as the query: a clash certificate, checked without --query
       let query := if q == "-" then [] else ["--query", (dataDir / q).toString]
+      let dts := match extra with
+        | [ds] => ["--datatypes", ds]
+        | _ => []
       let (code, out) ← Cli.run (["--rules", r, "--data", (dataDir / d).toString] ++ query ++
-        ["--cert", (dataDir / c).toString])
+        ["--cert", (dataDir / c).toString] ++ dts)
       if code.toNat.repr != e then fails := fails ++ [s!"{l}: exit {code}\n{out}"]
       counts := match counts.find? (·.1 == r) with
         | some _ => counts.map fun (k, n) => if k == r then (k, n + 1) else (k, n)
         | none => counts ++ [(r, 1)]
-    | _ => fails := fails ++ [s!"bad corpus line: {l}"]
+    | _, _ => fails := fails ++ [s!"bad corpus line: {l}"]
   return (fails, counts)
 
 def jsonField (out : String) (k : String) : Option Json :=
@@ -217,12 +224,72 @@ def malformedInput : IO (List String) := do
   return if ok then [] else
     [s!"malformed input: {c1} {o1}\n{c2} {o2.take 300}\n{c3} {o3}\n{c4} {o4}"]
 
+/-! ## Recognized datatypes -/
+
+private def has (s t : String) : Bool := (s.splitOn t).length > 1
+
+-- @tg: verifies:: [[openspec:certificate-check#Recognized datatypes option#A value certificate is proven over its datatypes]] {level: e2e}
+def valueCertificate : IO (List String) := do
+  let base := ["--rules", "simple", "--datatypes", "xsd:integer", "--data",
+    (dataDir / "opaque-literal.ttl").toString, "--query", (dataDir / "opaque-literal-query.ttl").toString,
+    "--cert", (dataDir / "opaque-literal.json").toString]
+  let (code, text) ← Cli.run base
+  let (code2, out) ← Cli.run (base ++ ["--json"])
+  let ok := code == 0 && has text "Verdict: PROVEN" && has text "checkQueryOver_sound_d" &&
+    has text "xsd:integer" && code2 == 0 &&
+    jsonField out "theorem" == some (.str "checkQueryOver_sound_d") &&
+    ((jsonField out "datatypes").bind (·.getStr? |>.toOption)).any (has · "xsd:integer")
+  -- the certificate is about the normalized graphs: without the option it is rejected
+  let (code3, _) ← Cli.run (base.drop 4 ++ ["--rules", "simple"])
+  return if ok && code3 == 2 then [] else [s!"value certificate: {text}\n{out}\nwithout --datatypes: exit {code3}"]
+
+-- @tg: verifies:: [[openspec:certificate-check#Recognized datatypes option#A malformed literal is inconsistent over its datatypes]] {level: e2e}
+def malformedInconsistent : IO (List String) := do
+  let base := ["--rules", "rdf", "--datatypes", "xsd:integer", "--data",
+    (dataDir / "malformed-literal.ttl").toString, "--cert", (dataDir / "malformed-literal-clash.json").toString]
+  let (code, text) ← Cli.run base
+  let (code2, out) ← Cli.run (base ++ ["--json"])
+  let ok := code == 4 && has text "Verdict: INCONSISTENT" && has text "checkClash_sound_over_rdf" &&
+    has text "xsd:integer" && code2 == 4 &&
+    jsonField out "theorem" == some (.str "checkClash_sound_over_rdf") &&
+    jsonField out "clash" == some (.str "d-clash-o") && jsonField out "bound" == some (.bool true)
+  return if ok then [] else [s!"malformed literal: {text}\n{out}"]
+
+-- @tg: verifies:: [[openspec:certificate-check#Recognized datatypes option#Base and Over envelopes are not interchangeable]] {level: e2e}
+def envelopesApart : IO (List String) := do
+  -- a recorded rdfs certificate checked over xsd:integer
+  let (code1, out1) ← Cli.run (args "pets.nt" "pets-mammal-owner.json" ["--datatypes", "xsd:integer"])
+  -- a certificate bound over xsd:integer, checked without the option
+  let out2 : System.FilePath := ".lake/rdf-over-integer.json"
+  IO.FS.createDirAll ".lake"
+  let rdfArgs := ["--rules", "rdf", "--data", (dataDir / "simple.nt").toString, "--query",
+    (dataDir / "rdf-query.nt").toString, "--json"]
+  let (code2, out2a) ← Cli.run (rdfArgs ++ ["--cert", (dataDir / "rdf.json").toString,
+    "--datatypes", "xsd:integer", "--emit-envelope", out2.toString])
+  let (code3, out3) ← Cli.run (rdfArgs ++ ["--cert", out2.toString])
+  let (code4, _) ← Cli.run (rdfArgs ++ ["--cert", out2.toString, "--datatypes", "xsd:integer"])
+  let mismatch := some (Json.str "envelope: regime mismatch")
+  let ok := code1 == 2 && jsonField out1 "reason" == mismatch && code2 == 0 && code3 == 2 &&
+    jsonField out3 "reason" == mismatch && code4 == 0
+  return if ok then [] else [s!"base and Over envelopes: {out1}\n{out2a}\n{out3}\nrechecked over xsd:integer: exit {code4}"]
+
+-- @tg: verifies:: [[openspec:certificate-check#Recognized datatypes option#An unknown datatype or regime is an input error]] {level: e2e}
+def datatypesInputError : IO (List String) := do
+  let (code1, out1) ← Cli.run ["--datatypes", "xsd:double", "--data", (dataDir / "simple.nt").toString,
+    "--query", (dataDir / "simple-query.nt").toString, "--cert", (dataDir / "simple.json").toString]
+  let (code2, out2) ← Cli.run ["--rules", "owl", "--datatypes", "xsd:integer", "--data",
+    (dataDir / "owl.nt").toString, "--query", (dataDir / "owl-query.nt").toString, "--cert",
+    (dataDir / "owl.json").toString]
+  let ok := code1 == 3 && has out1 "xsd:double" && code2 == 3 && has out2 "owl"
+  return if ok then [] else [s!"datatypes input error: exit {code1}\n{out1}\nexit {code2}\n{out2}"]
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
     (← boundAccepted) ++ (← otherDataRejected) ++ (← upgraded) ++ (← clashVerified) ++ (← clashTampered) ++
     (← countermodelAccepted) ++ (← countermodelForged) ++ (← countermodelOwl) ++
-    (← echoBounded) ++ (← malformedInput)
+    (← echoBounded) ++ (← malformedInput) ++ (← valueCertificate) ++ (← malformedInconsistent) ++
+    (← envelopesApart) ++ (← datatypesInputError)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println s!"certificate corpus: {", ".intercalate (counts.map fun (r, n) => s!"{r} {n}")}"
   IO.println (if fails.isEmpty then "leanrdf-check tests: ok" else s!"leanrdf-check tests: {fails.length} failure(s)")

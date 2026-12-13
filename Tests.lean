@@ -22,10 +22,12 @@ import Tests.Entailment.Rules
 import Tests.Entailment.FullRules
 import Tests.Entailment.Propositions
 import Tests.Entailment.Axioms
+import Tests.Entailment.Datatypes
 import Tests.Cert.Check
 import Tests.Cert.Axioms
 import Tests.Cert.Envelope
 import Tests.Cert.Clash
+import Tests.Cert.Datatypes
 import Tests.Model.Countermodels
 import Tests.Turtle.Iso
 import Tests.Turtle.Parse

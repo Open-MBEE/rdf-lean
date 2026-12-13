@@ -225,4 +225,96 @@ container membership properties used as predicates. No rule mentions an `rdfs:` 
 def rdfRules : List Rule :=
   [rdfD2, grdfD1String, grdfD1Lang, grdfD1DirLang, cmpProperty] ++ rdfAxioms.map axiomRule
 
+/-! ## Datatype rules over recognized datatypes
+
+The rule lists of `RDFEntailsOver ds` and `RDFSEntailsOver ds` (`LeanRDF.Semantics.Xsd`).
+`rdfsRules` and `rdfRules` are not changed: every rule below is only in `rdfRulesOver ds` and
+`rdfsRulesOver ds`, so the rules digests of the base regimes keep their values. -/
+
+/-- A position of the typed literal `lll` in a GrdfD1 premise: object (`xxx aaa lll`), subject
+(`lll aaa yyy`), or object or subject of a triple term typed `rdfs:Proposition`. -/
+inductive LitPos where
+  | o | s | inS | inO
+  deriving DecidableEq, Repr
+
+/-- The premise of GrdfD1 with the literal at `p`. -/
+def LitPos.body : LitPos → TPat
+  | .o => ⟨v "xxx", v "aaa", v "lll"⟩
+  | .s => ⟨v "lll", v "aaa", v "yyy"⟩
+  | .inS => ⟨tt (v "lll") (v "aaa") (v "bbb"), c rdf.type, c rdfs.Proposition⟩
+  | .inO => ⟨tt (v "aaa") (v "bbb") (v "lll"), c rdf.type, c rdfs.Proposition⟩
+
+/-- The suffix of a rule name for the position. -/
+def LitPos.suffix : LitPos → String
+  | .o => "" | .s => "-s" | .inS => "-in-s" | .inO => "-in-o"
+
+/-- GrdfD1 (RDF 1.2 Semantics §8.1.1, §9.2.1, generalized form of rdfD1) for the literal at `p`:
+a literal that passes `gd` is typed `cls`. -/
+def grdfD1At (base : String) (cls : IRI) (gd : Guard) (p : LitPos) : Rule :=
+  { name := base ++ p.suffix, body := [p.body], head := ⟨v "lll", c rdf.type, c cls⟩,
+    guards := [gd] }
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype typing in every position]]
+/-- GrdfD1 for `xsd:string`, `rdf:langString` and `rdf:dirLangString` in subject position and
+inside a proposition (subject and object of its triple term). The object position is in
+`rdfsRules` already (`grdfD1String`, `grdfD1Lang`, `grdfD1DirLang`). Part of `rdfsRulesOver ds`
+for every `ds`, `[]` included. -/
+def baseDatatypePositionRules : List Rule :=
+  [(("GrdfD1-string" : String), xsd.string, Guard.stringLiteral "lll"),
+    ("GrdfD1-langString", rdf.langString, .langLiteral "lll"),
+    ("GrdfD1-dirLangString", rdf.dirLangString, .dirLangLiteral "lll")].flatMap fun (n, cls, gd) =>
+    [LitPos.s, .inS, .inO].map (grdfD1At n cls gd)
+
+open Xsd
+
+/-- The recognized datatypes of `ds` in `DType` order, each once. The rule lists over `ds`
+depend only on this set, so the order and repetitions of a datatype list do not matter. -/
+def _root_.LeanRDF.Xsd.DType.canon (ds : List DType) : List DType := DType.all.filter (· ∈ ds)
+
+theorem _root_.LeanRDF.Xsd.DType.mem_canon {ds : List DType} {d : DType} : d ∈ DType.canon ds ↔ d ∈ ds := by
+  simp [DType.canon, DType.mem_all]
+
+/-- GrdfD1 for a recognized datatype `d`, with the guard `valueIn lll d`: a well-typed literal
+of `d` is typed `d`. -/
+def grdfD1Value (d : DType) (p : LitPos) : Rule :=
+  grdfD1At ("GrdfD1-value-" ++ d.name) d.iri (.valueIn "lll" d) p
+
+/-- `GrdfD1-decimal-of-integer`: a well-typed `xsd:integer` literal is an `xsd:decimal` too, the
+value space of `xsd:integer` being a subset of that of `xsd:decimal` (XSD 1.1 Part 2 §3.4.13).
+Its premise is the literal's `xsd:integer` typing, so it applies in every position that is
+typed. -/
+def grdfD1DecimalOfInteger : Rule :=
+  { name := "GrdfD1-decimal-of-integer", body := [⟨v "lll", c rdf.type, c DType.integer.iri⟩]
+    head := ⟨v "lll", c rdf.type, c DType.decimal.iri⟩, guards := [.valueIn "lll" .integer] }
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype rules over recognized datatypes]]
+/-- GrdfD1 for each recognized datatype of `ds`, in object and subject position, and
+`GrdfD1-decimal-of-integer` when `xsd:integer` and `xsd:decimal` are both in `ds`. -/
+def datatypeRulesOver (ds : List DType) : List Rule :=
+  (DType.canon ds).flatMap (fun d => [grdfD1Value d .o, grdfD1Value d .s]) ++
+    (if DType.integer ∈ ds ∧ DType.decimal ∈ ds then [grdfD1DecimalOfInteger] else [])
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype rules over recognized datatypes]]
+/-- GrdfD1 for each recognized datatype of `ds` inside a proposition, subject and object of its
+triple term. -/
+def propositionDatatypeRulesOver (ds : List DType) : List Rule :=
+  (DType.canon ds).flatMap fun d => [grdfD1Value d .inS, grdfD1Value d .inO]
+
+/-- The axioms `d rdf:type rdfs:Datatype` (RDF 1.2 Semantics §9) for the datatypes of `ds`
+other than `xsd:string`, whose axiom is in `axiomRules` already. -/
+def datatypeAxiomsOver (ds : List DType) : List Rule :=
+  ((DType.canon ds).filter (· != .string)).map fun d => axiomRule (d.iri, rdf.type, rdfs.Datatype)
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype rules over recognized datatypes]]
+/-- The rules of RDF entailment recognizing `ds` as well: `rdfRules`, then GrdfD1 for `ds`. -/
+def rdfRulesOver (ds : List DType) : List Rule := rdfRules ++ datatypeRulesOver ds
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype rules over recognized datatypes]]
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype typing in every position]]
+/-- The rules of RDFS entailment recognizing `ds` as well: `rdfsRules`, the base datatypes in
+every position, GrdfD1 for `ds` in every position and the datatype axioms of `ds`. -/
+def rdfsRulesOver (ds : List DType) : List Rule :=
+  rdfsRules ++ baseDatatypePositionRules ++ datatypeRulesOver ds ++
+    propositionDatatypeRulesOver ds ++ datatypeAxiomsOver ds
+
 end LeanRDF.RDFS

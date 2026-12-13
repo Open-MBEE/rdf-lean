@@ -100,4 +100,44 @@ theorem checkClashB_ok {rules : List Rule} {clashes : List ClashRule} {g : Graph
   | ok u => rfl
   | error e => rw [hq] at h; simp [Except.toBool] at h
 
+/-! ## Ill-typed literals over recognized datatypes -/
+
+-- @tg: implements:: [[openspec:inconsistency#Ill-typed literal clashes]]
+/-- D-entailment over `ds`: an accepted clash certificate under `simpleRules` and
+`dClashRulesOver ds` proves that no interpretation recognizing `ds` satisfies the graph. -/
+theorem checkClash_sound_over_d {ds : List Xsd.DType} {g : Graph} {c : Certificate}
+    (h : checkClash RDFS.simpleRules (dClashRulesOver ds) g c = .ok ()) :
+    ¬ ∃ I : XsdInterp ds, I.Satisfies g := by
+  rintro ⟨I, hg⟩
+  exact checkClash_unsat (C := SimpleInterp.IllTypedNone ds) (fun r hr => absurd hr List.not_mem_nil)
+    (dClashRulesOver_sound fun _ h => h) h I.illTypedNone hg
+
+-- @tg: implements:: [[openspec:inconsistency#Ill-typed literal clashes]]
+/-- RDF entailment over `ds`: an accepted clash certificate under `rdfRulesOver ds` and
+`dClashRulesOver ds` proves that no RDF interpretation recognizing `ds` satisfies the graph. -/
+theorem checkClash_sound_over_rdf {ds : List Xsd.DType} {g : Graph} {c : Certificate}
+    (h : checkClash (RDFS.rdfRulesOver ds) (dClashRulesOver ds) g c = .ok ()) :
+    ¬ ∃ I : XsdInterp ds, I.IsRDF ∧ I.Satisfies g := by
+  rintro ⟨I, hI, hg⟩
+  exact checkClash_unsat rdfRulesOver_sound (dClashRulesOver_sound fun _ h => h.2.illTypedNone) h
+    hI.toRDFXsdCore hg
+
+/-- The interpretations of the RDFS clash rules over `ds`. -/
+def RDFSXsdClashCore (ds : List Xsd.DType) (I : SimpleInterp) : Prop :=
+  RDFSXsdCore ds I ∧ I.WellTypedStrings
+
+-- @tg: implements:: [[openspec:inconsistency#Ill-typed literal clashes]]
+/-- RDFS entailment over `ds`: an accepted clash certificate under `rdfsRulesOver ds` and
+`rdfsClashRules ++ dClashRulesOver ds` proves that no RDFS interpretation recognizing `ds`
+satisfies the graph. -/
+theorem checkClash_sound_over_rdfs {ds : List Xsd.DType} {g : Graph} {c : Certificate}
+    (h : checkClash (RDFS.rdfsRulesOver ds) (rdfsClashRules ++ dClashRulesOver ds) g c = .ok ()) :
+    ¬ ∃ I : XsdInterp ds, I.IsRDFS ∧ I.Satisfies g := by
+  rintro ⟨I, hI, hg⟩
+  refine checkClash_unsat (C := RDFSXsdClashCore ds) (fun r hr => (rdfsRulesOver_sound r hr).mono
+    fun _ h => h.1) (fun r hr => ?_) h ⟨hI.toRDFSXsdCore, I.isWellTyped⟩ hg
+  rcases List.mem_append.1 hr with hr | hr
+  · exact (rdfsClashRules_sound r hr).mono fun _ h => ⟨h.1.1, h.2⟩
+  · exact dClashRulesOver_sound (fun _ h => h.1.2.1.illTypedNone) r hr
+
 end LeanRDF.Cert

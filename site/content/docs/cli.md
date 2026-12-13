@@ -148,7 +148,7 @@ Exit codes: `0` success, and for `check` well formed, possibly with warnings; `1
 ## leanrdf-check
 
 ```
-leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--json] [--emit-envelope OUT.json]
+leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--json] [--emit-envelope OUT.json]
 ```
 
 Package `check/`. Checks a certificate that someone else wrote, with the verified checker and nothing else: the package does not depend on lean-elpi, and the tool never searches. `--rules` picks the regime (`rdfs` by default), and with it the rule list and the theorem an acceptance stands for:
@@ -171,11 +171,26 @@ A **clash certificate** is checked without `--query`; giving one is an input err
 {"verdict":"inconsistent","exit":4,"regime":"owl","theorem":"checkClash_sound_owl","clash":"cax-dw","nodes":5,"goals":[],"dataTriples":5,"graph":"sha256:c3aa3570…","bound":true}
 ```
 
+**Recognized datatypes.** `--datatypes xsd:integer,xsd:decimal` checks under `simple`, `rdf` or `rdfs` over a comma-separated list of `xsd:string`, `xsd:integer`, `xsd:decimal`, `xsd:boolean` and `xsd:dateTime` (see [recognized datatypes](/docs/entailment/#recognized-datatypes)). A certificate is checked modulo values with the regime's `Over` rule list, and a clash certificate with the clash rules of ill-typed literals over the list, also under `simple` and `rdf`:
+
+| Regime | Rules | Theorem | Clash theorem |
+|---|---|---|---|
+| `simple` | none | `checkQueryOver_sound_d` (`DEntailsOver`) | `checkClash_sound_over_d` |
+| `rdf` | `rdfRulesOver ds` | `checkQueryOver_sound_rdf` (`RDFEntailsOver`) | `checkClash_sound_over_rdf` |
+| `rdfs` | `rdfsRulesOver ds` | `checkQueryOver_sound` (`RDFSEntailsOver`) | `checkClash_sound_over_rdfs` |
+
+The envelope binds the regime `<regime>+<ds>`, with the datatypes in a fixed order (`rdfs+xsd:integer,xsd:decimal`), and the digest of the `Over` rule list; the order of the names on the command line does not matter. A base envelope checked with `--datatypes`, or an `Over` envelope checked without it, is rejected with `envelope: regime mismatch`. The verdict names the `Over` theorem, and the JSON gives the datatypes in `datatypes`. An unknown datatype, `--datatypes` under `owl` or `el`, and a countermodel with `--datatypes` are input errors (exit 3). Without the option nothing changes: the default regimes and their digests are those of every recorded certificate.
+
+```json
+{"verdict":"proven","exit":0,"regime":"simple","theorem":"checkQueryOver_sound_d","datatypes":"D = {xsd:string, rdf:langString, rdf:dirLangString, xsd:integer}","nodes":1,"goals":[0],"dataTriples":1,"queryTriples":1,"graph":"sha256:b4913b4c…","query":"sha256:b4c8dc34…","bound":false}
+```
+
 Before the proof is checked, the envelope of a version-2 certificate is verified. The tool recomputes the digests of the data and the query it read and of the regime's rule list, and requires the envelope's regime to be the one in use. A mismatch is a rejection that names the field: `envelope: graph digest mismatch`, `envelope: query digest mismatch`, `envelope: rules digest mismatch` or `envelope: regime mismatch`. A version-1 certificate is checked as before, and the verdict says it is unbound. `--emit-envelope OUT.json` writes the accepted certificate as version 2, with the envelope filled from the check.
 
 `--json` writes one object with these fields:
 - `verdict`: `proven`, `rejected` or `input-error`. The vocabulary also reserves `unknown`, `inconsistent` and `refuted` for tools that search.
 - `exit`, `regime`, `theorem`, `nodes`, `goals`, `mapping` and `reason`.
+- `datatypes`: the recognized datatypes, for a check with `--datatypes` and for a countermodel.
 - `graph` and `query`: the digests.
 - `bound`: `true` when the envelope was verified, `false` for version 1.
 

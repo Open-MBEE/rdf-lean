@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "mapping": [],
+ "goals": [
+  0
+ ],
+ "nodes": [
+  {
+   "id": 0,
+   "conclusion": [
+    "<http://example.com/ns#a1>",
+    "<http://example.com/ns#p1>",
+    "<<( <http://example.com/ns#a> <http://example.com/ns#b> \"42\"^^<http://www.w3.org/2001/XMLSchema#integer> )>>"
+   ],
+   "rule": "fact",
+   "premises": []
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+@prefix ex: <http://example.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+# A shape that is its own negation: no typing of ex:a is consistent.
+ex:S a sh:NodeShape ;
+  sh:targetNode ex:a ;
+  sh:not ex:S .

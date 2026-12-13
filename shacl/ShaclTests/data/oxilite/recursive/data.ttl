@@ -1,0 +1,6 @@
+@prefix ex: <http://example.org/> .
+
+# A cycle of acquaintances in which ex:b has no name.
+ex:a a ex:Person ; ex:name "A" ; ex:knows ex:b .
+ex:b a ex:Person ; ex:knows ex:a .
+ex:c a ex:Person ; ex:name "C" ; ex:knows ex:c .

@@ -22,7 +22,7 @@ A derived triple must also be added; one that is not is an input error. The othe
 
 The memory is a file of tiramemsu statement records (`--store S.jsonl`). Its triples are those of the records live now whose subject and object are terms. `admit` computes the asserted post-state, `(memory ∪ asserted) \ removed`, and admits the delta exactly when:
 
-1. the post-state with the derived triples conforms to the shapes (`--shapes SH.ttl`), by the proven SHACL validator;
+1. the post-state with the derived triples conforms to the shapes (`--shapes SH.ttl`, read as a schema, recursive shapes included), by the proven schema validator `validateSchema`, with no undetermined focus node;
 2. every derived triple has a certificate that `checkRegime` accepts against the asserted post-state under its rule set, and a version-2 envelope whose graph digest is the post-state's;
 3. no clash certificate (`--clash C.json`, checked under `--clash-rules`, `owl` by default) is accepted on the post-state with the derived triples;
 4. under `--policy require-model`, the model `--model M.json` is accepted for the post-state with the derived triples.
@@ -30,14 +30,16 @@ The memory is a file of tiramemsu statement records (`--store S.jsonl`). Its tri
 Validation and certificates run on the post-state, not on the delta, because a removal can break a shape or a derivation.
 
 ```lean
-theorem admit_conforms   (h : admit i = .ok rs) : DataConforms i.full i.shapes
+theorem admit_conforms   (h : admit i = .ok rs) : SchemaConforms i.full i.schema
+theorem admit_conforms_shapes (h : admit i = .ok rs) (hs : i.schema = Schema.ofShapes S) :
+    DataConforms i.full S
 theorem admit_derived    (h : admit i = .ok rs) : ∀ d ∈ i.delta.derived, d.regime.Entails i.post d.query
 theorem admit_consistent (h : admit i = .ok rs) (hp : i.policy = .requireModel) :
     ∃ m, i.model = some m ∧ Consistent m.regime i.full
-theorem reject_sound     (h : admit i = .error rej) : ∀ r ∈ rej.shacl, Violation i.full r
+theorem reject_sound     (h : admit i = .error rej) : ∀ r ∈ rej.shacl, ViolationR i.full i.schema r
 ```
 
-`i.post` is the asserted post-state and `i.full` adds the derived triples. All four theorems use only `propext`, `Classical.choice` and `Quot.sound`.
+`i.post` is the asserted post-state and `i.full` adds the derived triples. An undetermined focus node (a shape that depends negatively on itself) rejects the write with exit 1 and is listed among the reasons, in `--json` under `undetermined`. These theorems use only `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Consistency is a policy
 

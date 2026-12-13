@@ -12,23 +12,15 @@
       "file": "data.ttl",
       "focus": "http://example.org/carol",
       "line": 4,
-      "message": "MaxCount(1) not satisfied",
-      "path": "http://example.org/name",
-      "severity": "Violation"
-    },
-    {
-      "file": "data.ttl",
-      "focus": "http://example.org/carol",
-      "line": 4,
       "message": "MaxInclusive(\"150\"^^xsd:integer) not satisfied",
       "path": "http://example.org/age",
       "severity": "Violation"
     },
     {
       "file": "data.ttl",
-      "focus": "http://example.org/bob",
+      "focus": "http://example.org/carol",
       "line": 4,
-      "message": "MinCount(1) not satisfied",
+      "message": "MaxCount(1) not satisfied",
       "path": "http://example.org/name",
       "severity": "Violation"
     },
@@ -46,6 +38,14 @@
       "line": 3,
       "message": "MaxInclusive(\"150\"^^xsd:integer) not satisfied",
       "path": "http://example.org/age",
+      "severity": "Violation"
+    },
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/bob",
+      "line": 4,
+      "message": "MinCount(1) not satisfied",
+      "path": "http://example.org/name",
       "severity": "Violation"
     }
   ]

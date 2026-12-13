@@ -1831,3 +1831,75 @@ The procedure and the `leanrdf-decide` tool live in the package `decide/`, which
 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Recursive shapes by the well-founded violation fixpoint
+
+`readSchema` reads recursive shapes graphs, and `Typing` gives each focus node and shape `conforms`, `violates` or `undetermined`: the well-founded fixpoint of the violation operator.
+
+**Context.** SHACL §3.4 leaves recursion to implementations, and agent memories have recursive shapes, such as a `ex:reportsTo` chain of staff. The tree validator rejected them.
+
+**Decision.** `violOp G Σ V W` is the set of pairs that violate a shape when positive references read violations from `V` and negative ones from `W`; it is monotone in `V` and antitone in `W` (`violOp_mono`, `violOp_anti`). `stable W` is its least fixpoint in `V`, `certain` the least fixpoint of `stable ∘ stable` and `possible` is `stable certain`, as in approximation fixpoint theory. Least violations make a positive cycle conform. Each reference occurrence has a polarity, and `stratify?` decides whether no cycle passes a negative or mixed edge. The Kripke–Kleene fixpoint was rejected because it leaves `S sh:node S` undetermined; the stable-model semantics was rejected because a stable model need not exist or be unique. On tree shapes the typing is two-valued and equals `Conforms` (`typing_ofShapes`); on a stratified schema it is total (`typing_total_of_stratified`).
+
+**Consequences.** Every shapes graph gets a report; some focus nodes are undetermined (`S sh:not S`). oxilite (rudof) reports a node that knows only itself as violating, where LeanRDF's typing conforms ([[simplifications#Recursive shapes by a chosen fixpoint semantics#Oxilite on a self-loop]]).
+
+- motivated_by:: [[constraints#SHACL Core]] {weight: primary}
+- motivated_by:: [[constraints#Approximation fixpoint theory for recursive SHACL]]
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]]
+- amends:: [[decisions#SHACL Core with a validator proven against its semantics]] {since: "add-shacl-recursion", note: "a recursive shape is a read error only for readShapes; readSchema reads it"}
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## Schemas beside trees
+
+Recursive shapes are a second representation, `Schema`, with references as indices, beside the tree `Shape`; `Conforms`, `validate` and their theorems are unchanged.
+
+**Context.** `Shape` holds the shapes it refers to, so it cannot be cyclic, and every theorem of the tree validator, the gate's included, is stated over it.
+
+**Decision.** `RShape` and `RComponent` mirror `Shape` and `Component` with `Nat` references, and `Schema` is an array of them. `Schema.ofShapes` flattens tree shapes post-order, and `schemaConforms_ofShapes` proves `SchemaConforms G (Schema.ofShapes S) ↔ DataConforms G S` by induction on the tree through the relation `Schema.Rep`. Changing `Shape` to hold indices was rejected: every theorem and user of `Shape` would change, and `validate_conforms` would keep its name with another meaning.
+
+**Consequences.** Two validators run on every W3C test and agree; the old guarantees hold on every non-recursive shapes graph through `typing_ofShapes` and `violationR_ofShapes`.
+
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## A finite domain for the computation
+
+`validateSchema` computes the typing on the pairs the focus pairs reach through the pairs a violation reads, which lie in the terms of the graph and the target nodes crossed with the shape indices.
+
+**Context.** `Typing` quantifies over every term, and a least fixpoint over an infinite set cannot be iterated.
+
+**Decision.** `universeX` closes the focus pairs under `depsX`, each value node with each referenced shape. A value node is the focus node or a term of the graph (`ValueNode.ends`), so the closure stays in a finite set and `closureL` reaches it. On a closed set the operators read only the set (`violOp_local`), so each least fixpoint restricted to it is the restriction of the least fixpoint (`lfp_onU`), and iterating from the empty set until the count stops growing computes it (`lfpB_spec`). The schema's fixpoints are materialized as hash sets of pairs. Iterating over every term and every shape was rejected as slower on `shacl-shacl` without making the proof simpler.
+
+**Consequences.** `typingB_eq` proves the computed typing equal to `Typing` for every pair; `validateSchema` on the self-validating `shacl-shacl` test takes a fraction of a second.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## Undetermined is a third outcome, not a violation
+
+A focus node whose typing is undetermined is listed apart from the results, as `lrsh:UndeterminedResult`, and makes the report not conform; the exit code is 1 as for a violation.
+
+**Context.** No component is known to fail at an undetermined node, and no conformance is known either. `LeanRDF.Check.Verdict.exitCode` fixes 4 as `inconsistent` for every tool.
+
+**Decision.** `SchemaReport` has `results` and `undetermined`, and conforms only when the typing conforms at every focus pair (`validateSchema_conforms`); the undetermined list is exact (`validateSchema_undetermined`). The Turtle report writes `lrsh:reason "violation"` or `"undetermined"` on the report node, with `lrsh:` = `https://volland.github.io/rdf-lean/ns/shacl#`. Reporting an undetermined node as a `sh:ValidationResult` was rejected because `validateSchema_sound` would be false; treating it as conforming was rejected because conformance would no longer be a theorem; a new exit code was rejected for the verdict vocabulary.
+
+**Consequences.** Each outcome stays a theorem. Results are reported only at focus nodes that certainly violate, each a `ViolationR` (`validateSchema_sound`).
+
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]] {weight: primary}
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## The gate rejects undetermined focus nodes
+
+The gate validates the post-state against a `Schema` read with `readSchema`, and an undetermined focus node rejects the write with exit 1, listed among the reasons with its shape.
+
+**Context.** An admitted write stands for a theorem, and the gate's shapes were trees.
+
+**Decision.** `Input.schema : Schema`, `Checks.report` is `validateSchema`'s report, and `Rejection.undetermined` lists the undetermined focus nodes with their shape node. `admit_conforms` proves `SchemaConforms`, `admit_conforms_shapes` gives `DataConforms G S` when the schema is `Schema.ofShapes S`, and `reject_sound` proves every result a `ViolationR`. Admitting with a warning was rejected: the admission would no longer stand for conformance.
+
+**Consequences.** Recursive shapes such as a `ex:reportsTo` chain of staff can gate a memory; the recorded `examples/write-gate/` outputs are unchanged.
+
+- motivated_by:: [[decisions#Admission is a pure function with theorems]] {weight: primary}
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]]
+- introduced_by:: [[changes#add-shacl-recursion]]

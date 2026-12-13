@@ -289,6 +289,15 @@ A data graph conforms to a shapes graph when every focus node of every shape con
 - constrains:: [[decisions#SHACL Core with a validator proven against its semantics]] {strength: must}
 - constrains:: [[decisions#Admission is a pure function with theorems]] {strength: must}
 
+## Approximation fixpoint theory for recursive SHACL
+
+For recursive SHACL with negation, the well-founded semantics is the well-founded fixpoint of the approximator of the violation operator: monotone in positive and antitone in negative references, with stable fixpoints alternating to it.
+
+The semantics is three-valued, two-valued on stratified schemas, and its total typings are supported models in the sense of Corman, Reutter and Savković. It binds the `shacl-core` requirements *Recursive shape semantics* and, with [[constraints#SHACL Core]], *Agreement with the tree semantics*, added by [[changes#add-shacl-recursion]]; their typed edges are written when the change is archived and the requirements reach `openspec/specs/`.
+
+- source:: Bogaerts and Jakubowski, "Fixpoint semantics for recursive SHACL", ICLP 2021; Corman, Reutter and Savković, "Semantics and validation of recursive SHACL", ISWC 2018
+- constrains:: [[decisions#Recursive shapes by the well-founded violation fixpoint]] {strength: must}
+
 ## OWL 2 EL profile
 
 OWL 2 EL allows intersections, existential restrictions, `owl:Thing`, `owl:Nothing` and class and property hierarchies, among other constructs; in RDF an intersection is a node with `owl:intersectionOf` and an `rdf:first`/`rdf:rest` list.

@@ -79,15 +79,32 @@ A rule with a list premise has no fixed number of body patterns, which `Rule` an
 - deviates_from:: [[constraints#OWL 2 RL rules]]
 - explained_by:: [[decisions#Property chains as one rule per length]] {note: "prp-spo2 for chains of two and three properties is included"}
 
-## Recursive shapes are rejected
+## Term checks within LeanRDF's datatypes and regex engine
 
-A shapes graph in which a shape refers to itself, directly or through other shapes, is a read error instead of being validated.
+SHACL term checks compare values only for the XSD datatypes of `LeanRDF.Xsd`, and `sh:pattern` uses LeanRDF's regex engine.
 
-SHACL §3.4 leaves validation with recursive shapes to implementations, so rejecting them is allowed; it means some shapes graphs that other validators accept get no report. Term checks compare values only for the XSD datatypes of `LeanRDF.Xsd`, and `sh:pattern` uses LeanRDF's regex engine.
+A value of another datatype is compared as a term, and a pattern outside the engine's syntax is a read error, so some shapes graphs that other validators accept get another report or none.
+
+- source:: SHACL §4.3, §4.4, §4.6
+- impact:: scope
+- deviates_from:: [[constraints#SHACL Core]]
+
+## Recursive shapes by a chosen fixpoint semantics
+
+SHACL §3.4 leaves recursion undefined; LeanRDF validates recursive shapes under the well-founded violation fixpoint, which adds `undetermined` beside conforms and violates.
+
+`readShapes` still rejects recursive shapes for the tree validator; `readSchema` and `validateSchema` accept them. A positive cycle conforms, and a shape that depends negatively on itself can leave a focus node undetermined, which fails validation without a `sh:ValidationResult`.
 
 - source:: SHACL §3.4
 - impact:: scope
 - deviates_from:: [[constraints#SHACL Core]]
+- explained_by:: [[decisions#Recursive shapes by the well-founded violation fixpoint]]
+
+### Oxilite on a self-loop
+
+On the recorded `recursive` sample, oxilite (rudof) reports `ex:c`, which knows only itself, as violating `ex:PersonShape`; under LeanRDF's typing the positive cycle conforms.
+
+Every other result of the sample agrees on focus node, path and component. The test `ShaclTests/Oxilite.lean` names this one difference.
 
 ## EL rules for intersections of two or three classes
 

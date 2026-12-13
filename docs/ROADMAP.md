@@ -71,7 +71,7 @@ Score = 0.25·A + 0.20·V + 0.15·C + 0.15·G + 0.10·U + 0.15·E.
 | 14 | F16 | Minimal certificates and faithful explanations | 4 | 2 | 3 | 2 | 1 | 4 | **2.85** | — |
 | 16 | F17 | Scale: checker benchmarks, streaming check, compact certificates | 3 | 2 | 2 | 3 | 3 | 3 | **2.65** | — |
 | 17 | F15 | OWL 2 RL list rules (keys, property chains, n-ary intersections) | 3 | 3 | 2 | 2 | 2 | 3 | **2.60** | — |
-| 18 | F18 | SHACL recursion, SHACL-SPARQL, SHACL rules | 3 | 3 | 2 | 2 | 1 | 2 | **2.35** | — |
+| 18 | F18 | SHACL recursion (done in O4), SHACL-SPARQL, SHACL rules | 3 | 3 | 2 | 2 | 1 | 2 | **2.35** | — |
 | — | F19 | Close ADR 0001 in the trace | — | — | — | — | — | — | chore | 11 |
 
 ## 5. Feature cards
@@ -160,7 +160,7 @@ A kernel-reducible path for small certificates (`decide` instead of `native_deci
 
 ### F15–F18 · Coverage
 
-These are completeness work, each recorded today as a simplification: list rules and property chains for OWL 2 RL, arbitrary-length EL intersections, recursive shapes, SHACL-SPARQL, checker benchmarks and compact certificates at oxilite scale. Schedule them when a user's ontology needs them, not before.
+These are completeness work, each recorded today as a simplification: list rules and property chains for OWL 2 RL, arbitrary-length EL intersections, SHACL-SPARQL (recursive shapes are done, by O4), checker benchmarks and compact certificates at oxilite scale. Schedule them when a user's ontology needs them, not before.
 
 ## 6. Plan
 
@@ -200,7 +200,7 @@ The agentic features above sit on a semantic core with known limits, each record
 | O1d | `add-value-comparison-guards` | Numeric and temporal conditions in rules | F8, F9 |
 | O2 | `add-list-rule-expansion` | OWL 2 RL list rules; EL intersections beyond three; one rule per chain length | F15 |
 | O3 | `complete-owl-conditions` | The subset of the OWL 2 RDF-Based conditions; the base for OWL countermodels | — |
-| O4 | `add-shacl-recursion` | Recursive shapes rejected | F18 |
+| O4 | `add-shacl-recursion` | Recursive shapes rejected. Applied: `readSchema` and `validateSchema` under the well-founded fixpoint, proven; the gate validates against a schema | F18 |
 | O5 | `add-triple-term-sorts` | All triple terms share one sort in countermodels | — |
 | O6 | `tighten-lexical-checks` | `IsWellTyped` as an assumption; IRIs and language tags checked partially | — |
 | V1 | `add-rdfs-decision-procedure` | UNKNOWN for simple, RDF and RDFS entailment within a stated fragment | F5 follow-up |

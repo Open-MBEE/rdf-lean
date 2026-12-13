@@ -10,17 +10,17 @@ The [previous post]({{BASE}}/blog/2026-12-13-xsd-datatypes/) gave LeanRDF's sema
 ## Opt in with `--datatypes`
 
 ```sh
-leanrdf-check --rules rdfs --datatypes integer,decimal,dateTime \
+leanrdf-check --rules rdfs --datatypes xsd:integer,xsd:decimal,xsd:dateTime \
   --data data.nt --query query.nt --cert cert.json
 ```
 
 The rule list is `rdfsRulesOver ds`, proven sound over `RDFSXsdCore ds`. It adds:
 
 - **GrdfD1 for each recognized datatype**: a well-typed literal `"7"^^xsd:integer` is an `xsd:integer`, in subject and object position and, under RDFS, inside triple terms;
-- **`GrdfD1-decimal-of-integer`**: an integer is also a decimal;
+- **`GrdfD1-decimal-of-integer`**: an integer is also a decimal, when both datatypes are recognized;
 - the **datatype axioms**: each recognized datatype is an `rdfs:Datatype`.
 
-Without `--datatypes` nothing changes. `rdfRules` and `rdfsRules` are frozen, so every recorded certificate keeps its rule digest and its verdict. An envelope made with `--datatypes` records the regime as `rdfs+integer,decimal,dateTime` and binds the digest of exactly that rule list.
+Without `--datatypes` nothing changes. `rdfRules` and `rdfsRules` are frozen, so every recorded certificate keeps its rule digest and its verdict. An envelope made with `--datatypes` records the regime as `rdfs+xsd:integer,xsd:decimal,xsd:dateTime` (in a fixed order) and binds the digest of exactly that rule list.
 
 ## Checking modulo values
 

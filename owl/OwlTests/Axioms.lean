@@ -1,4 +1,5 @@
 import OwlTests.Model
+import OwlTests.FullModel
 
 /-! The OWL theorems use only Lean's standard axioms. -/
 
@@ -45,3 +46,15 @@ import OwlTests.Model
 /-- info: 'LeanRDF.Graph.OWLEntails.toFull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Graph.OWLEntails.toFull
+
+/-- info: 'LeanRDF.Owl.Tests.FullModel.fullModel_isOWLFull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.Tests.FullModel.fullModel_isOWLFull
+
+/-- info: 'LeanRDF.Owl.Tests.FullModel.fullModel_sample' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.Tests.FullModel.fullModel_sample
+
+/-- info: 'LeanRDF.Owl.Tests.FullModel.not_full_entails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.Tests.FullModel.not_full_entails

@@ -11,9 +11,10 @@ public import LeanRDF.Core.Dataset
 The canonical labeling of RDFC-1.0 is applied as a composition of swaps of blank nodes: the
 `i`-th blank node of the issue order is swapped with `_:c14n<i>`. A composition of swaps is a
 bijection on all blank nodes (`applySwaps_bijective`), so relabeling a dataset by it gives an
-isomorphic dataset (`Dataset.iso_renameBNodes`), whatever order the algorithm chose. That is the
-part of canonicalization soundness that is proven; that isomorphic inputs get equal labels
-(canonicity) is tested on the W3C suite.
+isomorphic dataset (`Dataset.iso_renameBNodes`), whatever order the algorithm chose. That
+isomorphic inputs get equal labels (canonicity) is proven in `LeanRDF.Canon.Rdfc` where
+first-degree hashes are distinct, with `Dataset.renameBNodes_congr` and `Dataset.Iso.symm` from
+here, and tested on the W3C suite beyond.
 -/
 
 namespace LeanRDF
@@ -193,6 +194,21 @@ theorem Quad.renameBNodes_injective {f : BlankNode → BlankNode} (hf : ∀ a b,
     exact hi _ _ h4
   rw [hi _ _ h1, hi _ _ h2, hi _ _ h3, hg]
 
+theorem Quad.renameBNodes_comp (f g : BlankNode → BlankNode) (q : Quad) :
+    (q.renameBNodes g).renameBNodes f = q.renameBNodes (f ∘ g) := by
+  obtain ⟨s, p, o, gr⟩ := q
+  cases gr <;> simp [Quad.renameBNodes, Term.renameBNodes_comp]
+
+@[simp] theorem Quad.renameBNodes_id (q : Quad) : q.renameBNodes id = q := by
+  obtain ⟨s, p, o, gr⟩ := q
+  cases gr <;> simp [Quad.renameBNodes]
+
+/-- A bijection has a two-sided inverse. -/
+theorem Bijective.exists_inverse {f : BlankNode → BlankNode} (hf : Bijective f) :
+    ∃ g : BlankNode → BlankNode, (∀ x, g (f x) = x) ∧ ∀ y, f (g y) = y := by
+  refine ⟨fun y => Classical.choose (hf.2 y), fun x => hf.1 _ _ ?_, fun y => Classical.choose_spec (hf.2 y)⟩
+  exact Classical.choose_spec (hf.2 (f x))
+
 namespace Dataset
 
 /-- Rename the blank nodes of every quad. -/
@@ -215,6 +231,33 @@ theorem iso_renameBNodes {f : BlankNode → BlankNode} (hf : Bijective f) (d : D
   refine ⟨f, hf, fun q => ⟨fun h => mem_renameBNodes.2 ⟨q, h, rfl⟩, fun h => ?_⟩⟩
   obtain ⟨r, hr, he⟩ := mem_renameBNodes.1 h
   rwa [← Quad.renameBNodes_injective hf.1 r q he]
+
+/-- Relabelings that agree on every quad of a dataset give the same dataset. -/
+theorem renameBNodes_congr {f g : BlankNode → BlankNode} {d : Dataset}
+    (h : ∀ q ∈ d, q.renameBNodes f = q.renameBNodes g) : d.renameBNodes f = d.renameBNodes g := by
+  unfold renameBNodes
+  rw [List.map_congr_left fun q hq => h q (mem_toList.1 hq)]
+
+/-- Every quad of the target of an isomorphism is the image of a quad of its source. -/
+theorem Iso.exists_of_mem {d e : Dataset} {f : BlankNode → BlankNode} (hf : Bijective f)
+    (hi : ∀ q : Quad, q ∈ d ↔ q.renameBNodes f ∈ e) {r : Quad} (hr : r ∈ e) :
+    ∃ q ∈ d, q.renameBNodes f = r := by
+  obtain ⟨g, -, hfg⟩ := hf.exists_inverse
+  have hr' : (r.renameBNodes g).renameBNodes f = r := by
+    rw [Quad.renameBNodes_comp]
+    have : f ∘ g = id := funext hfg
+    rw [this, Quad.renameBNodes_id]
+  refine ⟨r.renameBNodes g, (hi _).2 ?_, hr'⟩
+  rw [hr']; exact hr
+
+/-- Dataset isomorphism is symmetric. -/
+theorem Iso.symm {d e : Dataset} (h : Iso d e) : Iso e d := by
+  obtain ⟨f, hf, hi⟩ := h
+  obtain ⟨g, hgf, hfg⟩ := hf.exists_inverse
+  refine ⟨g, ⟨fun a b hab => by rw [← hfg a, hab, hfg], fun x => ⟨f x, hgf x⟩⟩, fun q => ?_⟩
+  have hq : (q.renameBNodes g).renameBNodes f = q := by
+    rw [Quad.renameBNodes_comp, show f ∘ g = id from funext hfg, Quad.renameBNodes_id]
+  rw [hi, hq]
 
 end Dataset
 

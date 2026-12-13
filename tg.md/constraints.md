@@ -449,6 +449,8 @@ It fixes first-degree hashes, N-degree hashing and the issuer order. Its test su
 - source:: https://www.w3.org/TR/rdf-canon/ and w3c/rdf-canon `tests/manifest.jsonld`
 - constrains:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]] {strength: must}
 - constrains:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {strength: must}
+- constrains:: [[decisions#Canonicity proven where first-degree hashes are distinct]] {strength: must}
+- constrains:: [[decisions#Steps 2 to 4 of RDFC as pure functions]] {strength: must}
 
 ## SHA-256 (FIPS 180-4)
 

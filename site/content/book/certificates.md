@@ -77,5 +77,6 @@ Canonicalization renames blank nodes to `_:c14n0`, `_:c14n1`, … by hashing the
 
 What is proven about it, and what is tested:
 - `canonical_iso` proves that the canonical dataset is isomorphic to its input. The relabeling is built from swaps, so it is a bijection on blank nodes whatever order the hashes chose.
-- That isomorphic inputs get the *same* labels depends on the hashes, and it is tested on the W3C rdf-canon suite: 86 tests, poison graphs included.
+- That isomorphic inputs get the *same* output is proven where distinct blank nodes have distinct first-degree hashes: `canonicalNQuadsWith_iso`, and `Dataset.digest_iso` and `Graph.digest_iso` for digests. The theorems assume nothing about the hash. On that fragment RDFC-1.0 never runs Hash N-Degree Quads; `firstDegreeDistinct` tells whether a dataset is in it, and 33 of the 64 W3C evaluation tests are.
+- Beyond the fragment, canonicity is tested on the W3C rdf-canon suite: 86 tests, poison graphs included.
 - The envelope never enters the checker, so none of this is in the trusted base of a proof. A bug here could reject a good certificate, never accept a wrong one.

@@ -120,6 +120,18 @@ Steps 2 to 4 move out of the `do` block into named functions over lists and `Std
 - **Proof cost:** the proofs need lemmas about `Std.HashMap` folds, `List.mergeSort` of permuted lists with distinct keys, and `eraseDups`. → They are general, and go in `LeanRDF/Canon/Label.lean` and `LeanRDF/Core/Dataset.lean` where later proofs can reuse them.
 - **Toolchain:** the lemma names of `Std.HashMap` move between Lean releases. → The proofs use `getD_insert` and `mem_toList`, which `Label.lean` already uses on v4.37.0-rc1.
 
+## Implementation notes
+
+Choices made while implementing, within the decisions above:
+
+- **Signatures of steps 2 to 4.** `bnodeQuads d` takes the dataset; `firstDegreeHashes hash quadsOf nodes` and `hashGroups firstDegree nodes` take the outputs of the step before, so that no step is computed twice. `firstDegreeHashes_spec` and `hashGroups_spec` are stated on `bnodeQuads d`, so they still speak of `d`. Step 4 is `uniqueByHash`, the groups of more than one node are `sharedGroups`, and step 5, unchanged, is `issueShared`.
+- **Step 4 issues with `Issuer.issueFresh`.** `Issuer.issue` looks the node up in a `Lean.PersistentHashMap`, which has no lemmas in core. In step 4 every node is issued once, so the lookup always missed; `issueFresh` skips it and `order_issueFresh` gives the order. The issuer handed to step 5 is the same.
+- **No array-literal pattern in step 4.** `if let #[b] := bs` became `if bs.size = 1 then bs[0]? else none`: Lean 4.37 cannot generate the equation lemmas of the literal pattern. The result is the same.
+- **Where the lemmas live.** `c14n_injective` and `swapsFor_apply_get` are in `Rdfc.lean`, beside `c14n` and `swapsFor`, which `Label.lean` cannot import. `Hash.lean` now imports `Label.lean`, for `Quad.renameBNodes`, so the renaming lemmas over `quadBNodes` (`Quad.renameBNodes_congr`, `quadBNodes_renameBNodes`) are in `Hash.lean`; `Dataset.renameBNodes_congr` in `Label.lean` takes agreement on every quad. `Dataset.Iso.symm` and `Dataset.Iso.exists_of_mem` were added to `Label.lean`.
+- **The Boolean decision.** `firstDegreeDistinct` decides that the first-degree hashes of `datasetBNodes d` have no duplicate. It is quadratic, which suits the W3C driver and the tests.
+- **Coverage.** 33 of the 64 W3C evaluation tests are in the fragment; the driver checks that count.
+- **tg.md edges.** The new decisions link to decisions, the constraint and the change only; no `tg.md/` edge points at a requirement that exists only in this change. Code annotations carry the links to the new requirements.
+
 ## Open Questions
 
 - Is the fragment worth widening to datasets whose shared hashes are all resolved by one round of Hash Related Blank Node (§4.7), without recursion? That needs a total version of the first level of `hashNDegree`, and is left for a later change.

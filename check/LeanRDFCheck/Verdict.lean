@@ -96,6 +96,8 @@ structure Report where
   clash : Option String := none
   /-- For a countermodel: the number of sorts and the theorem of its regime. -/
   sorts : Option Nat := none
+  /-- Under `owl` and `el`: the list lengths of the data over the caps, which have no rule. -/
+  skipped : Option String := none
   deriving Inhabited
 
 -- @tg: implements:: [[openspec:certificate-check#JSON verdict]]
@@ -125,6 +127,7 @@ def Report.toJson (r : Report) : Json :=
     ++ opt "query" (r.queryDigest.map Json.str)
     ++ opt "bound" (r.bound.map Json.bool)
     ++ opt "emitted" (r.emitted.map Json.str)
+    ++ opt "skipped" (r.skipped.map Json.str)
     ++ opt "reason" (r.reason.map Json.str)
 
 /-- The report as text. -/
@@ -148,6 +151,7 @@ def Report.toText (r : Report) : String := Id.run do
   for (b, t) in r.mapping do
     out := out ++ s!"Query instance: {(Term.bnode b).toNTriples} ↦ {t.toNTriples}\n"
   if let some p := r.emitted then out := out ++ s!"Wrote the version-2 certificate to {p}\n"
+  if let some k := r.skipped then out := out ++ s!"List rules: {k}\n"
   match r.verdict, r.regime with
   | .proven, some rg =>
     out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name}: by {rg.theoremName}, the data {rg.entailsName} the query."

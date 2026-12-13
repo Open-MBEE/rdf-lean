@@ -62,6 +62,6 @@ private def readNT (p : System.FilePath) : IO Graph := do
 /- The classifier reports an inconsistent ontology before any hierarchy. -/
 #eval show IO Unit from do
   let (code, out) ← Classify.run (dir / "cats.nt")
-  expect (code == 4 && contains out "INCONSISTENT" && contains out "checkClash_sound_el") s!"exit {code}\n{out}"
+  expect (code == 4 && contains out "INCONSISTENT" && contains out "checkClash_sound_elFor") s!"exit {code}\n{out}"
 
 end LeanRDF.BridgeTests.Clash

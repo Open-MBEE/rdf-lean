@@ -274,6 +274,7 @@ OWL 2 interpretations extend RDFS interpretations with conditions on the OWL voc
 - constrains:: [[decisions#The OWL conditions for clash rules]] {strength: must}
 - constrains:: [[decisions#Full conditions as a separate structure]] {strength: must, note: "openspec:owl-rl#Full OWL conditions, typed edge once archived"}
 - constrains:: [[decisions#The full conditions imply the rule conditions]] {strength: must, note: "openspec:owl-rl#Full conditions imply the rule conditions, typed edge once archived"}
+- constrains:: [[decisions#Instances are sound for every length]] {strength: must, note: "stands for openspec:owl-rl#List rule soundness, which tg check cannot resolve before add-list-rule-expansion is archived"}
 
 ## OWL 2 RL rules
 
@@ -282,6 +283,7 @@ OWL 2 RL/RDF is a set of first-order implications over triples, in tables for eq
 - source:: OWL 2 Web Ontology Language Profiles (W3C Recommendation, 11 December 2012) §4.3, Tables 4 to 9
 - constrains:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {strength: must}
 - constrains:: [[decisions#Clash rules are a separate rule kind]] {strength: must}
+- constrains:: [[decisions#List rules as templates expanded per occurring length]] {strength: must, note: "stands for openspec:owl-rl#List rule templates, which tg check cannot resolve before add-list-rule-expansion is archived"}
 
 ## SHACL Core
 
@@ -297,6 +299,7 @@ OWL 2 EL allows intersections, existential restrictions, `owl:Thing`, `owl:Nothi
 
 - source:: OWL 2 Web Ontology Language Profiles (W3C Recommendation, 11 December 2012) §2; OWL 2 Mapping to RDF Graphs §3
 - constrains:: [[decisions#EL classification by fixed-length lists and certified subsumptions]] {strength: must}
+- constrains:: [[decisions#List rules as templates expanded per occurring length]] {strength: must, note: "stands for openspec:owl-el#Intersections of any length, which tg check cannot resolve before add-list-rule-expansion is archived"}
 
 ## RDF 1.2 triples and triple terms
 

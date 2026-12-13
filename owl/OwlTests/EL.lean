@@ -46,4 +46,66 @@ theorem hand_r2 : hands.OWLEntails (Graph.singleton (T (ex "Hand") sc (ex "R2"))
 /- 10 EL rules on top of the 127 RDFS and OWL 2 RL rules. -/
 #guard elRules.length == 10 && owlELRules.length == 152
 
+/-! ## Intersections of any length -/
+
+/-- The facts `ts` as nodes `0 … m-1`, then `t` by `rule` from all of them, as the only goal. -/
+private def ruleCert (ts : List Triple) (rule : String) (t : Triple) : Certificate :=
+  { nodes := (ts.zip (List.range ts.length)).map (fun (u, i) => ⟨i, u, "fact", []⟩) ++
+      [⟨ts.length, t, rule, List.range ts.length⟩], goals := [ts.length] }
+
+private def accepts (rules : List Rule) (g : Graph) (c : Certificate) (t : Triple) : Bool :=
+  (checkQuery rules g (Graph.ofList [t]) c).toBool
+
+/-- `:Q owl:intersectionOf (:A :B :C :D)`, its list nodes `:q1 … :q4`. -/
+private def quad : List Triple :=
+  [T (ex "Q") (.iri intersectionOf) (ex "q1"),
+   T (ex "q1") (.iri rdf.first) (ex "A"), T (ex "q1") (.iri rdf.rest) (ex "q2"),
+   T (ex "q2") (.iri rdf.first) (ex "B"), T (ex "q2") (.iri rdf.rest) (ex "q3"),
+   T (ex "q3") (.iri rdf.first) (ex "C"), T (ex "q3") (.iri rdf.rest) (ex "q4"),
+   T (ex "q4") (.iri rdf.first) (ex "D"), T (ex "q4") (.iri rdf.rest) (.iri rdf.nil)]
+
+private def conjuncts : List Term := [ex "A", ex "B", ex "C", ex "D"]
+
+/-- `:X ⊑ :A`, `:X ⊑ :B`, `:X ⊑ :C` and `:X ⊑ :D`. -/
+private def introG : Graph := Graph.ofList (quad ++ conjuncts.map (T (ex "X") sc ·))
+
+-- @tg: verifies:: [[openspec:owl-el#Intersections of any length#A four-way intersection classifies]] {level: unit}
+#guard (elListRules introG).any (·.name == "el-int-i-4") &&
+  accepts (owlELRulesFor introG) introG
+    (ruleCert (quad ++ conjuncts.map (T (ex "X") sc ·)) "el-int-i-4" (T (ex "X") sc (ex "Q")))
+    (T (ex "X") sc (ex "Q")) &&
+  !accepts owlELRules introG
+    (ruleCert (quad ++ conjuncts.map (T (ex "X") sc ·)) "el-int-i-4" (T (ex "X") sc (ex "Q")))
+    (T (ex "X") sc (ex "Q"))
+
+/-- `:X ⊑ :Q`. -/
+private def elimFacts : List Triple := T (ex "X") sc (ex "Q") :: quad
+private def elimG : Graph := Graph.ofList elimFacts
+
+-- @tg: verifies:: [[openspec:owl-el#Intersections of any length#Elimination from a four-way intersection]] {level: unit}
+#guard ((List.range 4).zip conjuncts).all fun (i, d) =>
+  accepts (owlELRulesFor elimG) elimG
+    (ruleCert elimFacts ("el-int-e-4-" ++ toString (i + 1)) (T (ex "X") sc d)) (T (ex "X") sc d)
+
+/-- The subsumption through the four-way intersection is OWL-entailed. -/
+theorem x_q : introG.OWLEntails (Graph.ofList [T (ex "X") sc (ex "Q")]) :=
+  Derives.elFor_sound_graph _ (checkQuery_derives (checkQueryB_ok
+    (c := ruleCert (quad ++ conjuncts.map (T (ex "X") sc ·)) "el-int-i-4" (T (ex "X") sc (ex "Q")))
+    (by native_decide)))
+
+/-- Intersections of two and three classes. -/
+private def smallG : Graph := Graph.ofList
+  [T (ex "P") (.iri intersectionOf) (ex "p1"), T (ex "p1") (.iri rdf.first) (ex "A"),
+   T (ex "p1") (.iri rdf.rest) (ex "p2"), T (ex "p2") (.iri rdf.first) (ex "B"),
+   T (ex "p2") (.iri rdf.rest) (.iri rdf.nil),
+   T (ex "R") (.iri intersectionOf) (ex "r1"), T (ex "r1") (.iri rdf.first) (ex "A"),
+   T (ex "r1") (.iri rdf.rest) (ex "r2"), T (ex "r2") (.iri rdf.first) (ex "B"),
+   T (ex "r2") (.iri rdf.rest) (ex "r3"), T (ex "r3") (.iri rdf.first) (ex "C"),
+   T (ex "r3") (.iri rdf.rest) (.iri rdf.nil)]
+
+-- @tg: verifies:: [[openspec:owl-el#Intersections of any length#The ten static EL rules stay]] {level: unit}
+#guard elRules.map (·.name) == ["el-int-e1", "el-int-e2", "el-int-e1-3", "el-int-e2-3", "el-int-e3",
+    "el-int-i2", "el-int-i3", "el-ex", "el-ex-sub", "el-ex-bot"] &&
+  listLengths smallG == [2, 3] && (elListRules smallG).isEmpty
+
 end LeanRDF.Owl.Tests.EL

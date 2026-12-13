@@ -2,6 +2,18 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+### Added
+
+- **List rules for every length** (`add-list-rule-expansion`), `leanrdf-owl`: the OWL 2 RL and EL rules with an `rdf:List` premise (`prp-spo2`, `prp-key`, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni`, `el-int-e`, `el-int-i`, and the clash rules `prp-adp`, `cax-adc`, `eq-diff2`, `eq-diff3`) are templates, expanded per list length of the data by `owlRulesFor g`, `owlELRulesFor g` and `owlClashRulesFor g`, up to 64 members (16 for the pair rules). Every instance of every length is proven sound (`ListTemplate.instance_sound`).
+  - `leanrdf-check`, `leanrdf-gate`, `leanrdf-decide` and the Elpi tools check and search under the expanded lists; verdicts name `Derives.owlFor_sound_graph`, `Derives.elFor_sound_graph`, `checkClash_sound_owlFor` and `checkClash_sound_elFor`. Skipped list lengths are reported.
+
+### Changed
+
+- **`OWLConds` gains seven fields** (`unionOf`, `oneOf`, `hasKey`, `allDisjointClasses`, `allDisjointProperties`, `allDifferent`, `allDifferentDistinct`). A hand-built `OWLConds`, PROV-O code downstream included, must supply them, or build `OWLConds.ofNoLists base noLists` from the 0.7.0 fields (now `OWLConds.Base`) and an interpretation whose list vocabulary is empty. Each field follows from `OWLCondsFull` (`OWLCondsFull.toOWLConds`).
+- **The `owl` and `el` rules digests change** (`Regime.digest = rulesDigestWith rules templates caps`; the `simple`, `rdf` and `rdfs` digests do not). An `owl` or `el` certificate written by 0.7.0 is rejected with `envelope: rules digest mismatch`; re-bind it: check it without its envelope and `--emit-envelope`, or write it again.
+
 ## 0.7.0 — 2026-12-12
 
 A contributors' release, contributed by Nicolas Rouquette (@NicolasRouquette), with Devin (Cognition AI) as collaborator, in #10 and #11: OWL 2 RL property chains, and OWL rule definitions that importing packages can unfold, both needed to prove PROV-O entailments downstream. Every package is at version 0.7.0. The digest of `owlRules` changes, so a certificate issued against the 0.6.x rule set is rejected; reissue it.

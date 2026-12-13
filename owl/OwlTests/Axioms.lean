@@ -58,3 +58,40 @@ import OwlTests.FullModel
 /-- info: 'LeanRDF.Owl.Tests.FullModel.not_full_entails' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Owl.Tests.FullModel.not_full_entails
+
+-- @tg: verifies:: [[openspec:owl-rl#List rule soundness#List theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.ListTemplate.instance_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.ListTemplate.instance_sound
+
+/-- info: 'LeanRDF.ListClashTemplate.instance_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.ListClashTemplate.instance_sound
+
+/-- info: 'LeanRDF.Owl.listRules_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.listRules_sound
+
+/-- info: 'LeanRDF.Owl.elListRules_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.elListRules_sound
+
+/-- info: 'LeanRDF.Owl.listClashRules_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.listClashRules_sound
+
+/-- info: 'LeanRDF.Derives.owlFor_sound_graph' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Derives.owlFor_sound_graph
+
+/-- info: 'LeanRDF.Derives.elFor_sound_graph' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Derives.elFor_sound_graph
+
+/-- info: 'LeanRDF.Cert.checkClash_sound_owlFor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkClash_sound_owlFor
+
+/-- info: 'LeanRDF.Cert.checkClash_sound_elFor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkClash_sound_elFor

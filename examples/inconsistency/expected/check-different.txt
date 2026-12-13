@@ -1,0 +1,7 @@
+LeanRDF check: 7 data triples, a clash certificate
+Certificate: 7 nodes
+Data digest: sha256:129c4873ba3339ea33397fe79cf6a62bb9bd0a3b762d6bfbe7fb889685dae23f
+Envelope: verified (data, query, rules and regime match)
+Clash: eq-diff2-2-1-2
+Verdict: INCONSISTENT. The verified checker accepted the clash certificate under owl: by checkClash_sound_owlFor, the data has no OWL model, so every query follows from it.
+# exit 4

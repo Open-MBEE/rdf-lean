@@ -25,11 +25,11 @@
  "goals": [],
  "envelope":
  {"toolchain": "leanprover/lean4:v4.37.0-rc1",
-  "theorem": "checkClash_sound_owl",
+  "theorem": "checkClash_sound_owlFor",
   "rules":
   {"id": "owl",
    "digest":
-   "sha256:17ee17baece622f8d5edde46606d4d8fa9916adcad803901df155ad31c41d07e"},
+   "sha256:1ce6dfb35e9eb6825a6b45ba64d67b20b78cec21d9a4965f7aae988569ef9fa4"},
   "regime": "owl",
   "query":
   "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

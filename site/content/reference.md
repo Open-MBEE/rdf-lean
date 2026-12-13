@@ -79,6 +79,8 @@ require «leanrdf-shacl» from git "https://github.com/Volland/rdf-lean" @ "main
 | `LeanRDFOwl.Semantics` | `OWLConds`, `OWLCore`, `DInterp.IsOWL`, `Graph.OWLEntails`, `sameAs_iff` |
 | `LeanRDFOwl.Rules` | the 51 OWL 2 RL rules, `owlRLDerivationRules`, `owlRLRules`, `owlRules` |
 | `LeanRDFOwl.Soundness` | one `*_sound` per rule, `owlRules_sound`, `Derives.owl_sound`, `Derives.owl_sound_graph` |
+| `LeanRDFOwl.Templates` | the fourteen list templates, `listLengths`, `listRules`, `owlRulesFor`, `owlELRulesFor`, `owlClashRulesFor`, the caps |
+| `LeanRDFOwl.TemplateSoundness` | one `*_sound` per template, `ListTemplate.instance_sound`, `listRules_sound`, `Derives.owlFor_sound_graph`, `checkClash_sound_owlFor` |
 | `LeanRDFOwl.Lists`, `EL`, `ELSoundness` | `ListOf`, `intersection_two`, `intersection_three`, the EL rules, `elRules`, `owlELRules`, `elRules_sound`, `Derives.el_sound` |
 
 ## leanrdf-shacl

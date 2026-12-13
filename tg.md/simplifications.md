@@ -62,7 +62,7 @@ The semantics keeps the infinite `∀ n` conditions; only the derivation side is
 
 `OWLConds` transcribes only the conditions the included rules need, and for some "iff" conditions only rule-shaped consequences of their reverse direction.
 
-Omitted are the conditions on vocabulary no included rule or clash rule uses (lists, unions, keys, datatypes, and every cardinality other than zero and one) and, for `rdfs:domain`, `rdfs:range`, `rdfs:subPropertyOf` and `owl:equivalentProperty`, the extensional reverse directions. Every field is a consequence of the full semantics, so more interpretations qualify and every soundness theorem holds for full OWL 2 RDF-Based entailment. This is now the theorem `OWLCondsFull.toOWLConds`, whose proof found `avf` too strong outside `IR` ([[decisions#The full conditions imply the rule conditions]]).
+Omitted are the conditions on vocabulary no included rule or clash rule uses (datatypes, and every cardinality other than zero and one) and, for `rdfs:domain`, `rdfs:range`, `rdfs:subPropertyOf` and `owl:equivalentProperty`, the extensional reverse directions. Every field is a consequence of the full semantics, so more interpretations qualify and every soundness theorem holds for full OWL 2 RDF-Based entailment. This is now the theorem `OWLCondsFull.toOWLConds`, whose proof found `avf` too strong outside `IR` ([[decisions#The full conditions imply the rule conditions]]).
 
 - source:: OWL 2 RDF-Based Semantics §5
 - impact:: soundness-neutral
@@ -80,18 +80,16 @@ OWL refutations, once a checker exists, are relative to D₀ = `{xsd:string, rdf
 - deviates_from:: [[constraints#XSD datatypes]]
 - explained_by:: [[decisions#Full conditions relative to the recognized datatypes]]
 
-## OWL 2 RL without list rules
+## OWL 2 RL list rules up to a length cap
 
-`owlRLRules` and `owlClashRules` leave out the OWL 2 RL rules whose premises run over an `rdf:List`, except `prp-spo2` for chains of two and three properties, and the datatype rules.
+`owlRulesFor g` and `owlClashRulesFor g` have the list rules for the lists of `g` up to 64 members, 16 for pair rules; the datatype rules are left out.
 
-The omitted list rules are `prp-key`, `prp-spo2` for chains longer than three, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni`, `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3`.
-
-A rule with a list premise has no fixed number of body patterns, which `Rule` and `ClashRule` need; `prp-spo2` is written once per chain length, for two and for three properties. The datatype rules (`dt-*`, `dt-not-type` among them) depend on value spaces the semantics does not interpret. The twelve fixed-arity rules that conclude `false` are clash rules since [[changes#add-inconsistency-certificates]]. Fewer rules lose completeness, and fewer clash rules lose inconsistencies, never soundness.
+What stays incomplete: lists longer than `maxListLength` (64), and for `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3` longer than `maxPairListLength` (16), which get no rule and are reported as skipped; lists that are malformed, or created only by derivation (the expansion reads the data, not the closure); and the datatype rules (`dt-*`, `dt-not-type` among them), which depend on value spaces the semantics does not interpret. Fewer rules lose completeness, and fewer clash rules lose inconsistencies, never soundness: every instance of every length is proven sound.
 
 - source:: OWL 2 Profiles §4.3
 - impact:: incompleteness
 - deviates_from:: [[constraints#OWL 2 RL rules]]
-- explained_by:: [[decisions#Property chains as one rule per length]] {note: "prp-spo2 for chains of two and three properties is included"}
+- explained_by:: [[decisions#List rules as templates expanded per occurring length]]
 
 ## Recursive shapes are rejected
 
@@ -105,13 +103,14 @@ SHACL §3.4 leaves validation with recursive shapes to implementations, so rejec
 
 ## EL rules for intersections of two or three classes
 
-The EL rules decompose and build intersections whose `rdf:first`/`rdf:rest` list has two or three members; longer intersections, role chains, nominals and datatypes are not reasoned about.
+Role chains, nominals and datatypes are not reasoned about under EL, nor intersections over the list cap; intersections of any other length are, by `el-int-e` and `el-int-i` instances.
 
-Subsumptions that need them are missed, never wrong. The semantic condition itself holds for sequences of every length.
+The ten static EL rules handle two and three members, and `elListRules g` the other lengths of `g` up to 64. Subsumptions that need what is left out are missed, never wrong. The semantic condition holds for sequences of every length.
 
 - source:: OWL 2 Profiles §2
 - impact:: incompleteness
 - deviates_from:: [[constraints#OWL 2 EL profile]]
+- explained_by:: [[decisions#List rules as templates expanded per occurring length]]
 
 ## Datatype rules see asserted positions only
 

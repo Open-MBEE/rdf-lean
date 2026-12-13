@@ -8,9 +8,10 @@ public import LeanRDFOwl.Rules
 
 The OWL 2 RL/RDF rules of OWL 2 Profiles §4.3 (Tables 4 to 6) whose conclusion is `false` and
 whose number of premises is fixed, as `ClashRule` values, each body in the specification's
-order. Not included: `eq-diff2`, `eq-diff3`, `prp-adp` and `cax-adc`, which read an `rdf:List`,
-and `dt-not-type`, which needs the value spaces of the OWL 2 datatypes.
--- SIMPLIFICATION: [[simplifications#OWL 2 RL without list rules]]
+order. `eq-diff2`, `eq-diff3`, `prp-adp` and `cax-adc`, which read an `rdf:List`, are templates
+of `LeanRDFOwl.Templates`, expanded per list length by `owlClashRulesFor g`. Not included:
+`dt-not-type`, which needs the value spaces of the OWL 2 datatypes, and list clashes over the cap.
+-- SIMPLIFICATION: [[simplifications#OWL 2 RL list rules up to a length cap]]
 -/
 
 namespace LeanRDF.Owl

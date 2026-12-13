@@ -1621,6 +1621,8 @@ Hash N-Degree Quads reads the orders of a group of related blank nodes by index,
 
 - motivated_by:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {weight: primary}
 - motivated_by:: [[constraints#OWL 2 RL rules]]
+- changed_by:: [[changes#add-list-rule-expansion]] {note: "superseded by the prp-spo2 template; the two rules stay as its instances"}
+- status:: superseded
 
 ## Ill-typed strings in every D-interpretation
 
@@ -1911,3 +1913,76 @@ A later OWL countermodel checker checks presentations against `OWLCondsFull`, ne
 - motivated_by:: [[decisions#Countermodels as finite presentations]]
 - motivated_by:: [[decisions#Demo never claims non-entailment]]
 - introduced_by:: [[changes#complete-owl-conditions]]
+
+## List rules as templates expanded per occurring length
+
+The OWL 2 RL and EL rules with an `rdf:List` premise are `ListTemplate` values; `listRules g` instantiates each at every list length of `g`, up to the caps.
+
+**Context.** `Rule` has a fixed body, and a list premise has any length. 0.7.0 wrote `prp-spo2` once per length, for two and three properties, and left the other list rules out, so a key, a union or a chain of four derived nothing.
+
+**Decision.** A template is a fixed part, a list part `LIST[?l#1, ?e#1, …, ?e#n]` and items before the head, one or once per member, with a selection kind (`whole`, `each`, `pair`). `instance n s` is an ordinary `Rule` or `ClashRule` named `<name>-n[-i[-j]]`. Fourteen templates cover `prp-spo2`, `prp-key`, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni`, `el-int-e`, `el-int-i`, `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3`. `listLengths g` walks well-formed lists from the seven list-taking properties. The caps are 64, and 16 for pair templates.
+
+**Consequences.** The checker, `Derives` and the Elpi code generator are unchanged: an instance is a rule. Lists over the caps are skipped and reported.
+
+- supersedes:: [[decisions#Property chains as one rule per length]] {since: "add-list-rule-expansion", reason: "a template covers every chain length"}
+- motivated_by:: [[constraints#OWL 2 RL rules]] {weight: primary}
+- motivated_by:: [[decisions#Horn rules matched by the checker]]
+- motivated_by:: [[decisions#Rules generated from Lean]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Instances are sound for every length
+
+`ListTemplate.instance_sound` proves every instance of every template sound against `OWLCore`, for every length `n ≥ 1` and every selection, so the expansion code is not trusted.
+
+**Context.** A generator proven only on the lengths it happened to produce would be a trusted component.
+
+**Decision.** One soundness lemma per template, by `listPats_listOf` (a matched list part denotes a `ListOf`) and `chainPats_chain` (a matched chain denotes a `Chain`). Length 0 has no instance, since an empty list would make `cls-int1` and `prp-spo2` unsound. `listRules_sound` follows by membership, and `Derives.owlFor_sound_graph`, `Derives.elFor_sound_graph`, `checkClash_sound_owlFor` and `checkClash_sound_elFor` follow from `Derives.satisfies_graph` and `checkClash_unsat`.
+
+**Consequences.** `OWLConds` gains seven fields (`unionOf`, `oneOf`, `hasKey`, `allDisjointClasses`, `allDisjointProperties`, `allDifferent`, `allDifferentDistinct`). Each follows from `OWLCondsFull`, by seven new lemmas of `toOWLConds`; none had to be corrected.
+
+- motivated_by:: [[constraints#OWL 2 RDF-Based Semantics]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- motivated_by:: [[decisions#The full conditions imply the rule conditions]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Regime rule lists depend on the data
+
+`Regime.rulesFor r g` is `owlRulesFor g` for `owl`, `owlELRulesFor g` for `el` and `r.rules` otherwise; `checkRegime` and `checkRegimeClash` check against it.
+
+**Context.** The list rules a certificate may use depend on the lists of its data, and the data is known before checking.
+
+**Decision.** The soundness statements of `checkRegime_sound` and `checkRegimeClash_sound` are unchanged; their `owl` and `el` cases now use the `For` theorems, and the theorem names in verdicts are `Derives.owlFor_sound_graph`, `Derives.elFor_sound_graph`, `checkClash_sound_owlFor` and `checkClash_sound_elFor`.
+
+**Consequences.** The Elpi entry points build their programs from the same lists, so Elpi and the checker agree on every instance.
+
+- motivated_by:: [[decisions#Regimes as a closed inductive with a soundness theorem]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Rules digest of a rule system
+
+`rulesDigestWith rs ts caps` hashes the static rules, one rendering line per template and a caps line; `Regime.digest` binds envelopes to it, and it does not depend on the data.
+
+**Context.** Hashing the instances would make the digest of `owl` depend on the data, so two certificates under the same rules would name different rule sets.
+
+**Decision.** With no template the digest is `rulesDigest rs` (`rulesDigestWith_nil`), so `simple`, `rdf` and `rdfs` digests do not move. `owl` and `el` digests change once, so their 0.7.0 certificates must be re-bound. As before, clash rules are not part of the digest.
+
+**Consequences.** `leanrdf-check`, `leanrdf-gate`, `leanrdf-decide` and the Elpi tools bind with the regime digest (`Owl.owlRulesDigest` is `Regime.digest .owl` by `rfl`).
+
+- amends:: [[decisions#Rules digest from a canonical rendering]] {since: "add-list-rule-expansion", note: "templates and caps are hashed, not instances"}
+- motivated_by:: [[decisions#Regimes as a closed inductive with a soundness theorem]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Static list rules stay
+
+`prp-spo2-2`, `prp-spo2-3` and the ten static EL rules stay in `owlRules` and `elRules`; the static-cover table keeps the expansion from generating a rule of the same name.
+
+**Context.** Downstream code (PROV-O chains) proves membership of `prp-spo2-2` in `owlRules` with `decide`, and certificates name it.
+
+**Decision.** `prpSpo2T_instance_two` and `prpSpo2T_instance_three` prove the static chain rules are the template's instances (by `simp`, since `Nat.repr` does not reduce in a module). `el-int-e` and `el-int-i` at 2 and 3 are covered by the static EL rules and not generated.
+
+**Consequences.** `owlRules` keeps its 127 rules and `owlELRules` its 152; rule names in `owlRulesFor g` are unique.
+
+- motivated_by:: [[decisions#Core, OWL and SHACL libraries are Lean modules]] {weight: primary}
+- motivated_by:: [[decisions#EL classification by fixed-length lists and certified subsumptions]]
+- introduced_by:: [[changes#add-list-rule-expansion]]

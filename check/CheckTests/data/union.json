@@ -1,0 +1,108 @@
+{
+ "version": 1,
+ "nodes": [
+  {
+   "id": 0,
+   "conclusion": [
+    "<http://example.org/Pet>",
+    "<http://www.w3.org/2002/07/owl#unionOf>",
+    "<http://example.org/u1>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 1,
+   "conclusion": [
+    "<http://example.org/u1>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/Cat>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 2,
+   "conclusion": [
+    "<http://example.org/u1>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://example.org/u2>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 3,
+   "conclusion": [
+    "<http://example.org/u2>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/Dog>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 4,
+   "conclusion": [
+    "<http://example.org/u2>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://example.org/u3>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 5,
+   "conclusion": [
+    "<http://example.org/u3>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/Fish>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 6,
+   "conclusion": [
+    "<http://example.org/u3>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#nil>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 7,
+   "conclusion": [
+    "<http://example.org/tom>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Dog>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 8,
+   "conclusion": [
+    "<http://example.org/tom>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Pet>"
+   ],
+   "rule": "cls-uni-3-2",
+   "premises": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  }
+ ],
+ "goals": [
+  8
+ ],
+ "mapping": []
+}

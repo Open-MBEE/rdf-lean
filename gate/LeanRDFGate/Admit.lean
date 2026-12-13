@@ -150,7 +150,7 @@ def checkDerived (post : Graph) (d : Derived) : Except String Unit := do
   checkRegime d.regime post d.query d.cert
   match d.cert.envelope with
   | none => throw "the certificate has no envelope; a version-2 certificate is required"
-  | some e => e.verify post d.query d.regime.rules d.regime.name
+  | some e => e.verifyDigest post d.query d.regime.digest d.regime.name
 
 /-- Why the model requirement is not met. -/
 inductive ModelReason where

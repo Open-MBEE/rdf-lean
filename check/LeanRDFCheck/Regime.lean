@@ -31,13 +31,44 @@ def name : Regime → String
 /-- Read a regime name, case-sensitively. -/
 def ofName? (s : String) : Option Regime := all.find? (·.name == s)
 
-/-- The rule list a certificate is checked against. -/
+/-- The static rule list of a regime. -/
 def rules : Regime → List Rule
   | .simple => RDFS.simpleRules
   | .rdf => RDFS.rdfRules
   | .rdfs => RDFS.rdfsRules
   | .owl => Owl.owlRules
   | .el => Owl.owlELRules
+
+-- @tg: implements:: [[openspec:certificate-check#Regimes]]
+/-- The rule list a certificate over the data `g` is checked against: for `owl` and `el`, the
+static list and the list rules expanded for the lists of `g`; the static list otherwise. -/
+def rulesFor : Regime → Graph → List Rule
+  | .owl, g => Owl.owlRulesFor g
+  | .el, g => Owl.owlELRulesFor g
+  | r, _ => r.rules
+
+/-- The list templates of a regime's rule system. -/
+def templates : Regime → List ListTemplate
+  | .owl => Owl.owlListTemplates
+  | .el => Owl.owlListTemplates ++ Owl.elListTemplates
+  | _ => []
+
+/-- The caps of a regime's list expansion. -/
+def caps (_ : Regime) : ListCaps := Owl.listCaps
+
+-- @tg: implements:: [[openspec:certificate-check#Rules digest of a rule system]]
+/-- The digest of a regime's rule system: its static rules, its templates and its caps. It does
+not depend on the data; for `simple`, `rdf` and `rdfs` it is `rulesDigest r.rules`. -/
+def digest (r : Regime) : String := rulesDigestWith r.rules r.templates r.caps
+
+/-- The regime digests are the digests the Elpi tools bind with. -/
+theorem digest_owl : Regime.owl.digest = Owl.owlRulesDigest := rfl
+theorem digest_el : Regime.el.digest = Owl.owlELRulesDigest := rfl
+
+/-- The list lengths of `g` the regime does not expand (`owl` and `el` only), as one line. -/
+def skippedText : Regime → Graph → String
+  | .owl, g | .el, g => Owl.skippedListLengthsText g
+  | _, _ => ""
 
 /-- The entailment an accepted certificate proves. -/
 def Entails : Regime → Graph → Graph → Prop
@@ -52,8 +83,8 @@ def theoremName : Regime → String
   | .simple => "checkQuery_sound_simple"
   | .rdf => "checkQuery_sound_rdf"
   | .rdfs => "checkQuery_sound"
-  | .owl => "Derives.owl_sound_graph"
-  | .el => "Derives.el_sound_graph"
+  | .owl => "Derives.owlFor_sound_graph"
+  | .el => "Derives.elFor_sound_graph"
 
 /-- The entailment as a sentence, for reports. -/
 def entailsName : Regime → String
@@ -76,7 +107,7 @@ def checkRegime (r : Regime) (g q : Graph) (c : Certificate) : Except String Uni
   | .simple =>
     if queryWellFormed q then checkQuery r.rules g q c
     else .error "the query is not well-formed RDF, which simple entailment requires"
-  | _ => checkQuery r.rules g q c
+  | _ => checkQuery (r.rulesFor g) g q c
 
 /-- Soundness: an accepted certificate proves the regime's entailment of the query. -/
 theorem checkRegime_sound {r : Regime} {g q : Graph} {c : Certificate}
@@ -90,8 +121,8 @@ theorem checkRegime_sound {r : Regime} {g q : Graph} {c : Certificate}
     · cases h
   | rdf => exact checkQuery_sound_rdf h
   | rdfs => exact checkQuery_sound h
-  | owl => exact Derives.owl_sound_graph c.mu (checkQuery_derives h)
-  | el => exact Derives.el_sound_graph c.mu (checkQuery_derives h)
+  | owl => exact Derives.owlFor_sound_graph c.mu (checkQuery_derives h)
+  | el => exact Derives.elFor_sound_graph c.mu (checkQuery_derives h)
 
 /-- `checkRegime` as a Boolean, for `native_decide` on concrete certificates. -/
 def checkRegimeB (r : Regime) (g q : Graph) (c : Certificate) : Bool :=
@@ -119,12 +150,19 @@ def datatypesNote : String := "D = {xsd:string, rdf:langString, rdf:dirLangStrin
 
 /-! ## Clash certificates -/
 
-/-- The clash rules of a regime: the datatype clash under RDFS, the OWL 2 RL clash rules under
-OWL and EL. Simple and RDF entailment have none. -/
+/-- The static clash rules of a regime: the datatype clash under RDFS, the OWL 2 RL clash rules
+under OWL and EL. Simple and RDF entailment have none. -/
 def Regime.clashRules? : Regime → Option (List ClashRule)
   | .rdfs => some rdfsClashRules
   | .owl | .el => some Owl.owlClashRules
   | .simple | .rdf => none
+
+-- @tg: implements:: [[openspec:certificate-check#Clash certificate checking]]
+/-- The clash rules of a regime for the data `g`: under OWL and EL, the static clash rules and
+the list clash rules expanded for the lists of `g`. -/
+def Regime.clashRulesFor? : Regime → Graph → Option (List ClashRule)
+  | .owl, g | .el, g => some (Owl.owlClashRulesFor g)
+  | r, _ => r.clashRules?
 
 /-- What an accepted clash certificate proves: the data has no model of the regime. -/
 def Regime.Inconsistent : Regime → Graph → Prop
@@ -135,8 +173,8 @@ def Regime.Inconsistent : Regime → Graph → Prop
 /-- The theorem an accepted clash certificate stands for. -/
 def Regime.clashTheoremName : Regime → String
   | .rdfs => "checkClash_sound_rdfs"
-  | .owl => "checkClash_sound_owl"
-  | .el => "checkClash_sound_el"
+  | .owl => "checkClash_sound_owlFor"
+  | .el => "checkClash_sound_elFor"
   | .simple | .rdf => ""
 
 -- @tg: implements:: [[openspec:certificate-check#Clash certificate checking]]
@@ -144,8 +182,8 @@ def Regime.clashTheoremName : Regime → String
 def checkRegimeClash (r : Regime) (g : Graph) (c : Certificate) : Except String Unit :=
   match r with
   | .rdfs => checkClash RDFS.rdfsRules rdfsClashRules g c
-  | .owl => checkClash Owl.owlRules Owl.owlClashRules g c
-  | .el => checkClash Owl.owlELRules Owl.owlClashRules g c
+  | .owl => checkClash (Owl.owlRulesFor g) (Owl.owlClashRulesFor g) g c
+  | .el => checkClash (Owl.owlELRulesFor g) (Owl.owlClashRulesFor g) g c
   | .simple | .rdf => .error s!"clash certificates are checked under rdfs, owl or el, not {r.name}"
 
 /-- Soundness: an accepted clash certificate proves that the data has no model of the regime. -/
@@ -153,8 +191,8 @@ theorem checkRegimeClash_sound {r : Regime} {g : Graph} {c : Certificate}
     (h : checkRegimeClash r g c = .ok ()) : r.Inconsistent g := by
   cases r with
   | rdfs => exact checkClash_sound_rdfs h
-  | owl => exact checkClash_sound_owl h
-  | el => exact checkClash_sound_el h
+  | owl => exact checkClash_sound_owlFor h
+  | el => exact checkClash_sound_elFor h
   | simple => trivial
   | rdf => trivial
 

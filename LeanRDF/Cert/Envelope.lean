@@ -1,5 +1,6 @@
 module
 public import LeanRDF.Entailment.Rule
+public import LeanRDF.Entailment.Template
 public import LeanRDF.Canon.Digest
 
 @[expose] public section
@@ -58,6 +59,33 @@ rule, or to the order, changes it. -/
 def rulesDigest (rs : List Rule) : String :=
   "sha256:" ++ Hash.sha256 (String.join (rs.map Rule.render))
 
+/-- The caps of a list rule expansion: the longest list a template is expanded for, and the
+longest for a `pair` template. -/
+structure ListCaps where
+  maxList : Nat
+  maxPair : Nat
+  deriving Repr, DecidableEq
+
+/-- The caps as the last line of a rule-system rendering. -/
+def ListCaps.render (c : ListCaps) : String :=
+  "caps: max-list-length=" ++ toString c.maxList ++ " max-pair-list-length=" ++
+    toString c.maxPair ++ "\n"
+
+-- @tg: implements:: [[openspec:certificate-check#Rules digest of a rule system]]
+/-- The digest of a rule system: SHA-256 of one line per static rule (`Rule.render`), then one
+line per list template (`ListTemplate.render`), then the caps. With no template it is
+`rulesDigest rs`, so the digests of rule systems without templates do not change. It names the
+templates, not their instances, so it does not depend on the data. -/
+def rulesDigestWith (rs : List Rule) (ts : List ListTemplate) (caps : ListCaps) : String :=
+  if ts.isEmpty then rulesDigest rs
+  else "sha256:" ++ Hash.sha256 (String.join (rs.map Rule.render) ++
+    String.join (ts.map ListTemplate.render) ++ caps.render)
+
+/-- Without templates, the digest of a rule system is the digest of its rules. -/
+theorem rulesDigestWith_nil (rs : List Rule) (caps : ListCaps) :
+    rulesDigestWith rs [] caps = rulesDigest rs := by
+  simp [rulesDigestWith]
+
 namespace Cert
 
 /-- A rule set named in an envelope. -/
@@ -85,14 +113,27 @@ def Envelope.build (g q : Graph) (rulesId : String) (rules : List Rule)
            rules := { id := rulesId, digest := rulesDigest rules },
            regime, checker, toolchain := LeanRDF.toolchain, thm }
 
-/-- Verify an envelope against what a checker read: the first field that does not match, as
-the reason of a rejection. -/
-def Envelope.verify (e : Envelope) (g q : Graph) (rules : List Rule) (regime : String) :
+/-- Fill an envelope with a given rules digest (for a rule system, `rulesDigestWith`). -/
+def Envelope.buildDigest (g q : Graph) (rulesId rulesDigest : String)
+    (regime thm checker : String) : Except String Envelope := do
+  return { graph := ← g.digest, query := ← q.digest,
+           rules := { id := rulesId, digest := rulesDigest },
+           regime, checker, toolchain := LeanRDF.toolchain, thm }
+
+/-- Verify an envelope against what a checker read and the digest of the rule system it checks
+under: the first field that does not match, as the reason of a rejection. -/
+def Envelope.verifyDigest (e : Envelope) (g q : Graph) (rulesDigest : String) (regime : String) :
     Except String Unit := do
   unless e.regime == regime do throw "envelope: regime mismatch"
   unless e.graph == (← g.digest) do throw "envelope: graph digest mismatch"
   unless e.query == (← q.digest) do throw "envelope: query digest mismatch"
-  unless e.rules.digest == rulesDigest rules do throw "envelope: rules digest mismatch"
+  unless e.rules.digest == rulesDigest do throw "envelope: rules digest mismatch"
+
+/-- Verify an envelope against what a checker read: the first field that does not match, as
+the reason of a rejection. -/
+def Envelope.verify (e : Envelope) (g q : Graph) (rules : List Rule) (regime : String) :
+    Except String Unit :=
+  e.verifyDigest g q (rulesDigest rules) regime
 
 end Cert
 

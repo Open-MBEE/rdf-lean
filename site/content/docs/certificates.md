@@ -102,7 +102,7 @@ A clash certificate says the data has **no model**. It is a version-2 certificat
 {"version": 2, "goals": [],
  "clash": {"rule": "cax-dw", "premises": [0, 4, 2]},
  "nodes": [ … the DAG, checked as any certificate … ],
- "envelope": { … "theorem": "checkClash_sound_owl" … }}
+ "envelope": { … "theorem": "checkClash_sound_owlFor" … }}
 ```
 
 `checkClash rules clashes g c` checks every node, finds the clash rule, and matches the premises against its body in order, with every guard true. `checkClash_sound` is general in the class of interpretations, and it is instantiated three times:
@@ -110,7 +110,9 @@ A clash certificate says the data has **no model**. It is a version-2 certificat
 | Theorem | Rules and clash rules | Statement |
 |---|---|---|
 | `checkClash_sound_owl` | `owlRules`, `owlClashRules` | `¬ ∃ I : DInterp, I.IsOWL ∧ I.Satisfies g` |
+| `checkClash_sound_owlFor` | `owlRulesFor g`, `owlClashRulesFor g` | the same |
 | `checkClash_sound_el` | `owlELRules`, `owlClashRules` | the same |
+| `checkClash_sound_elFor` | `owlELRulesFor g`, `owlClashRulesFor g` | the same |
 | `checkClash_sound_rdfs` | `rdfsRules`, `[dClashString]` | `¬ ∃ I : DInterp, I.IsRDFS ∧ I.Satisfies g` |
 
 `checkClash_explodes_owl` derives `g.OWLEntails q` for every `q`. The RDFS clash is the one ill-typed literal over the recognized datatypes: an `xsd:string` containing U+0000, U+FFFE or U+FFFF. Its theorem needs no extra assumption. `DInterp` defines `strVal` exactly on the lexical space of `xsd:string` (`strVal_lex`, `strVal_lex_some`), as RDF 1.2 Semantics §7.1 does, so no D-interpretation gives such a string a value (`DInterp.isWellTyped`). Only version 2 can carry a clash, so an older reader rejects it instead of misreading it.

@@ -126,7 +126,7 @@ def decide (a : Args) : IO DReport := do
                            queryDigest := some qd }
     let d : DReport := { report := base, fragment := some failed.isNone, failedCondition := failed }
     let env (q' : Graph) (thm : String) : Except String Envelope :=
-      Envelope.build g q' rg.name rg.rules rg.name thm deciderName
+      Envelope.buildDigest g q' rg.name rg.digest rg.name thm deciderName
     let emit (rep : Report) (q' : Graph) (thm : String) (render : Envelope → String) :
         IO DReport := do
       let some out := a.evidence | return { d with report := rep }

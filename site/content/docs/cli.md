@@ -101,7 +101,7 @@ certified subsumptions: 36, unsatisfiable classes: 2
 :PhantomPain ⊑ owl:Nothing (unsatisfiable)
 ```
 
-A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumption by `owl:Nothing` is printed as unsatisfiability. Exit codes: `0` every derived subsumption certified, `1` some not, `2` a certificate rejected, `3` an input or search error, `4` the ontology is inconsistent (a clash certificate accepted under `checkClash_sound_el`; no hierarchy is printed then).
+A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumption by `owl:Nothing` is printed as unsatisfiability. Exit codes: `0` every derived subsumption certified, `1` some not, `2` a certificate rejected, `3` an input or search error, `4` the ontology is inconsistent (a clash certificate accepted under `checkClash_sound_elFor`; no hierarchy is printed then).
 
 ## leanrdf-sparql
 
@@ -158,20 +158,22 @@ Package `check/`. Checks a certificate that someone else wrote, with the verifie
 | `simple` | none (facts only; the query must be well-formed) | `checkQuery_sound_simple` | `SimpleEntails` |
 | `rdf` | `rdfRules` | `checkQuery_sound_rdf` | `RDFEntails` |
 | `rdfs` | `rdfsRules` | `checkQuery_sound` | `RDFSEntails` |
-| `owl` | `owlRules` | `Derives.owl_sound_graph` | `OWLEntails` |
-| `el` | `owlELRules` | `Derives.el_sound_graph` | `OWLEntails` |
+| `owl` | `owlRulesFor g` | `Derives.owlFor_sound_graph` | `OWLEntails` |
+| `el` | `owlELRulesFor g` | `Derives.elFor_sound_graph` | `OWLEntails` |
+
+Under `owl` and `el` the rule list depends on the data `g`: the static rules and the list rules expanded for the lists of `g` (`Regime.rulesFor`). Lists over the caps (64 members, 16 for the pair rules) get no rule; the text verdict reports them on a `List rules:` line and the JSON in `"skipped"`.
 
 All five are combined in one theorem, `LeanRDF.Check.checkRegime_sound`. Exit codes: `0` proven, `2` rejected (with the checker's reason), `3` input error, `4` inconsistent, `5` refuted. There is no `1`: a certificate or a countermodel is either accepted or not.
 
 A **countermodel** (`--countermodel FILE`) is checked with the data and the query under `simple`, `rdf` or `rdfs`; `owl` and `el` are input errors. When `checkCountermodel` accepts it, the verdict is `refuted` with exit 5, naming `checkCountermodel_sound_simple`, `_rdf` or `_rdfs` and the datatypes. A rejected countermodel is exit 2, with the failed condition or the assignment under which the query holds.
 
-A **clash certificate** is checked without `--query`; giving one is an input error. Under `rdfs`, `owl` or `el`, `checkRegimeClash_sound` turns its acceptance into the theorem that the data has no model of the regime: `checkClash_sound_rdfs`, `checkClash_sound_owl` or `checkClash_sound_el`. The verdict is `inconsistent` with exit 4, and the JSON names the clash rule:
+A **clash certificate** is checked without `--query`; giving one is an input error. Under `rdfs`, `owl` or `el`, `checkRegimeClash_sound` turns its acceptance into the theorem that the data has no model of the regime: `checkClash_sound_rdfs`, `checkClash_sound_owlFor` or `checkClash_sound_elFor`, with the clash rules expanded for the data under `owl` and `el`. The verdict is `inconsistent` with exit 4, and the JSON names the clash rule:
 
 ```json
-{"verdict":"inconsistent","exit":4,"regime":"owl","theorem":"checkClash_sound_owl","clash":"cax-dw","nodes":5,"goals":[],"dataTriples":5,"graph":"sha256:c3aa3570…","bound":true}
+{"verdict":"inconsistent","exit":4,"regime":"owl","theorem":"checkClash_sound_owlFor","clash":"cax-dw","nodes":5,"goals":[],"dataTriples":5,"graph":"sha256:c3aa3570…","bound":true}
 ```
 
-Before the proof is checked, the envelope of a version-2 certificate is verified. The tool recomputes the digests of the data and the query it read and of the regime's rule list, and requires the envelope's regime to be the one in use. A mismatch is a rejection that names the field: `envelope: graph digest mismatch`, `envelope: query digest mismatch`, `envelope: rules digest mismatch` or `envelope: regime mismatch`. A version-1 certificate is checked as before, and the verdict says it is unbound. `--emit-envelope OUT.json` writes the accepted certificate as version 2, with the envelope filled from the check.
+Before the proof is checked, the envelope of a version-2 certificate is verified. The tool recomputes the digests of the data and the query it read and of the regime's rule system (`Regime.digest`: the static rules, the list templates and the caps, not their instances, so it does not depend on the data), and requires the envelope's regime to be the one in use. A mismatch is a rejection that names the field: `envelope: graph digest mismatch`, `envelope: query digest mismatch`, `envelope: rules digest mismatch` or `envelope: regime mismatch`. A version-1 certificate is checked as before, and the verdict says it is unbound. `--emit-envelope OUT.json` writes the accepted certificate as version 2, with the envelope filled from the check.
 
 `--json` writes one object with these fields:
 - `verdict`: `proven`, `rejected` or `input-error`. The vocabulary also reserves `unknown`, `inconsistent` and `refuted` for tools that search.

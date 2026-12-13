@@ -30,7 +30,15 @@ The conditions are a recorded subset of the specification, and a few are kept on
 | `Owl.elRules` | 10 | el-int-e1, el-int-e2, el-int-e1-3, el-int-e2-3, el-int-e3, el-int-i2, el-int-i3, el-ex, el-ex-sub, el-ex-bot |
 | `Owl.owlELRules` | 152 | `owlRules ++ elRules` |
 
-Left out: the rules whose premises run over an `rdf:List` (prp-key, prp-spo2 for chains longer than three, cls-int1, cls-int2, cls-uni, cls-oo, scm-int, scm-uni, prp-adp, cax-adc, eq-diff2, eq-diff3) and the rules that conclude `false`. The EL rules cover intersections of two or three classes with fixed-length lists instead.
+The rules whose premises run over an `rdf:List` are templates, expanded per list length of the data:
+
+| List | Templates |
+|---|---|
+| `Owl.owlListTemplates` | prp-spo2, prp-key, cls-int1, cls-int2, cls-uni, cls-oo, scm-int, scm-uni |
+| `Owl.elListTemplates` | el-int-e, el-int-i |
+| `Owl.owlListClashTemplates` | prp-adp, cax-adc, eq-diff2, eq-diff3 |
+
+`listLengths g` reads the lengths of the well-formed lists of `g` under the seven list-taking properties, and `owlRulesFor g = owlRules ++ listRules g`, `owlELRulesFor g` and `owlClashRulesFor g` add the instances at those lengths. An instance is an ordinary rule named by its length and selection: `cls-int2-4-3` is `cls-int2` for a list of four, concluding membership in the third class. Lists over 64 members (16 for the pair templates) get no rule and are reported. `prp-spo2-2`, `prp-spo2-3` and the static EL rules stay, and are not generated again.
 
 ## Soundness
 
@@ -43,7 +51,13 @@ theorem Derives.owl_sound_graph {g q : Graph} (μ : BlankNode → Term)
 theorem elRules_sound : ∀ r ∈ elRules, r.SoundIn OWLCore
 theorem Derives.el_sound {g : Graph} {t : Triple} (h : Derives owlELRules g t) :
     g.OWLEntails (Graph.singleton t)
+theorem ListTemplate.instance_sound : ∀ t ∈ owlListTemplates ++ elListTemplates, ∀ n s,
+    s ∈ t.selections n → (t.instance n s).SoundIn OWLCore
+theorem Derives.owlFor_sound_graph {g q : Graph} (μ : BlankNode → Term)
+    (h : ∀ t ∈ q, Derives (owlRulesFor g) g (t.instantiate μ)) : g.OWLEntails q
 ```
+
+Every instance of every template is sound, for every length and selection, so the code that picks the lengths is not trusted.
 
 ## A certificate under OWL
 
@@ -91,11 +105,11 @@ theorem checkClash_explodes_owl (h : checkClash owlRules owlClashRules g c = .ok
     g.OWLEntails q
 ```
 
-A clash certificate is an ordinary proof DAG plus `"clash": {"rule": "cax-dw", "premises": [0, 4, 2]}` ([format](/docs/certificates/#clash-certificates)). The tools look for a clash before anything else and report INCONSISTENT with exit 4. 27 of the W3C OWL 2 inconsistency tests are decided this way; the others need list rules, datatypes or reasoning outside OWL 2 RL, and are listed as not decided. The rules over lists (`eq-diff2`, `eq-diff3`, `prp-adp`, `cax-adc`) and `dt-not-type` are not implemented.
+A clash certificate is an ordinary proof DAG plus `"clash": {"rule": "cax-dw", "premises": [0, 4, 2]}` ([format](/docs/certificates/#clash-certificates)). The tools look for a clash before anything else and report INCONSISTENT with exit 4. 27 of the W3C OWL 2 inconsistency tests are decided this way; the others need datatypes or reasoning outside OWL 2 RL, and are listed as not decided. The clash rules over lists (`eq-diff2`, `eq-diff3`, `prp-adp`, `cax-adc`) come from `owlClashRulesFor g`, with `checkClash_sound_owlFor`; `dt-not-type` is not implemented.
 
 ## Classification
 
-`leanrdf-classify ONTOLOGY` saturates under `owlELRules` and certifies every derived subsumption between named classes. In Lean, `LeanRDF.Classify.classify g` returns the list of `Edge`s (`sub`, `sup`, `status`), and `render` prints them. The EL patterns it understands:
+`leanrdf-classify ONTOLOGY` saturates under `owlELRulesFor g` and certifies every derived subsumption between named classes. In Lean, `LeanRDF.Classify.classify g` returns the list of `Edge`s (`sub`, `sup`, `status`), and `render` prints them. The EL patterns it understands:
 
 - `A rdfs:subClassOf B` and `owl:equivalentClass` between named classes;
 - existential restrictions: `[ owl:onProperty p ; owl:someValuesFrom C ]` on either side, with `rdfs:subPropertyOf` between properties;

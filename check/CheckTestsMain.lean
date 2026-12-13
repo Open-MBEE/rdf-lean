@@ -217,12 +217,76 @@ def malformedInput : IO (List String) := do
   return if ok then [] else
     [s!"malformed input: {c1} {o1}\n{c2} {o2.take 300}\n{c3} {o3}\n{c4} {o4}"]
 
+
+/-! ## Memory certificates -/
+
+private def mem (f : String) : String := (dataDir / s!"memory-{f}").toString
+
+-- @tg: verifies:: [[openspec:certified-memory#Memory command line#Impact on the command line]] {level: e2e}
+def memoryProvenAndImpact : IO (List String) := do
+  let (code, out) ← Cli.run ["--statements", mem "store.jsonl", "--view", "asof:5", "--query",
+    mem "query-ada-person.nt", "--cert", mem "ada-person.json", "--json"]
+  let ok := code == 0 && jsonField out "verdict" == some (.str "proven") &&
+    jsonField out "theorem" == some (.str "checkMem_sound") && jsonField out "view" == some (.str "asof:5") &&
+    jsonField out "citations" == some (toJson 2) && jsonField out "strict" == some (.bool true) &&
+    jsonField out "bound" == some (.bool true)
+  let (code2, out2) ← Cli.run ["impact", "--statements", mem "store.jsonl", "--from", "asof:5",
+    "--to", "now", mem "ada-person.json", mem "dist-665.json", mem "claim-665.json", "--json"]
+  let statuses := ((jsonField out2 "certificates").bind (·.getArr? |>.toOption)).map
+    (·.toList.map fun j => (j.getObjValAs? String "status").toOption.getD "")
+  let ok2 := code2 == 0 && statuses == some ["holds", "impacted", "holds"]
+  let (code3, text) ← Cli.run ["impact", "--statements", mem "store.jsonl", "--from", "asof:5",
+    "--to", "now", mem "ada-person.json", mem "dist-665.json", mem "claim-665.json"]
+  let count (t : String) := (text.splitOn t).length - 1
+  let ok3 := code3 == 0 && count "\nimpacted " == 1 && count "\nholds " == 2
+  return if ok && ok2 && ok3 then [] else [s!"memory check and impact: {out}\n{out2}\n{text}"]
+
+-- @tg: verifies:: [[openspec:certified-memory#Memory envelope fields#A certificate for another view is rejected]] {level: e2e}
+def memoryOtherView : IO (List String) := do
+  let (code, out) ← Cli.run ["--statements", mem "store.jsonl", "--view", "now", "--query",
+    mem "query-ada-person.nt", "--cert", mem "ada-person-asof4.json", "--json"]
+  let (code4, _) ← Cli.run ["--statements", mem "store.jsonl", "--view", "asof:4", "--query",
+    mem "query-ada-person.nt", "--cert", mem "ada-person-asof4.json"]
+  let ok := code == 2 && jsonField out "reason" == some (.str "envelope: export digest mismatch") &&
+    code4 == 0
+  return if ok then [] else [s!"memory certificate for another view: {out}"]
+
+-- @tg: verifies:: [[openspec:certified-memory#Strict citations#An uncited base triple is not strict]] {level: e2e}
+def memoryUnknown : IO (List String) := do
+  let (code, out) ← Cli.run ["impact", "--statements", mem "store.jsonl", "--from", "asof:5",
+    "--to", "now", mem "dist-uncited.json"]
+  let ok := code == 0 && (out.splitOn "\nunknown ").length == 2
+  return if ok then [] else [s!"uncited base triple: {out}"]
+
+/-- A `history` view warns; a certificate not accepted in the first view is `rejected` (exit 2);
+`--view` without `--statements` is an input error. -/
+def memoryEdges : IO (List String) := do
+  let (code, out) ← Cli.run ["impact", "--statements", mem "store.jsonl", "--from", "history",
+    "--to", "now", mem "bob-person.json", "--json"]
+  let ok := code == 2 && (jsonField out "warning").isSome
+  -- a version-1 certificate of the 665 km distance, before record 4 was added
+  let v1 ← scratch "dist-665-v1.json" ("{\"version\": 1, \"goals\": [0], \"nodes\": [{\"id\": 0, " ++
+    "\"conclusion\": [\"<http://example.org/dist>\", \"<http://example.org/km>\", " ++
+    "\"\\\"665\\\"^^<http://www.w3.org/2001/XMLSchema#integer>\"], \"rule\": \"fact\", \"premises\": []}]}")
+  let (code2, out2) ← Cli.run ["impact", "--statements", mem "store.jsonl", "--from", "asof:3",
+    "--to", "now", v1.toString]
+  let ok2 := code2 == 2 && (out2.splitOn "\nrejected ").length == 2 &&
+    (out2.splitOn "not a fact of the graph").length == 2
+  let (code3, _) ← Cli.run ["--data", (dataDir / "pets.nt").toString, "--view", "now", "--query",
+    (dataDir / "query-mammal-owner.nt").toString, "--cert", (dataDir / "pets-mammal-owner.json").toString]
+  let (code4, out4) ← Cli.run ["--statements", mem "store.jsonl", "--view", "now", "--query",
+    mem "query-bob-person.nt", "--cert", mem "bob-person.json"]
+  let ok4 := code4 == 0 && (out4.splitOn "PROVEN").length == 2
+  return if ok && ok2 && code3 == 3 && ok4 then [] else
+    [s!"memory edges: {out}\n{out2}\nexit {code3}\n{out4}"]
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
     (← boundAccepted) ++ (← otherDataRejected) ++ (← upgraded) ++ (← clashVerified) ++ (← clashTampered) ++
     (← countermodelAccepted) ++ (← countermodelForged) ++ (← countermodelOwl) ++
-    (← echoBounded) ++ (← malformedInput)
+    (← echoBounded) ++ (← malformedInput) ++ (← memoryProvenAndImpact) ++ (← memoryOtherView) ++
+    (← memoryUnknown) ++ (← memoryEdges)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println s!"certificate corpus: {", ".intercalate (counts.map fun (r, n) => s!"{r} {n}")}"
   IO.println (if fails.isEmpty then "leanrdf-check tests: ok" else s!"leanrdf-check tests: {fails.length} failure(s)")

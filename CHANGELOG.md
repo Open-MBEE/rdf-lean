@@ -2,6 +2,22 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## 0.8.0 — unreleased
+
+Certified memory (F7, `add-proof-carrying-memory`): certificates that cite tiramemsu statement records, checked in a view of the store, with exact retraction impact. Every package is at version 0.8.0.
+
+### Added
+
+- **Memory certificates** (`leanrdf-statements`, `LeanRDFStatements.Memory`): `Citation`, `MemCert`, `checkMem rules sg v q mc` (citations against the records, the certificate against `sg.toRDF v`), with `checkMem_ok`, `checkMem_sound`, `checkMem_sound_rdf`, `checkMem_sound_simple`, `checkMem_cites` and `checkMemRDF_sound` (an exported file that decodes in the view entails the query).
+- **Strict citations and retraction impact**: `isStrict` (`isStrict_iff`), `impact sg v₁ v₂ cs`, `unimpacted_checks` and `impacted_rejected`; `checkCert_congr` (the checker reads the graph only through its facts). An exhaustive impact test over 12,312,696 small cases.
+- **Memory envelope fields** `view`, `export` and `citations` (`LeanRDFStatements.MemoryJson`).
+- **`leanrdf-check --statements FILE.jsonl --view VIEW`** and **`leanrdf-check impact`**; `checkMemRegime_sound`, `unimpacted_checks_regime`. `examples/certified-memory/`.
+- **`memCertificate`** in `leanrdf-elpi`: Elpi certificates with citations.
+
+### Changed
+
+- `leanrdf-check` and `leanrdf-elpi` require `leanrdf-statements`.
+
 ## 0.7.0 — 2026-12-12
 
 A contributors' release, contributed by Nicolas Rouquette (@NicolasRouquette), with Devin (Cognition AI) as collaborator, in #10 and #11: OWL 2 RL property chains, and OWL rule definitions that importing packages can unfold, both needed to prove PROV-O entailments downstream. Every package is at version 0.7.0. The digest of `owlRules` changes, so a certificate issued against the 0.6.x rule set is rejected; reissue it.

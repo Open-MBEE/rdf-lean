@@ -13,3 +13,4 @@ import BridgeTests.Clash
 import BridgeTests.OwlInconsistency
 import BridgeTests.Countermodel
 import BridgeTests.Transitive
+import BridgeTests.Memory

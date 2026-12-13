@@ -1,4 +1,5 @@
 import LeanRDFCheck.Verdict
+import LeanRDFCheck.Memory
 
 /-!
 # The `leanrdf-check` command line
@@ -12,11 +13,18 @@ for a clash certificate (no `--query`), `inconsistent` (exit 4).
 
 The envelope is verified beside the proof, by recomputing the digests of what was read; it can
 make a check fail, never pass.
+
+With `--statements FILE.jsonl --view now|asof:T|history [--valid-at MS]` in place of `--data`,
+the data is the export of a statement graph in a view, and the certificate is a memory
+certificate whose citations are checked too (`checkMemRegime`); its envelope's `export` digest
+is recomputed. `leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW CERT…` says
+of each memory certificate whether a change of view impacts it.
 -/
 
 namespace LeanRDF.Check.Cli
 
 open Cert
+open Lean (Json)
 
 /-- Command-line arguments. -/
 structure Args where
@@ -27,13 +35,21 @@ structure Args where
   json : Bool := false
   emitEnvelope : Option System.FilePath := none
   countermodel : Option System.FilePath := none
+  statements : Option System.FilePath := none
+  view : Option String := none
+  validAt : Option Int := none
 
 /-- The usage text. -/
 def usage : String :=
   "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--json] [--emit-envelope OUT.json]\n" ++
+  "       leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]\n" ++
+  "       leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…\n" ++
   "Checks a LeanRDF certificate with the verified checker. DATA and QUERY are N-Triples, or\n" ++
   "Turtle when the name ends in .ttl. A clash certificate is checked without --query.\n" ++
   "A countermodel refutes the query under simple, rdf or rdfs.\n" ++
+  "With --statements the data is the export of the statement records in the view, and the\n" ++
+  "certificate's citations are checked. A VIEW is now, asof:T or history, then @MS for a\n" ++
+  "valid-time point. impact prints impacted, holds, unknown (not strict) or rejected per certificate.\n" ++
   "Exit codes: 0 proven, 2 certificate rejected, 3 input error, 4 inconsistent, 5 refuted."
 
 /-- Read the arguments; `.error` carries the message. -/
@@ -52,6 +68,12 @@ where
     | "--json" :: rest => go { a with json := true } rest
     | "--countermodel" :: p :: rest => go { a with countermodel := some p } rest
     | "--emit-envelope" :: p :: rest => go { a with emitEnvelope := some p } rest
+    | "--statements" :: p :: rest => go { a with statements := some p } rest
+    | "--view" :: v :: rest => go { a with view := some v } rest
+    | "--valid-at" :: d :: rest =>
+      match d.toInt? with
+      | some d => go { a with validAt := some d } rest
+      | none => .error s!"--valid-at expects epoch milliseconds, not {d}"
     | arg :: _ => .error s!"unexpected argument {arg}"
 
 /-- The byte offset of the first byte that does not continue well-formed UTF-8 (RFC 3629 §3:
@@ -229,17 +251,216 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
     | .ok () => return base
     | .error e => return { base with verdict := .rejected, reason := some (clip e) }
 
+
+/-! ## Memory checks -/
+
+open LeanRDF.Statements in
+/-- Read JSON-lines statement records as a well-formed statement graph. -/
+def readStatements (path : System.FilePath) : ExceptT String IO StatementGraph := do
+  let src ← readText "statements" path
+  let rs ← match readRecords src with
+    | .ok rs => pure rs
+    | .error e => throw s!"statements {path}: {e}"
+  let sg ← match StatementGraph.ofList? rs with
+    | .ok sg => pure sg
+    | .error e => throw s!"statements {path}: {e}"
+  match sg.check with
+  | [] => return sg
+  | (e, v) :: _ => throw s!"statements {path}: eid {e} breaks {v.name}"
+
+open LeanRDF.Statements in
+/-- Read a view: `now`, `asof:T` or `history`, then `@MS` for a valid-time point. -/
+def readView (what s : String) : ExceptT String IO View :=
+  match View.parse? s with
+  | some v => pure v
+  | none => throw s!"{what}: expected now, asof:T or history, optionally @MS, not {s}"
+
+/-- The warning of a `history` view. -/
+def historyWarning : String :=
+  "the view is history: every record is live in it, retracted ones included, so a certificate can rest on a fact and its correction together; use now or asof:T for decisions"
+
+open LeanRDF.Statements in
+-- @tg: implements:: [[openspec:certified-memory#Memory command line]]
+-- @tg: implements:: [[openspec:certified-memory#Memory envelope fields]] {note: "the export digest is recomputed from the records"}
+/-- Check a memory certificate against the export of a statement graph in a view. -/
+def checkMemory (a : Args) (path : System.FilePath) : IO Report := do
+  let r ← (do
+    if a.data.isSome then throw "--statements is given in place of --data, not with it"
+    let sg ← readStatements path
+    let v ← readView "--view" (a.view.getD "now")
+    let v := match a.validAt with | some d => { v with valid := .at d } | none => v
+    let certPath ← need "cert" a.cert
+    let (mc, me) ← match MemCert.parse (← readText "certificate" certPath) with
+      | .ok c => pure c
+      | .error e => throw s!"certificate {certPath}: {clip e}"
+    if mc.cert.clash.isSome then throw "clash certificates are not checked against statement records"
+    let q ← readGraph "query" (← need "query" a.query)
+    let ed ← match exportDigest sg v with
+      | .ok d => pure d
+      | .error e => throw s!"export: {e}"
+    let qd ← match q.digest with
+      | .ok d => pure d
+      | .error e => throw s!"query: {e}"
+    return (sg, v, mc, me, q, ed, qd) : ExceptT String IO _).run
+  match r with
+  | .error e => return { verdict := .inputError, regime := some a.regime, reason := some e }
+  | .ok (sg, v, mc, me, q, ed, qd) =>
+    let base : Report := { verdict := .proven, regime := some a.regime, view := some v.name,
+                           records := some sg.records.length, dataTriples := some (sg.toRDF v).size,
+                           queryTriples := some q.size, nodes := some mc.cert.nodes.length,
+                           goals := mc.cert.goals, citations := some mc.citations.length,
+                           strict := some (isStrict sg v mc),
+                           warning := if v.tx == .history then some historyWarning else none,
+                           graphDigest := some ed, queryDigest := some qd,
+                           bound := if mc.cert.envelope.isSome then none else some false }
+    let base ← match me.verify mc.cert.envelope ed with
+      | .error why => return { base with verdict := .rejected, reason := some why }
+      | .ok () =>
+        match mc.cert.envelope with
+        | none => pure base
+        | some e =>
+          match e.verify (sg.toRDF v) q a.regime.rules a.regime.name with
+          | .error why => return { base with verdict := .rejected, reason := some (clip why) }
+          | .ok () => pure { base with bound := some true }
+    let checked : Except String Unit := match oversizedRef? mc.cert with
+      | some why => .error why
+      | none => checkMemRegime a.regime sg v q mc
+    match checked with
+    | .error e => return { base with verdict := .rejected, reason := some (clip e) }
+    | .ok () =>
+      let accepted := { base with mapping := mc.cert.mapping }
+      let some out := a.emitEnvelope | return accepted
+      let rules : RulesRef := ⟨a.regime.name, rulesDigest a.regime.rules⟩
+      let env : Envelope := ⟨ed, qd, rules, a.regime.name, checkerName, LeanRDF.toolchain,
+        a.regime.memTheoremName⟩
+      let mc2 := { mc with cert := { mc.cert with version := 2, envelope := some env } }
+      match ← (IO.FS.writeFile out (mc2.render { view := some v, exportDigest := some ed } ++ "\n")).toBaseIO with
+      | .ok () => return { accepted with emitted := some out.toString }
+      | .error e => return { verdict := .inputError, regime := some a.regime,
+                             reason := some s!"cannot write {out}: {e}" }
+
+/-! ## Retraction impact -/
+
+/-- What `impact` says of one certificate. -/
+inductive ImpactStatus where
+  | impacted | holds | unknown | rejected
+  deriving Repr, DecidableEq
+
+def ImpactStatus.name : ImpactStatus → String
+  | .impacted => "impacted" | .holds => "holds" | .unknown => "unknown" | .rejected => "rejected"
+
+/-- One line of an impact report. -/
+structure ImpactLine where
+  cert : String
+  status : ImpactStatus
+  /-- The cited eids that lose their support, for `impacted`. -/
+  eids : List Nat := []
+  reason : Option String := none
+
+open LeanRDF.Statements in
+-- @tg: implements:: [[openspec:certified-memory#Memory command line]]
+-- @tg: implements:: [[openspec:certified-memory#Retraction impact]] {note: "the impact subcommand"}
+/-- The impact of a change of view on one memory certificate: `rejected` when it is not
+accepted in `v₁` (every node checked, no query), `unknown` when it is not strict there,
+`impacted` when a cited record is live in `v₁` and not in `v₂`, and otherwise `holds`, which
+`unimpacted_checks_regime` proves. -/
+def impactOf (r : Regime) (sg : StatementGraph) (v₁ v₂ : View) (path : String) (mc : MemCert)
+    (me : MemEnvelope) : ImpactLine :=
+  let ed := exportDigest sg v₁
+  match me.exportDigest, ed with
+  | some d, .ok e =>
+    if d != e then { cert := path, status := .rejected,
+                     reason := some s!"envelope: export digest mismatch in {v₁.name}" }
+    else go
+  | _, _ => go
+where
+  go : ImpactLine :=
+    match checkMemRegime r sg v₁ (Graph.ofList []) mc with
+    | .error e => { cert := path, status := .rejected, reason := some (clip e) }
+    | .ok () =>
+      if !isStrict sg v₁ mc then
+        { cert := path, status := .unknown, reason := some "not strict: a fact is neither cited nor a reifying or clock triple" }
+      else
+        let eids := mc.citations.filter (lost sg v₁ v₂) |>.map (·.eid)
+        if eids.isEmpty then { cert := path, status := .holds }
+        else { cert := path, status := .impacted, eids := eids.eraseDups,
+               reason := some s!"eid {", ".intercalate (eids.eraseDups.map toString)} live in {v₁.name}, not in {v₂.name}" }
+
+/-- `impact --statements FILE --from VIEW --to VIEW [--rules R] [--json] CERT…`. -/
+def runImpact (args : List String) : IO (UInt32 × String) := do
+  let json := args.contains "--json"
+  let fail (e : String) : UInt32 × String :=
+    (3, if json then (Json.mkObj [("verdict", "input-error"), ("exit", 3), ("reason", Json.str e)]).compress
+        else s!"{e}\n{usage}")
+  let rec parse (st : Option String) (fr to : Option String) (rg : Regime) (cs : List String) :
+      List String → Except String (Option String × Option String × Option String × Regime × List String)
+    | [] => .ok (st, fr, to, rg, cs)
+    | "--statements" :: p :: rest => parse (some p) fr to rg cs rest
+    | "--from" :: v :: rest => parse st (some v) to rg cs rest
+    | "--to" :: v :: rest => parse st fr (some v) rg cs rest
+    | "--rules" :: n :: rest =>
+      match Regime.ofName? n with
+      | some r => parse st fr to r cs rest
+      | none => .error s!"unknown regime {n}: expected simple, rdf, rdfs, owl or el"
+    | "--json" :: rest => parse st fr to rg cs rest
+    | arg :: rest =>
+      if arg.startsWith "--" then .error s!"unexpected argument {arg}" else parse st fr to rg (cs ++ [arg]) rest
+  match parse none none none .rdfs [] args with
+  | .error e => return fail e
+  | .ok (st, fr, to, rg, cs) =>
+    let r ← (do
+      let some st := st | throw "missing --statements"
+      let some fr := fr | throw "missing --from"
+      let some to := to | throw "missing --to"
+      if cs.isEmpty then throw "no certificate given"
+      let sg ← readStatements st
+      let v₁ ← readView "--from" fr
+      let v₂ ← readView "--to" to
+      let mcs ← cs.mapM fun p => do
+        match LeanRDF.Statements.MemCert.parse (← readText "certificate" (System.FilePath.mk p)) with
+        | .ok c => pure (p, c)
+        | .error e => throw s!"certificate {p}: {clip e}"
+      return (sg, v₁, v₂, mcs) : ExceptT String IO _).run
+    match r with
+    | .error e => return fail e
+    | .ok (sg, v₁, v₂, mcs) =>
+      let lines := mcs.map fun (p, mc, me) => impactOf rg sg v₁ v₂ p mc me
+      let code : UInt32 := if lines.any (·.status == .rejected) then 2 else 0
+      let warn := if v₁.tx == .history || v₂.tx == .history then some historyWarning else none
+      if json then
+        let line (l : ImpactLine) : Json := Json.mkObj <|
+          [("cert", Json.str l.cert), ("status", Json.str l.status.name)] ++
+          (if l.eids.isEmpty then [] else [("eids", Lean.toJson l.eids)]) ++
+          (match l.reason with | some r => [("reason", Json.str r)] | none => [])
+        let j := Json.mkObj <| [("from", Json.str v₁.name), ("to", Json.str v₂.name),
+          ("regime", Json.str rg.name), ("exit", Lean.toJson code.toNat)] ++
+          (match warn with | some w => [("warning", Json.str w)] | none => []) ++
+          [("certificates", Json.arr (lines.map line).toArray)]
+        return (code, j.compress)
+      else
+        let head := (match warn with | some w => s!"Warning: {w}\n" | none => "") ++
+          s!"Impact from {v₁.name} to {v₂.name} over {sg.records.length} statement records, under {rg.name}:"
+        let body := lines.map fun l =>
+          let pad := String.ofList (List.replicate (9 - l.status.name.length) ' ')
+          s!"{l.status.name}{pad}{l.cert}" ++ (match l.reason with | some r => s!" ({r})" | none => "")
+        return (code, "\n".intercalate (head :: body))
+
 /-- Run the command: the exit code and the output. -/
 def run (args : List String) : IO (UInt32 × String) := do
   if args.isEmpty || args.contains "--help" then return (if args.isEmpty then 3 else 0, usage)
+  if let "impact" :: rest := args then return ← runImpact rest
   match parseArgs args with
   | .error e =>
     let r : Report := { verdict := .inputError, reason := some e }
     return (3, if args.contains "--json" then r.toJson.compress else s!"{e}\n{usage}")
   | .ok a =>
-    let r ← match a.countermodel with
-      | some p => checkCountermodelFile a p
-      | none => check a
+    let r ← match a.countermodel, a.statements with
+      | some p, _ => checkCountermodelFile a p
+      | none, some s => checkMemory a s
+      | none, none =>
+        if a.view.isSome || a.validAt.isSome then
+          pure { verdict := .inputError, reason := some "--view and --valid-at need --statements" }
+        else check a
     return (r.verdict.exitCode, if a.json then r.toJson.compress else r.toText)
 
 end LeanRDF.Check.Cli

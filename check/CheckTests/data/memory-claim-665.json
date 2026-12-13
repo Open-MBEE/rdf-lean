@@ -1,0 +1,35 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<urn:tiramemsu:stmt:4>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies>",
+    "<<( <http://example.org/dist> <http://example.org/km> \"665\"^^<http://www.w3.org/2001/XMLSchema#integer> )>>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 1,
+   "conclusion":
+   ["<urn:tiramemsu:stmt:4>",
+    "<urn:tiramemsu:tm:txAdded>",
+    "\"4\"^^<http://www.w3.org/2001/XMLSchema#integer>"]}],
+ "mapping": [],
+ "goals": [0, 1],
+ "envelope":
+ {"view": {"tx": "asOf", "t": 5},
+  "toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkMem_sound",
+  "rules":
+  {"id": "rdfs",
+   "digest":
+   "sha256:3f141744e87a45ff3f53143c7ec7108de3bd0f6393c030b72d5b1bb1c3a3e9d0"},
+  "regime": "rdfs",
+  "query":
+  "sha256:666f21cf7183f77eeddf732dae866b54895dc999076ed8b6c556d5a2f48c1e3e",
+  "graph":
+  "sha256:fa890afe2b41559c2188bd2ee7d9839d8073620242a1d01e95fc4d214a972e1c",
+  "export":
+  "sha256:fa890afe2b41559c2188bd2ee7d9839d8073620242a1d01e95fc4d214a972e1c",
+  "citations": [],
+  "checker": "leanrdf-check 0.8.0"}}

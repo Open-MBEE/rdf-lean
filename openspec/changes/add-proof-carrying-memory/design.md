@@ -77,3 +77,19 @@ The version-2 envelope gains three optional fields:
 - **`history` views are not consistent with time:** in `history`, every base triple is live, retracted ones included, so a certificate can rest on a fact and its correction together. The command line warns when the view is `history`. → Recommend `now` or `asOf t` for decisions.
 - **Export digest cost:** canonicalizing the whole export per check is linear in the store. → Accept the cost for the reference tool. A per-record digest is a later optimization.
 - **Strictness is opt-in for producers:** oxilite certificates have no citations. → Report `impact: unknown` instead of rejecting them.
+
+## Implementation notes
+
+What the implementation settled that the text above left open, and where it departs from it:
+
+- **`impact` takes the store.** The signature is `impact sg v₁ v₂ cs`: liveness of a cited eid needs the records. `unimpacted_checks` is stated for any rule list; `impacted_rejected` proves the converse (an impacted certificate is rejected in `v₂`), so impact is exact in both directions for certificates accepted in `v₁`.
+- **Strictness per node.** A `fact` node is strict through a citation `(i, e)` with `i` its own id and `e` a record live in `v` whose base triple is its conclusion, or by being a reifying or clock triple of a record. This avoids looking a node up by id, which is ambiguous for a certificate the checker would reject anyway.
+- **The exhaustive scenario was corrected.** As first written, its outcome also said that a certificate *not* accepted in `v₁` is outside `impact v₁ v₂`. That is false: `impact` reads only citations, so an unaccepted certificate can be impacted. The scenario now states what the theorems give: a certificate accepted in `v₁` is outside `impact v₁ v₂` exactly when it is accepted in `v₂`. The test enumerates 6 views (`now`, `asOf 1`, `history`, each unfiltered and at valid time 5), stores of eids 1 to 3 over two mirrored triples and four lifecycles, and certificates of up to four steps (cite, reify, mirror by a symmetric rule, a bogus step), under the rule set `[sym]`: 12,312,696 cases.
+- **`impact` also reports `rejected`.** A certificate that is not accepted in the first view (all nodes checked, no query) cannot be said to hold or not, so `impact` reports `rejected` and exits 2; the requirement text says so. `holds` stands for `unimpacted_checks_regime`. The envelope's `export` digest, when present, is checked against the first view.
+- **Views on the command line.** A view is `now`, `asof:T` or `history`, then optionally `@MS` for a valid-time point, so that `--from` and `--to` can carry valid time; `--valid-at MS` sets it for `--view`.
+- **Exit codes.** A memory check uses 0, 2 and 3; like the rest of `leanrdf-check` it never answers "not derived", so exit 1 is not produced and the requirement no longer lists it.
+- **Envelope.** The memory fields are read and written in `LeanRDFStatements.MemoryJson`, beside the core `Envelope`, which is unchanged. An envelope with `export` and no `graph` reads `export` as `graph`. `leanrdf-check --emit-envelope` in memory mode writes `view`, `export` and the citations.
+- **Clash certificates** are an input error with `--statements` (a non-goal of this change).
+- **Regimes.** `checkMemRegime` in `leanrdf-check` runs the memory check under all five regimes, with `checkMemRegime_sound`; the library theorems of `certified-memory` cover RDFS, RDF and simple.
+- **tg.md edges to unarchived requirements.** `tg check` does not resolve `[[openspec:certified-memory#…]]` from `tg.md/` while the change is unarchived, so the `constrains::` edges of task 5.2 point at the decisions *Citations live beside the certificate* and *Memory checks run on the export*, with a `note` naming the requirement. Code annotations use the `openspec:` targets directly.
+- **Changelog.** The 0.8.0 entry is marked unreleased: the release is tagged only after the change is archived.

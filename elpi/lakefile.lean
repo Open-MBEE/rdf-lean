@@ -6,7 +6,7 @@ open Lake DSL
 and the demo. Kept apart from `leanrdf` so that the core package stays dependency-free. -/
 package «leanrdf-elpi» where
   testDriver := "BridgeTests"
-  version := v!"0.7.0"
+  version := v!"0.8.0"
   description := "Elpi (λProlog) search for LeanRDF: RDFS saturation, certificates and the demo."
   keywords := #["rdf", "rdfs", "elpi", "lambda-prolog", "certificates"]
   homepage := "https://volland.github.io/rdf-lean/"
@@ -17,6 +17,8 @@ package «leanrdf-elpi» where
 require leanrdf from ".."
 
 require «leanrdf-owl» from "../owl"
+
+require «leanrdf-statements» from "../statements"
 
 require «lean-elpi» from git "https://github.com/Volland/lean-elpi" @ "v0.3.3"
 -- Local development against a sibling checkout instead of the pinned release:

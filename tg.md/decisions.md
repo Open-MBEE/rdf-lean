@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, certified-memory]
 ---
 # Decisions
 
@@ -1831,3 +1831,62 @@ The procedure and the `leanrdf-decide` tool live in the package `decide/`, which
 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Citations live beside the certificate
+
+A memory certificate is a certificate and a list of citations, `(node id, eid)` pairs stored in the version-2 envelope. The core `Node` and checker stay unchanged.
+
+**Context.** A certificate's `fact` nodes are triples of the graph and carry no provenance, so nobody could say which statement records a certified conclusion rests on.
+
+**Decision.** `Citation` and `MemCert` live in `LeanRDFStatements.Memory`, and the envelope's `citations` field holds them on disk. `checkCitation` accepts a citation when its eid names a record live in the view and its node is a `fact` node whose conclusion is the record's base triple. Rejected: a `cites : Option Nat` field on `Node`, which would change the data type every checker theorem and every certificate producer uses.
+
+**Consequences.** Citations are checked by a separate function whose soundness is about the store (`checkMem_cites`), not about derivations. A version-1 certificate is a memory certificate without citations.
+
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]] {weight: primary}
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary}
+- motivated_by:: [[concepts#Citation]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Memory checks run on the export
+
+`checkMem rules sg v q mc` checks the citations, then runs `checkQuery` on `sg.toRDF v`. An accepted check is entailment by the view's export, with no new semantics of statement graphs.
+
+**Context.** The export is already the RDF meaning of a view, and it is strict RDF 1.2.
+
+**Decision.** `checkMem_sound`, `_rdf` and `_simple` are the core theorems applied to the export graph. `checkMemRDF_sound` carries the result to an exported file: `decode v g = .ok sg` makes `sg.toRDF v` and `g` have the same members (`toRDF_decode`), and entailment depends only on membership (`rdfsEntails_congr`). Rejected: interpreting records directly, which would duplicate the export and need its own soundness proof.
+
+**Consequences.** A certificate is bound to one view: the envelope's `export` digest is the digest of `sg.toRDF v`, so a certificate issued in one view is rejected in another whose export differs, even when `impact` says it holds; the producer reissues it.
+
+- motivated_by:: [[decisions#Assertion is derived from a view]] {weight: primary}
+- motivated_by:: [[decisions#Reifier export is primary]] {weight: secondary}
+- motivated_by:: [[decisions#Exact decoder and the reserved names]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Strict citations make impact exact
+
+A certificate is strict when every `fact` node is cited by a live record or is a reifying or clock triple. For strict certificates, `impact v₁ v₂` is exact in both directions.
+
+**Context.** An agent that corrects a record has to revisit the conclusions that rested on it, and only those.
+
+**Decision.** `impact sg v₁ v₂ cs` returns the certificates with a citation whose record is live in `v₁` and not in `v₂`. `unimpacted_checks` proves a strict certificate accepted in `v₁` and not impacted is accepted in `v₂`, through `checkCert_congr` (the checker reads the graph only through `fact` membership) and `mem_toRDF`; `impacted_rejected` proves the converse. Strictness is per node: a node is strict through a citation of its own id. Rejected: re-checking every certificate, which gives no reason, and impact for non-strict certificates, which would be a heuristic.
+
+**Consequences.** Non-strict certificates, such as oxilite's, are still checked and reported as `impact: unknown`. The compiled test driver compares impact with re-checking on every store of at most three records.
+
+- motivated_by:: [[decisions#Assertion is derived from a view]] {weight: primary}
+- motivated_by:: [[concepts#Citation]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Memory in the statements package, its command in check
+
+The memory library is `LeanRDFStatements.Memory` in `leanrdf-statements`, which still requires only the core. The command line is in `leanrdf-check`, which now requires `leanrdf-statements`.
+
+**Context.** Statement graphs should be usable without the OWL rules, and the trusted checking tool should stay one small executable.
+
+**Decision.** `leanrdf-check --statements FILE.jsonl --view VIEW` runs `checkMemRegime` under any regime, and `leanrdf-check impact` reports `impacted`, `holds`, `unknown` or `rejected` per certificate. `leanrdf-elpi` also requires `leanrdf-statements`, for `memCertificate`. Rejected: a new package for one module, and the library in `check/`.
+
+**Consequences.** `leanrdf-check` still has no Elpi. Projects that require `leanrdf-check` or `leanrdf-elpi` by path run `lake update` once.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]

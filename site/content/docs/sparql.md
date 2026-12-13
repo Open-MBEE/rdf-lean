@@ -17,7 +17,7 @@ private def data : Graph := (Turtle.parse "@prefix : <http://example.org/> .
 private def D : Dataset := Dataset.ofGraph data
 
 private def ask (q : String) : Except String Answer := do
-  execute D (← (parseQuery q).mapError toString)
+  executeWith D (← (parseQuery q).mapError toString)
 
 #guard (ask "PREFIX : <http://example.org/>
   SELECT ?n WHERE { :ada :knows ?f . ?f :name ?n } ORDER BY ?n").toOption.map (·.toTsv)
@@ -33,7 +33,7 @@ private def ask (q : String) : Except String Answer := do
 | parse | `parseQuery src base : Except ParseError SQuery` (the surface syntax) |
 | check | `validateQuery`: static checks, such as projecting a variable that is not grouped (`parseQuery` runs it) |
 | translate | `SQuery.toAlgebra : Except String Query` (§18.2) |
-| run | `execute D sq : Except String Answer`, with an optional loader for `FROM` |
+| run | `executeWith D sq gs : Except String Answer` (pure, `gs` the loaded `FROM` graphs), or `execute D sq load : IO (Except String Answer)`, which loads them first |
 | output | `Answer.toJson`, `toXml`, `toCsv`, `toTsv`, `toNTriples` |
 | read results | `Answer.ofJson`, `ofXml`, `ofTsv` (for comparing with other engines) |
 
@@ -71,6 +71,8 @@ private def friendsNamed : Pattern :=
 | `eval_perm_spec` | the same at the top level |
 | `orderBy_sorted` | the `ORDER BY` sort returns a list sorted by the keys |
 | `runQuery_answer D q` | `Spec.Answer D q (Eval.runQuery D q)`: the result is the modifiers applied to some sorted permutation of the semantics |
+| `executeRows_answer` | the same over `queryDataset D sq.dataset gs`, the dataset the query's `FROM` and `FROM NAMED` clauses name |
+| `mem_defaultGraph_queryDataset`, `mem_graphNames_queryDataset`, `mem_namedGraph_queryDataset`, `namedGraph_queryDataset_iso` | the query dataset is the one of §13.2: the default graph merges the `FROM` graphs renamed apart, and each `FROM NAMED` IRI names one graph, isomorphic to the loaded one |
 
 Paths, grouping and subqueries use operators that both sides share. For them the theorem says that evaluator and semantics agree, and the operators themselves are checked against §18 and the W3C tests.
 
@@ -81,7 +83,8 @@ Paths, grouping and subqueries use operators that both sides share. For them the
 - **Aggregates:** `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `SAMPLE` and `GROUP_CONCAT`, with `GROUP BY`, `HAVING` and `DISTINCT`.
 - **Functions:** the SPARQL 1.1 function library, including string, numeric, date-time, hash (`MD5`, `SHA1`, `SHA256`, `SHA384`, `SHA512`), `REGEX` and `REPLACE`, `IRI`, `BNODE`, `STRDT`, `STRLANG`, `UUID` and the casts.
 - **W3C suite:** 97 syntax tests and 267 evaluation tests of SPARQL 1.1 Query pass. The skip list (`sparql/SparqlTests/data/skip.txt`) is empty: the subqueries whose data and results are RDF/XML are read with `RdfXml.parse`. A skipped test that starts passing fails the build.
-- **Not supported:** SPARQL Update, `SERVICE`, entailment regimes, and loading `FROM` graphs from the command line.
+- **Datasets:** `FROM` and `FROM NAMED` (§13.2). `leanrdf-sparql query` reads a clause's graph from the `--location` dataset's named graph of that IRI, else from a `file:` IRI by extension (a relative IRI resolves against the data file); any other IRI is an input error, exit 3. There is no network access.
+- **Not supported:** SPARQL Update, `SERVICE` and entailment regimes.
 
 ## Errors in aggregates
 
@@ -89,4 +92,4 @@ LeanRDF follows §18.5 literally: an error among an aggregate's values (includin
 
 ## Comparing with oxilite
 
-`scripts/sparql-diff.sh /path/to/oxilite` runs every evaluation test on both engines and writes `sparql/diff-report.md`. A difference counts as a LeanRDF bug only when oxilite matches the W3C expected result and LeanRDF does not. The current report, against oxilite 0.10.0, has no LeanRDF bugs and five oxilite differences, and compares every test but the four with a `FROM` clause.
+`scripts/sparql-diff.sh /path/to/oxilite` runs every evaluation test on both engines and writes `sparql/diff-report.md`. A difference counts as a LeanRDF bug only when oxilite matches the W3C expected result and LeanRDF does not. Graphs named by `FROM` and `FROM NAMED` are loaded into the oxilite store as named graphs, and both engines resolve the clauses against it. Results of a query with `ORDER BY` are compared as sequences. The current report, against oxilite 0.10.0, compares all 254 evaluation tests: no LeanRDF bugs, seven oxilite differences and one oxilite parse error.

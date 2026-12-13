@@ -38,14 +38,17 @@ theorem mem_defaultGraph_queryDataset (h : cl ≠ []) :
       ∃ k i g, (fromIris cl)[k]? = some i ∧ gs.lookup i = some g ∧
         ∃ u ∈ g, t = u.renameBNodes (renameApart k)
 theorem mem_graphNames_queryDataset (h : cl ≠ []) :
-    n ∈ (queryDataset D cl gs).graphNames ↔ ∃ i, n = .iri i ∧ i ∈ namedIris cl ∧ gs.lookup i ≠ none
+    n ∈ (queryDataset D cl gs).graphNames ↔
+      ∃ i g, n = .iri i ∧ i ∈ namedIris cl ∧ gs.lookup i = some g ∧ ∃ u, u ∈ g
 theorem mem_namedGraph_queryDataset (h : cl ≠ []) (hi : i ∈ namedIris cl) (hg : gs.lookup i = some g) :
     t ∈ (queryDataset D cl gs).namedGraph (.iri i) ↔ ∃ u ∈ g, t = u.renameBNodes (renameApart (named index of i))
 theorem namedGraph_queryDataset_iso (h : cl ≠ []) (hi : i ∈ namedIris cl) (hg : gs.lookup i = some g) :
     Graph.Iso ((queryDataset D cl gs).namedGraph (.iri i)) g
 ```
 
-`fromIris cl` and `namedIris cl` (new) are the distinct `FROM` and `FROM NAMED` IRIs, in order. Named graphs are renamed with indices after the `FROM` ones, so no two graphs share a blank node.
+`fromIris cl` and `namedIris cl` (new) are the distinct `FROM` and `FROM NAMED` IRIs, in order. Named graphs are renamed with indices after the `FROM` ones, so no two graphs share a blank node. The named index of `i` is `namedIndex cl i := (fromIris cl).length + (namedIris cl).idxOf i`.
+
+`mem_graphNames_queryDataset` requires the loaded graph to be non-empty: a `Dataset` is a set of quads, so a named graph exists only while it holds a triple (`LeanRDF/Core/Dataset.lean`). An earlier draft stated `gs.lookup i ≠ none`, which is false for an empty file.
 
 Then `executeRows` (new) is the pure part of `execute`, and its theorem covers the query's own dataset:
 
@@ -55,6 +58,8 @@ def executeRows (D : Dataset) (sq : SQuery) (gs : List (IRI × Graph)) (q : Quer
 theorem executeRows_answer (h : sq.toAlgebra = .ok q) :
     Spec.Answer (queryDataset D sq.dataset gs) q (executeRows D sq gs q)
 ```
+
+`executeWith D sq gs : Except String Answer` (new) is the pure rest of the old `execute`: it runs `executeRows` and builds the query form (DESCRIBE reads the default graph of the query dataset). `execute D sq load : IO (Except String Answer)` is `loadGraphs` then `executeWith`; callers with no dataset clause, such as the tests, use `executeWith` directly.
 
 `executeRows_answer` is `runQuery_answer` at the dataset `queryDataset D sq.dataset gs`. Its value is that the dataset is now a definition with membership theorems that match §13.2 line by line, instead of a loop.
 

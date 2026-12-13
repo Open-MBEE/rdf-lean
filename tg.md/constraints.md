@@ -147,6 +147,14 @@ SPARQL graph patterns denote multisets of solution mappings by the algebra of SP
 - source:: SPARQL 1.1 Query Language (W3C Recommendation, 21 March 2013) §18.2, §18.3, §18.5, §18.6
 - constrains:: [[decisions#A proven reference evaluator for SPARQL]] {strength: must}
 
+## SPARQL datasets
+
+A query's `FROM` and `FROM NAMED` clauses replace the service's dataset: the default graph is the RDF merge of the `FROM` graphs, empty with `FROM NAMED` only, and each `FROM NAMED` IRI names one graph.
+
+- source:: SPARQL 1.1 Query Language (W3C Recommendation, 21 March 2013) §13, §13.2
+- constrains:: [[decisions#The dataset of a query is a pure function]] {strength: must, note: "requirement sparql-algebra › Query datasets"}
+- constrains:: [[decisions#FROM resolves in the store first, then in files]] {strength: must, note: "requirement sparql-syntax › SPARQL command line"}
+
 ## SPARQL expressions
 
 Expressions evaluate to RDF terms or errors: `&&` and `||` by the §17.2 truth tables, comparisons by RDF term equality and the operator mapping, and the functions of §17.4.
@@ -175,6 +183,7 @@ Relative IRI references in Turtle resolve against the base by RFC 3986 §5.2, in
 - source:: RFC 3986 §5.2–§5.4; RDF 1.1 Turtle §6.3
 - constrains:: [[decisions#N-Triples first, native Turtle later]] {strength: must}
 - constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "xml:base, rdf:about, rdf:resource"}
+- constrains:: [[decisions#FROM resolves in the store first, then in files]] {strength: must, note: "relative FROM IRIs against the query base"}
 
 ## W3C tests reject colons in blank-node labels
 

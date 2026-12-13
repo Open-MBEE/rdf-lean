@@ -439,12 +439,13 @@ SPARQL 1.1 queries are parsed by a hand-written recursive-descent parser, transl
 
 **Decision.** Paths, grouping with aggregates and subqueries are pattern constructors whose operators are shared by the specification and the evaluator, applied to the evaluator's sub-results on both sides, so `evalN_perm` stays unconditional and says nothing about them. MD5 and the SHA functions are implemented, and RDF/XML data is read with `RdfXml.parse`, so the skip list is empty. A test on the skip list that passes fails the build. `scripts/sparql-diff.sh` runs every evaluation test on oxilite too; the committed `sparql/diff-report.md` lists the differences, and a difference counts as a LeanRDF bug only if oxilite matches the expected result and LeanRDF does not.
 
-**Consequences.** 97 of 97 syntax tests and 267 evaluation tests pass, none skipped. Against oxilite 0.10.0, 244 tests agree, the ten RDF/XML subqueries among them, LeanRDF has no bug, five oxilite differences and one oxilite parse error are leads for oxilite, and the four tests with `FROM` are not compared.
+**Consequences.** 97 of 97 syntax tests and 267 evaluation tests pass, none skipped. Against oxilite 0.10.0 every one of the 254 evaluation tests is compared: 246 agree, the ten RDF/XML subqueries and two of the four `FROM` tests among them; LeanRDF has no bug; seven oxilite differences (two of them `FROM NAMED` tests, `bindings/graph-from-named-1` and `-3`) and one oxilite parse error are leads for oxilite. Results of a query with ORDER BY are compared as sequences.
 
 - motivated_by:: [[decisions#A proven reference evaluator for SPARQL]] {weight: primary}
 - motivated_by:: [[constraints#SPARQL grammar]]
 - motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]]
 - changed_by:: [[changes#add-rdf-xml]] {note: "no rdfxml skips; the subqueries are compared"}
+- changed_by:: [[changes#complete-sparql-datasets]] {note: "FROM tests compared; every evaluation test compared"}
 
 ## OWL 2 RL as sound rules over a subset of the RDF-Based conditions
 
@@ -1864,3 +1865,35 @@ The in-scope `rdf:version` decides two RDF 1.2 productions: `its:dir` is read fr
 - motivated_by:: [[constraints#RDF/XML grammar]] {weight: primary}
 - amends:: [[decisions#Version announcements are hints]] {note: "RDF/XML gates its:dir and parseType Triple"}
 - introduced_by:: [[changes#add-rdf-xml]]
+
+## The dataset of a query is a pure function
+
+`queryDataset D clauses graphs` builds the dataset of SPARQL 1.1 §13.2 from graphs already loaded, and `executeRows_answer` proves that the evaluator answers over it.
+
+**Context.** `execute` replaced the dataset in a loop over a loader: no definition said which dataset §13.2 asks for, the evaluator theorem `runQuery_answer` held for a dataset nobody named, and a repeated `FROM NAMED` IRI gave a named graph with two renamed copies.
+
+**Decision.** Loading and building are split. `loadGraphs` (IO, untrusted like every parser) reads each distinct clause IRI once. `queryDataset` (pure, `sparql/LeanRDFSparql/Dataset.lean`) keeps `D` when there is no clause; otherwise the default graph merges the distinct `FROM` graphs, the `k`-th renamed with `renameApart k` (label prefix `g{k}_`), and each distinct `FROM NAMED` IRI names its graph, renamed with an index after the `FROM` ones. `executeRows` runs `Eval.runQuery` on it, `executeWith` builds the query form purely, and `execute` is load-then-`executeWith`. Rejected: a theorem over `execute` with an IO loader (Lean cannot state it), and renaming by clause position (a repeated IRI would give two copies, against one graph per name).
+
+**Consequences.** `queryDataset_nil`, `renameApart_injective`, `mem_defaultGraph_queryDataset`, `mem_graphNames_queryDataset`, `mem_namedGraph_queryDataset`, `namedGraph_queryDataset_iso` and `executeRows_answer` use only `propext`, `Classical.choice` and `Quot.sound`. A named graph exists only while it holds a triple, so `mem_graphNames_queryDataset` lists the non-empty `FROM NAMED` graphs. DESCRIBE reads the query dataset's default graph.
+
+- motivated_by:: [[decisions#A proven reference evaluator for SPARQL]] {weight: primary}
+- motivated_by:: [[constraints#SPARQL algebra]]
+- motivated_by:: [[constraints#SPARQL datasets]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]]
+- introduced_by:: [[changes#complete-sparql-datasets]]
+
+## FROM resolves in the store first, then in files
+
+`leanrdf-sparql query` loads a `FROM` or `FROM NAMED` graph from the `--location` dataset's named graph of that IRI, else from a `file:` IRI read by extension; any other IRI is an input error, exit 3.
+
+**Context.** The command line passed no loader, so every query with `FROM` failed with `no loader`, and the differential run skipped the four W3C tests with dataset clauses.
+
+**Decision.** `storeLoader D` is the command line's loader: a named graph of the store first, as oxilite resolves `FROM`; then a `file:` IRI through `loadDataset` (`.nt`, `.ttl`, `.rdf`, the default graph of `.nq` and `.trig`); otherwise an error naming the IRI. Relative IRIs resolve against the query base, `file://` plus the `--location` path, so `FROM <more.ttl>` finds a file beside the data. The differential run loads each clause's file into the oxilite store as a named graph with its IRI, and LeanRDF reads the same store with `storeLoader`. Rejected: dereferencing `http:` IRIs (network access in a reference tool) and files only (oxilite reads its store).
+
+**Consequences.** The tool stays offline and deterministic, and every W3C SPARQL 1.1 evaluation test is compared with oxilite; the report says which tests had their graphs loaded as named graphs.
+
+- motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: primary}
+- motivated_by:: [[constraints#SPARQL datasets]]
+- motivated_by:: [[constraints#RFC 3986 reference resolution]]
+- motivated_by:: [[decisions#The dataset of a query is a pure function]]
+- introduced_by:: [[changes#complete-sparql-datasets]]

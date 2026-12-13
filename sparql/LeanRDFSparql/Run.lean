@@ -1,12 +1,15 @@
 import LeanRDFSparql.Results
+import LeanRDFSparql.Dataset
 
 /-!
 # Running queries
 
-`execute` runs a parsed query on a dataset: the algebra query goes through the proven
-`Eval.runQuery`, then the query form builds the answer (SELECT columns, ASK, a CONSTRUCT graph,
-a DESCRIBE graph). FROM and FROM NAMED replace the dataset by graphs a loader provides. The
-`leanrdf-sparql query` command loads an RDF file and prints the answer with oxilite's flag names.
+`execute` runs a parsed query on a dataset. It loads the graphs of the query's `FROM` and
+`FROM NAMED` clauses (`loadGraphs`, IO), builds the query dataset (`queryDataset`, pure, §13.2)
+and runs the proven `Eval.runQuery` on it (`executeRows`); the query form then builds the answer
+(SELECT columns, ASK, a CONSTRUCT graph, a DESCRIBE graph). The `leanrdf-sparql query` command
+loads an RDF file and prints the answer with oxilite's flag names; its loader reads `FROM` graphs
+from the loaded dataset's named graphs, then from `file:` IRIs.
 -/
 
 namespace LeanRDF.Sparql
@@ -32,19 +35,38 @@ def instantiateTemplate (tpl : List TriplePattern) (μ : Mapping) (i : Nat) : Li
       if decide t.WellFormed then some t else none
     | _, _, _ => none
 
+-- @tg: implements:: [[openspec:sparql-algebra#Evaluator over the query dataset]] {note: "loadGraphs"}
+/-- Load the graph of each distinct IRI of a query's dataset clauses, once, in order. The loader
+is IO and untrusted, like every parser; what is built from its graphs is `queryDataset`. -/
+def loadGraphs (load : IRI → IO (Except String Graph)) (cl : List (Bool × IRI)) :
+    IO (Except String (List (IRI × Graph))) := do
+  let mut gs : List (IRI × Graph) := []
+  for i in dedup (cl.map (·.2)) do
+    match ← load i with
+    | .ok g => gs := gs ++ [(i, g)]
+    | .error e => return .error e
+  return .ok gs
+
+-- @tg: implements:: [[openspec:sparql-algebra#Evaluator over the query dataset]] {note: "executeRows"}
+/-- The rows of a query over its own dataset: `Eval.runQuery` on `queryDataset`, built from the
+loaded graphs `gs` of its dataset clauses. -/
+def executeRows (D : Dataset) (sq : SQuery) (gs : List (IRI × Graph)) (q : Query) : List Mapping :=
+  Eval.runQuery (queryDataset D sq.dataset gs) q
+
+-- @tg: implements:: [[openspec:sparql-algebra#Evaluator over the query dataset]] {note: "executeRows_answer"}
+/-- The rows of a query are a correct answer over the dataset its clauses name (§13.2, §18.5). -/
+theorem executeRows_answer {D : Dataset} {sq : SQuery} {gs : List (IRI × Graph)} {q : Query}
+    (_h : sq.toAlgebra = .ok q) :
+    Spec.Answer (queryDataset D sq.dataset gs) q (executeRows D sq gs q) :=
+  runQuery_answer _ q
+
 -- @tg: implements:: [[openspec:sparql-syntax#Translation to the algebra]] {note: "query forms"}
-/-- Run a parsed query on a dataset. `load` reads the graph an IRI of FROM or FROM NAMED names. -/
-def execute (D : Dataset) (sq : SQuery) (load : IRI → Except String Graph := fun _ => .error "no loader") :
+/-- Answer a parsed query on a dataset, given the loaded graphs `gs` of its dataset clauses: the
+rows come from `executeRows`, then the query form builds the answer. Pure. -/
+def executeWith (D : Dataset) (sq : SQuery) (gs : List (IRI × Graph) := []) :
     Except String Answer := do
-  let D ← if sq.dataset.isEmpty then pure D else do
-    let mut quads : List Quad := []
-    for ((named, i), k) in sq.dataset.zipIdx do
-      let g ← load i
-      let g := renameBNodes s!"g{k}_" g
-      quads := quads ++ g.toList.map fun t => Quad.ofTriple t (if named then some (.iri i) else none)
-    pure (Dataset.ofList quads)
   let q ← sq.toAlgebra
-  let rows := Eval.runQuery D q
+  let rows := executeRows D sq gs q
   match sq.form with
   | .select _ _ proj =>
     let vars := match proj with
@@ -60,8 +82,18 @@ def execute (D : Dataset) (sq : SQuery) (load : IRI → Except String Graph := f
         | .term t => [t]
         | .var v => rows.filterMap (·.find? v)
       | none => rows.flatMap (·.toList.map (·.2))
-    let g := D.defaultGraph
+    let g := (queryDataset D sq.dataset gs).defaultGraph
     return .graph (Graph.ofList (g.toList.filter fun t => terms.contains t.s))
+
+-- @tg: implements:: [[openspec:sparql-algebra#Evaluator over the query dataset]] {note: "execute"}
+/-- Run a parsed query on a dataset: load the graphs its `FROM` and `FROM NAMED` clauses name
+with `load` (`loadGraphs`), then answer it over `queryDataset` (`executeWith`). -/
+def execute (D : Dataset) (sq : SQuery)
+    (load : IRI → IO (Except String Graph) := fun i => pure (.error s!"no loader for <{i.val}>")) :
+    IO (Except String Answer) := do
+  match ← loadGraphs load sq.dataset with
+  | .error e => return .error e
+  | .ok gs => return executeWith D sq gs
 
 /-! ## The command line -/
 
@@ -84,6 +116,22 @@ def loadDataset (path : System.FilePath) : IO (Except String Dataset) := do
     | some "rdf" => (RdfXml.parseTriples src base).map ofTriples |>.mapError toString
     | _ => (Turtle.parseTriples src base).map ofTriples |>.mapError toString
 
+-- @tg: implements:: [[openspec:sparql-syntax#SPARQL command line]] {note: "FROM loader"}
+/-- The command line's loader for an IRI of a dataset clause: the named graph of that name in the
+store `D` if there is one, as oxilite does; otherwise, for a `file:` IRI, the default graph of
+that file read by extension (`loadDataset`); otherwise an error naming the IRI. There is no
+network access. -/
+def storeLoader (D : Dataset) (i : IRI) : IO (Except String Graph) := do
+  if D.graphNames.contains (.iri i) then return .ok (D.namedGraph (.iri i))
+  let path? := if i.val.startsWith "file://" then some (i.val.drop 7).toString
+    else if i.val.startsWith "file:" then some (i.val.drop 5).toString else none
+  match path? with
+  | some path =>
+    return match ← loadDataset path with
+      | .ok d => .ok d.defaultGraph
+      | .error e => .error s!"FROM <{i.val}>: {e}"
+  | none => return .error s!"FROM <{i.val}>: not a graph of the store and not a file: IRI"
+
 -- @tg: implements:: [[openspec:sparql-syntax#SPARQL command line]]
 /-- `leanrdf-sparql query --location FILE --query Q [--results-format F]`: the exit code and
 the output. -/
@@ -105,7 +153,7 @@ def runCommand (args : List String) : IO (UInt32 × String) := do
     let sq ← match parseQuery qtext ("file://" ++ loc) with
       | .ok q => pure q
       | .error e => return (3, s!"error: query {e}")
-    match execute D sq with
+    match ← execute D sq (storeLoader D) with
     | .error e => return (3, s!"error: {e}")
     | .ok ans =>
       let out := match ans, fmt with

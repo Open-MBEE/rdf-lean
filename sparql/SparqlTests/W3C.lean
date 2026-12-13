@@ -110,6 +110,23 @@ def answersMatch (actual expected : Answer) : Bool :=
   | .graph a, .graph b => a.size == b.size && triplesMatch [] a.toList b.toList
   | _, _ => false
 
+/-- Sequence equality of solution lists up to a blank-node bijection: the `k`-th row against the
+`k`-th row. -/
+def rowsMatchSeq (vars : List Var) : BMap → List Mapping → List Mapping → Bool
+  | _, [], [] => true
+  | μ, a :: as, b :: bs =>
+    match rowMatch vars μ a b with
+    | some μ' => rowsMatchSeq vars μ' as bs
+    | none => false
+  | _, _, _ => false
+
+/-- `answersMatch`, but solutions are compared as sequences when `ordered` (a query with
+ORDER BY). -/
+def answersMatchOrdered (ordered : Bool) (actual expected : Answer) : Bool :=
+  match ordered, actual, expected with
+  | true, .solutions va ra, .solutions ve re => rowsMatchSeq (dedup (va ++ ve)) [] ra re
+  | _, _, _ => answersMatch actual expected
+
 /-- A result set written in RDF with the `rs:` vocabulary. -/
 def answerOfRdf (g : Graph) : Except String Answer := do
   let some rsNode := g.toList.find? (fun t => t.p == .iri Vocab.rdf.type && t.o == rs "ResultSet") |>.map (·.s)
@@ -205,20 +222,12 @@ def runEntry (dir : String) (g : Graph) (entry : Term) : IO (String × Outcome) 
             | .ok dg => quads := quads ++ dg.toList.map (Quad.ofTriple · (some d))
             | .error e => return (key, .fail e)
           | _ => pure ()
-        -- FROM graphs, loaded before running
+        -- FROM graphs: a graph of the test's dataset, else the local test file
         let testData := Dataset.ofList quads
-        let mut fromGraphs : List (IRI × Graph) := []
-        for (_, i) in sq.dataset do
-          if testData.graphNames.contains (.iri i) then continue
-          match ← loadIri i.val with
-          | .ok dg => fromGraphs := fromGraphs ++ [(i, dg)]
-          | .error e => return (key, .fail s!"FROM: {e}")
-        let load : IRI → Except String Graph := fun i =>
-          if testData.graphNames.contains (.iri i) then .ok (testData.namedGraph (.iri i))
-          else match fromGraphs.lookup i with
-            | some dg => .ok dg
-            | none => .error s!"unknown graph {i.val}"
-        match execute (Dataset.ofList quads) sq load with
+        let load : IRI → IO (Except String Graph) := fun i =>
+          if testData.graphNames.contains (.iri i) then pure (.ok (testData.namedGraph (.iri i)))
+          else return (← loadIri i.val).mapError (s!"FROM: " ++ ·)
+        match ← execute testData sq load with
         | .error e => return (key, .fail s!"execution failed: {e}")
         | .ok actual =>
           let some rIri := object? g entry (mf "result") | return (key, .fail "no result")

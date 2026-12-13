@@ -371,7 +371,7 @@ Capabilities `rdf-xml` and `sparql-syntax`.
 
 ## complete-sparql-datasets
 
-V6b: SPARQL `FROM` and `FROM NAMED` with a proven query dataset, loaded from the store or from files. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+V6b: SPARQL `FROM` and `FROM NAMED` with a proven query dataset, loaded from the store or from files; every W3C evaluation test compared with oxilite. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
 Capabilities `sparql-algebra` and `sparql-syntax`. Depends on [[changes#add-rdf-xml]].
 

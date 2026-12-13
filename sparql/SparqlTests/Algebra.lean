@@ -79,6 +79,24 @@ private def patterns : List Pattern :=
 /-- info: 'LeanRDF.Sparql.runQuery_answer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms runQuery_answer
 
+-- @tg: verifies:: [[openspec:sparql-algebra#Query datasets#Dataset theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Sparql.queryDataset_nil' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms queryDataset_nil
+/-- info: 'LeanRDF.Sparql.renameApart_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms renameApart_injective
+/-- info: 'LeanRDF.Sparql.mem_defaultGraph_queryDataset' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms mem_defaultGraph_queryDataset
+/-- info: 'LeanRDF.Sparql.mem_graphNames_queryDataset' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms mem_graphNames_queryDataset
+/-- info: 'LeanRDF.Sparql.mem_namedGraph_queryDataset' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms mem_namedGraph_queryDataset
+/-- info: 'LeanRDF.Sparql.namedGraph_queryDataset_iso' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms namedGraph_queryDataset_iso
+
+-- @tg: verifies:: [[openspec:sparql-algebra#Evaluator over the query dataset#The answer theorem covers FROM]] {level: unit}
+/-- info: 'LeanRDF.Sparql.executeRows_answer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms executeRows_answer
+
 private def noEx : Pattern → Bool := fun _ => false
 private def evalE (e : Expr) (μ : Mapping := Mapping.empty) : Option Term := (e.eval noEx μ).toOption
 

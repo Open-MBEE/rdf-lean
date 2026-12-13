@@ -80,7 +80,7 @@ Paths, grouping and subqueries use operators that both sides share. For them the
 - **Patterns:** basic graph patterns, `OPTIONAL`, `UNION`, `MINUS`, `FILTER`, `BIND`, `VALUES`, `GRAPH`, `EXISTS` and `NOT EXISTS`, property paths (sequence, alternative, inverse, `*`, `+`, `?`, negated property sets) and subqueries.
 - **Aggregates:** `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `SAMPLE` and `GROUP_CONCAT`, with `GROUP BY`, `HAVING` and `DISTINCT`.
 - **Functions:** the SPARQL 1.1 function library, including string, numeric, date-time, hash (`MD5`, `SHA1`, `SHA256`, `SHA384`, `SHA512`), `REGEX` and `REPLACE`, `IRI`, `BNODE`, `STRDT`, `STRLANG`, `UUID` and the casts.
-- **W3C suite:** 97 syntax tests and 257 evaluation tests of SPARQL 1.1 Query pass. The skip list (`sparql/SparqlTests/data/skip.txt`) holds only subqueries whose data is in RDF/XML, which LeanRDF does not parse. A skipped test that starts passing fails the build.
+- **W3C suite:** 97 syntax tests and 267 evaluation tests of SPARQL 1.1 Query pass. The skip list (`sparql/SparqlTests/data/skip.txt`) is empty: the subqueries whose data and results are RDF/XML are read with `RdfXml.parse`. A skipped test that starts passing fails the build.
 - **Not supported:** SPARQL Update, `SERVICE`, entailment regimes, and loading `FROM` graphs from the command line.
 
 ## Errors in aggregates
@@ -89,4 +89,4 @@ LeanRDF follows §18.5 literally: an error among an aggregate's values (includin
 
 ## Comparing with oxilite
 
-`scripts/sparql-diff.sh /path/to/oxilite` runs every evaluation test on both engines and writes `sparql/diff-report.md`. A difference counts as a LeanRDF bug only when oxilite matches the W3C expected result and LeanRDF does not. The current report has no LeanRDF bugs and five oxilite differences.
+`scripts/sparql-diff.sh /path/to/oxilite` runs every evaluation test on both engines and writes `sparql/diff-report.md`. A difference counts as a LeanRDF bug only when oxilite matches the W3C expected result and LeanRDF does not. The current report, against oxilite 0.10.0, has no LeanRDF bugs and five oxilite differences, and compares every test but the four with a `FROM` clause.

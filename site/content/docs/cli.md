@@ -16,7 +16,7 @@ Seven executables ship with LeanRDF. Run them with `lake exe NAME` in their pack
 
 A `1` is never a claim that something is false. LeanRDF proves that certified things hold, but its rules are not proven complete, so "not derived" only reports that the search found nothing.
 
-Input formats are chosen by file extension: `.nt` is N-Triples, `.nq` N-Quads, `.trig` TriG, and anything else is read as Turtle with the file's `file://` path as base IRI. The demo reads N-Triples only; `leanrdf-check` reads Turtle for `.ttl` and N-Triples otherwise.
+Input formats are chosen by file extension: `.nt` is N-Triples, `.nq` N-Quads, `.trig` TriG, `.rdf` RDF/XML (in `leanrdf-sparql`), and anything else is read as Turtle with the file's `file://` path as base IRI. The demo reads N-Triples only; `leanrdf-check` reads Turtle for `.ttl` and N-Triples otherwise.
 
 ## leanrdf-demo
 
@@ -109,7 +109,7 @@ A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumpti
 leanrdf-sparql query --location FILE --query QUERY [--results-format FORMAT]
 ```
 
-Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL semantics. `FORMAT` is `json` (the default), `xml`, `csv` or `tsv`. The flags follow oxilite's and Oxigraph's. `FILE` may be N-Triples, N-Quads, Turtle or TriG. `QUERY` is the query text, not a file name, so use `--query "$(cat q.rq)"`.
+Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL semantics. `FORMAT` is `json` (the default), `xml`, `csv` or `tsv`. The flags follow oxilite's and Oxigraph's. `FILE` may be N-Triples, N-Quads, Turtle, TriG or RDF/XML (`.rdf`). `QUERY` is the query text, not a file name, so use `--query "$(cat q.rq)"`.
 
 | Query form | Output |
 |---|---|

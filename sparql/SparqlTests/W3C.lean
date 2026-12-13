@@ -33,11 +33,12 @@ partial def listItems (g : Graph) (l : Term) : List Term :=
 def localPath (iri : String) : Option System.FilePath :=
   if iri.startsWith webBase then some (dataDir / (iri.drop webBase.length).toString) else none
 
-/-- Parse an RDF file by extension. -/
+-- @tg: implements:: [[openspec:sparql-syntax#SPARQL W3C conformance]]
+/-- Parse an RDF file by extension: N-Triples, RDF/XML or Turtle. -/
 def parseGraph (path : System.FilePath) (src : String) (base : String) : Except String Graph :=
   match path.extension with
   | some "nt" => (NTriples.parse src).mapError toString
-  | some "rdf" => .error "rdfxml"
+  | some "rdf" => (RdfXml.parse src base).mapError toString
   | _ => (Turtle.parse src base).mapError toString
 
 def loadIri (iri : String) : IO (Except String Graph) := do
@@ -141,7 +142,6 @@ def readExpected (path : System.FilePath) (iri : String) (src : String) : Except
   | some "srx" => Answer.ofXml src
   | some "srj" => Answer.ofJson src
   | some "tsv" => Answer.ofTsv src
-  | some "rdf" => .error "rdfxml"
   | _ => do answerOfRdf (← parseGraph path src iri)
 
 /-! ## Running the suite -/
@@ -196,14 +196,14 @@ def runEntry (dir : String) (g : Graph) (entry : Term) : IO (String × Outcome) 
             else
             match ← loadIri i.val with
             | .ok dg => quads := quads ++ dg.toList.map (Quad.ofTriple · none)
-            | .error e => return (key, if e == "rdfxml" then .unsupported "rdfxml" else .fail e)
+            | .error e => return (key, .fail e)
           | _ => pure ()
         for d in objects g a (qt "graphData") do
           match d with
           | .iri i =>
             match ← loadIri i.val with
             | .ok dg => quads := quads ++ dg.toList.map (Quad.ofTriple · (some d))
-            | .error e => return (key, if e == "rdfxml" then .unsupported "rdfxml" else .fail e)
+            | .error e => return (key, .fail e)
           | _ => pure ()
         -- FROM graphs, loaded before running
         let testData := Dataset.ofList quads
@@ -234,7 +234,6 @@ def runEntry (dir : String) (g : Graph) (entry : Term) : IO (String × Outcome) 
                 | [] => []
               return (key, if norm ours == norm theirs then .pass else .fail s!"CSV differs:\n{actual.toCsv}")
             match readExpected rpath riri rsrc with
-            | .error "rdfxml" => return (key, .unsupported "rdfxml")
             | .error e => return (key, .fail s!"expected result: {e}")
             | .ok expected =>
               return (key, if answersMatch actual expected then .pass else
@@ -265,7 +264,7 @@ def skipList : IO (List (String × String)) := do
       | k :: r :: _ => some (k, r)
       | _ => none
 
-def allowedReasons : List String := ["update", "service", "entailment", "hash-function", "rdfxml"]
+def allowedReasons : List String := ["update", "service", "entailment", "hash-function"]
 
 /-- Run some directories; the counts of passes, and the problems. -/
 def check (dirs : List String) : IO (Nat × Nat × List String) := do
@@ -302,7 +301,8 @@ namespace LeanRDF.Sparql.W3C
 #eval runChecked ["syntax-query"]
 
 -- @tg: verifies:: [[openspec:sparql-syntax#SPARQL W3C conformance#Evaluation tests]] {level: integration}
-/-- info: (257, 10) -/
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL W3C conformance#Subqueries over RDF/XML data pass]] {level: integration}
+/-- info: (267, 0) -/
 #guard_msgs in
 #eval runChecked queryDirs
 

@@ -69,7 +69,9 @@ def execute (D : Dataset) (sq : SQuery) (load : IRI → Except String Graph := f
 without building and listing the graph first. -/
 def ofTriples (ts : Array Triple) : Dataset := Dataset.ofList (ts.toList.map (Quad.ofTriple · none))
 
-/-- Read an RDF file as a dataset, by extension: N-Triples, N-Quads, Turtle or TriG. -/
+-- @tg: implements:: [[openspec:sparql-syntax#SPARQL command line]]
+/-- Read an RDF file as a dataset, by extension: N-Triples (`.nt`), N-Quads (`.nq`), TriG
+(`.trig`), RDF/XML (`.rdf`) or Turtle (any other). -/
 def loadDataset (path : System.FilePath) : IO (Except String Dataset) := do
   let src ← match ← (IO.FS.readFile path).toBaseIO with
     | .ok s => pure s
@@ -79,6 +81,7 @@ def loadDataset (path : System.FilePath) : IO (Except String Dataset) := do
     | some "nt" => (NTriples.parseTriples src).map ofTriples |>.mapError toString
     | some "nq" => (NQuads.parse src).mapError toString
     | some "trig" => (TriG.parse src base).mapError toString
+    | some "rdf" => (RdfXml.parseTriples src base).map ofTriples |>.mapError toString
     | _ => (Turtle.parseTriples src base).map ofTriples |>.mapError toString
 
 -- @tg: implements:: [[openspec:sparql-syntax#SPARQL command line]]

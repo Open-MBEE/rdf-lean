@@ -15,6 +15,8 @@ public import LeanRDF.Parse.Turtle.Parser
 public import LeanRDF.Parse.NQuads.Parser
 public import LeanRDF.Parse.NQuads.Serializer
 public import LeanRDF.Parse.TriG.Parser
+public import LeanRDF.Parse.Xml.Reader
+public import LeanRDF.Parse.RdfXml.Parser
 public import LeanRDF.Xsd.Compare
 public import LeanRDF.Text.Regex
 public import LeanRDF.Text.Hash

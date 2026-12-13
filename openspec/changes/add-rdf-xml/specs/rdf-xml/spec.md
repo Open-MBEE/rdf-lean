@@ -35,7 +35,7 @@
 - **THEN** the document's `_:genid1` is kept, and the anonymous node gets another label
 
 ### Requirement: RDF 1.2 additions to RDF XML
-`RdfXml.parse` SHALL read the RDF 1.2 XML Syntax productions: `rdf:parseType="Triple"` giving a triple term, `rdf:annotation` and `rdf:annotationNodeID` giving a reifier, and `its:dir` giving a base direction. It SHALL read them only under an in-scope `rdf:version`: `its:dir` from `1.2-basic`, the others from `1.2`. Without an announcement, or under `1.1`, it SHALL read the document by the RDF 1.1 grammar.
+`RdfXml.parse` SHALL read the RDF 1.2 XML Syntax productions: `rdf:parseType="Triple"` giving a triple term, `rdf:annotation` and `rdf:annotationNodeID` giving a reifier, and `its:dir` giving a base direction. As the W3C RDF 1.2 RDF/XML suite does, it SHALL read annotations in every document, `its:dir` only under an in-scope `rdf:version` of `1.2-basic` or above, and `rdf:parseType="Triple"` only under `1.2` or a higher value, ignoring the property element otherwise.
 
 #### Scenario: An annotated property element
 - **WHEN** under `rdf:version="1.2"`, a property element `ex:p` with `rdf:resource="http://example.org/b"` and `rdf:annotationNodeID="r"` is parsed on subject `ex:a`
@@ -57,9 +57,17 @@
 - **WHEN** under `rdf:version="1.2"` and `its:version="2.0"`, `<ex:p xml:lang="ar" its:dir="rtl">مرحبا</ex:p>` is parsed
 - **THEN** the object is a directional language-tagged string with tag `ar` and direction `rtl`
 
-#### Scenario: Without an announcement the RDF 1.1 grammar applies
+#### Scenario: Without an announcement parseType Triple is ignored
 - **WHEN** the `parseType="Triple"` element above is parsed with no `rdf:version` in scope
-- **THEN** it is read as RDF 1.1 reads an unknown parse type, as `rdf:parseType="Literal"`, and the object is an XML literal
+- **THEN** the graph is empty: neither the triple term nor `ex:s ex:q ex:o` is in it
+
+#### Scenario: A direction needs an announcement
+- **WHEN** `<ex:p xml:lang="ar" its:dir="rtl">مرحبا</ex:p>` is parsed with no `rdf:version` in scope
+- **THEN** the object is the language-tagged string with tag `ar` and no direction
+
+#### Scenario: Annotations need no announcement
+- **WHEN** the property element of `An IRI reifier` is parsed with no `rdf:version` in scope
+- **THEN** the graph has `ex:a ex:p ex:b` and `ex:r rdf:reifies <<( ex:a ex:p ex:b )>>`
 
 #### Scenario: RDF 1.1 documents are unchanged
 - **WHEN** a document of the RDF 1.1 RDF/XML suite, which has no `rdf:version`, is parsed

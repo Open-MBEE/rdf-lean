@@ -50,28 +50,33 @@ IRIs are resolved with `LeanRDF.Turtle.resolve`, and literals are built with the
 
 ### The version announcement gates RDF 1.2 in RDF/XML
 
-The parser keeps the `rdf:version` in scope on each node element, as it keeps `xml:lang` and `xml:base`:
-- no announcement, or `1.1`: the RDF 1.1 grammar. `rdf:parseType="Triple"` is read as `Literal`, as §7.2.20 of RDF 1.1 says for every unknown parse type, and the other new attributes have their RDF 1.1 reading;
-- `1.2-basic`: `its:dir` is read; triple terms and annotations are not;
+The parser keeps the `rdf:version` in scope on each element, as it keeps `xml:lang` and `xml:base`:
+- no announcement, or `1.1`: `its:dir` and `its:version` are ignored (W3C test `rdf12-xml-dir-02`), and a property element with `rdf:parseType="Triple"` is ignored, with its content (W3C test `rdf12-xml-tt-01`, "Ignored triple term", expects the empty graph);
+- `1.2-basic`: `its:dir` is read; `rdf:parseType="Triple"` is not;
 - `1.2`, or any other value: every RDF 1.2 production is read. §3.1 leaves other values undefined; reading them as `1.2` matches "1.2 or greater" in §6.2.26.
+
+`rdf:annotation` and `rdf:annotationNodeID` are read in every document. §6.2.26 and §6.2.27 say they "MAY be ignored unless rdf:version is 1.2 or greater", so reading them always conforms, and the W3C RDF 1.2 suite requires it: its 17 annotation tests (`rdf12-xml-an-*`) carry no `rdf:version`.
+
+The first version of this decision gated annotations too, and read an ungated `rdf:parseType="Triple"` as `Literal` by RDF 1.1 §7.2.20. The vendored W3C RDF 1.2 suite disagrees on both points; as the risk below says, the test wins.
 
 `its:version` is read where `its:dir` is. An absent `its:version` is taken as `2.0` (§5.1.2); another value is a `ParseError`, since `its:dir` is defined only by ITS 2.0. An `its:dir` value other than `ltr`, `rtl` or the empty string is a `ParseError`.
 
 - **Alternative rejected:** read the announcement as a hint, as Turtle does ([[decisions#Version announcements are hints]]). In Turtle, the RDF 1.2 syntax was not valid RDF 1.1, so reading it always changes no RDF 1.1 document. In RDF/XML, `rdf:parseType="Triple"` and `rdf:annotation` already have an RDF 1.1 reading, so an RDF 1.1 document would give another graph.
-- **Reason:** every RDF 1.1 document gives the RDF 1.1 graph, and every announced RDF 1.2 document gives the RDF 1.2 graph. It narrows [[decisions#Version announcements are hints]] to Turtle and TriG; the new decision records this with an `amends` edge to it. Motivated by the new constraint *RDF/XML grammar* (§3.1, §6.2.26).
+- **Reason:** every RDF 1.1 document of the W3C suite gives the RDF 1.1 graph, and every announced RDF 1.2 document gives the RDF 1.2 graph; where the suite reads an RDF 1.2 production without an announcement, the parser follows it. It narrows [[decisions#Version announcements are hints]] to Turtle and TriG; the new decision records this with an `amends` edge to it. Motivated by the new constraint *RDF/XML grammar* (§3.1, §6.2.26).
 
 ## Constraints
 
 - New Constraint *RDF/XML grammar*: RDF 1.1 XML Syntax (W3C Recommendation, 25 February 2014) §2 and §7, and RDF 1.2 XML Syntax (W3C Working Draft, 10 December 2026) §2.8, §2.19, §2.20, §3.1, §5.1.2 and §6.2. It constrains [[openspec:rdf-xml#RDF XML parsing]] and [[openspec:rdf-xml#RDF 1.2 additions to RDF XML]] `{strength: must}`.
 - New Constraint *XML 1.0 and Namespaces in XML*: XML 1.0 (Fifth Edition) §2 to §4, and Namespaces in XML 1.0. It constrains [[openspec:rdf-xml#XML reader]] `{strength: must}`.
 - [[constraints#RFC 3986 reference resolution]] binds `xml:base`, `rdf:about` and `rdf:resource`.
+- Until this change is archived, `tg check` does not resolve links from `tg.md/` to its requirements, so in `tg.md/constraints.md` the two new constraints point their `constrains` edges at the decisions that realize those requirements, and name the requirements in a `note`.
 
 ## Risks / Trade-offs
 
 - **RDF/XML is a large grammar.** `rdf:ID` uniqueness, the reserved names, `rdf:li` numbering and the XML-literal canonicalization each have W3C negative tests. → The suite is vendored and run on every `lake test`, as for Turtle. A failure is either fixed or skipped with a named reason.
 - **RDF 1.2 XML Syntax is a Working Draft.** Its productions or its version rules may change. → The RDF 1.2 suite is vendored at a fixed commit, and the requirement names that suite. A change in the draft is a later change here.
-- **The gate may disagree with the W3C RDF 1.2 suite.** If a positive test uses an RDF 1.2 production without an announcement, the gate fails it. → The test wins: the decision is amended, as [[decisions#Version announcements are hints]] already does for Turtle.
+- **The gate may disagree with the W3C RDF 1.2 suite.** If a positive test uses an RDF 1.2 production without an announcement, the gate fails it. → The test wins: the decision is amended, as [[decisions#Version announcements are hints]] already does for Turtle. This happened for annotations and for an ungated `rdf:parseType="Triple"`; see the decision above.
 
 ## Open Questions
 
-- Whether `1.2-basic` documents may carry `rdf:annotation` with only IRI reifiers. The draft gates annotations on "1.2 or greater"; this design follows it.
+- Resolved: whether `1.2-basic` documents may carry `rdf:annotation`. Annotations are read in every document, as the W3C RDF 1.2 suite reads them.

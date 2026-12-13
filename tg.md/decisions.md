@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml]
 ---
 # Decisions
 
@@ -437,13 +437,14 @@ SPARQL 1.1 queries are parsed by a hand-written recursive-descent parser, transl
 
 **Context.** The proven core needs real queries: the W3C suite and oxilite both speak full SPARQL, with property paths, aggregates and subqueries that the core semantics leaves out.
 
-**Decision.** Paths, grouping with aggregates and subqueries are pattern constructors whose operators are shared by the specification and the evaluator, applied to the evaluator's sub-results on both sides, so `evalN_perm` stays unconditional and says nothing about them. MD5 and the SHA functions are implemented, so the only skips are subqueries whose expected results are RDF/XML. A test on the skip list that passes fails the build. `scripts/sparql-diff.sh` runs every evaluation test on oxilite too; the committed `sparql/diff-report.md` lists the differences, and a difference counts as a LeanRDF bug only if oxilite matches the expected result and LeanRDF does not.
+**Decision.** Paths, grouping with aggregates and subqueries are pattern constructors whose operators are shared by the specification and the evaluator, applied to the evaluator's sub-results on both sides, so `evalN_perm` stays unconditional and says nothing about them. MD5 and the SHA functions are implemented, and RDF/XML data is read with `RdfXml.parse`, so the skip list is empty. A test on the skip list that passes fails the build. `scripts/sparql-diff.sh` runs every evaluation test on oxilite too; the committed `sparql/diff-report.md` lists the differences, and a difference counts as a LeanRDF bug only if oxilite matches the expected result and LeanRDF does not.
 
-**Consequences.** 97 of 97 syntax tests and 257 evaluation tests pass (10 skipped for RDF/XML). Against oxilite 0.9.1, 234 tests agree, LeanRDF has no bug, and five oxilite differences and one oxilite parse error are leads for oxilite.
+**Consequences.** 97 of 97 syntax tests and 267 evaluation tests pass, none skipped. Against oxilite 0.10.0, 244 tests agree, the ten RDF/XML subqueries among them, LeanRDF has no bug, five oxilite differences and one oxilite parse error are leads for oxilite, and the four tests with `FROM` are not compared.
 
 - motivated_by:: [[decisions#A proven reference evaluator for SPARQL]] {weight: primary}
 - motivated_by:: [[constraints#SPARQL grammar]]
 - motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]]
+- changed_by:: [[changes#add-rdf-xml]] {note: "no rdfxml skips; the subqueries are compared"}
 
 ## OWL 2 RL as sound rules over a subset of the RDF-Based conditions
 
@@ -699,11 +700,12 @@ flowchart TD
 
 **Decision.** No mode switch, and no rejection of unknown labels. If a W3C negative test requires otherwise, the test wins and this decision is amended.
 
-**Consequences.** One parser for every document. Basic conformance is a property of the result, decided by `Graph.Basic`.
+**Consequences.** One parser for every document. Basic conformance is a property of the result, decided by `Graph.Basic`. This holds for Turtle and TriG; RDF/XML gates two RDF 1.2 productions on the announcement ([[decisions#The version announcement gates RDF 1.2 in RDF/XML]]).
 
 - motivated_by:: [[constraints#Turtle 1.2 grammar]] {weight: primary}
 - motivated_by:: [[constraints#RDF 1.2 conformance levels]]
 - introduced_by:: [[changes#add-rdf12-syntax]]
+- changed_by:: [[changes#add-rdf-xml]] {note: "now for Turtle and TriG only"}
 
 ## Generated reifiers share the genid scheme
 
@@ -1279,14 +1281,15 @@ With three recognized datatypes, the only ill-typed literals are `xsd:string` li
 
 The approved W3C OWL 2 inconsistency tests in which the fixed-arity clash rules find a clash are vendored and run. Every other test is listed with the reason it is not run.
 
-**Context.** The OWL 2 test suite is a static RDF/XML manifest whose premises are RDF/XML literals. LeanRDF reads no RDF/XML, and most inconsistency tests need list rules, datatypes or reasoning outside OWL 2 RL.
+**Context.** The OWL 2 test suite is a static RDF/XML manifest whose premises are RDF/XML literals. LeanRDF read no RDF/XML when the tests were selected, and most inconsistency tests need list rules, datatypes or reasoning outside OWL 2 RL.
 
 **Decision.** The premises were converted to N-Triples once, offline, with oxigraph 0.5.7, and the clash search was run over every approved premise. The 27 it decides are vendored in `elpi/BridgeTests/data/owl2-inconsistency/`. `index.tsv` lists all 128 tests, and the bridge tests require an accepted clash certificate for each of the 27.
 
-**Consequences.** The selection is reproducible, and a regression in the search or the checker fails the build. The 78 approved tests without a clash are recorded as not decided, never as consistent. They use 11 of the 12 clash rules; `cls-maxqc2` is exercised by the unit tests only.
+**Consequences.** The selection is reproducible, and a regression in the search or the checker fails the build. The 78 approved tests without a clash are recorded as not decided, never as consistent. They use 11 of the 12 clash rules; `cls-maxqc2` is exercised by the unit tests only. The core now reads RDF/XML ([[decisions#RDF/XML in the core package on its own XML reader]]); the offline conversion stays until a follow-up reads the suite directly.
 
 - motivated_by:: [[decisions#Inconsistency is checked before entailment]]
 - introduced_by:: [[changes#add-inconsistency-certificates]]
+- changed_by:: [[changes#add-rdf-xml]] {note: "LeanRDF reads RDF/XML; the conversion stays for now"}
 
 ## Countermodels as finite presentations
 
@@ -1831,3 +1834,33 @@ The procedure and the `leanrdf-decide` tool live in the package `decide/`, which
 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## RDF/XML in the core package on its own XML reader
+
+`LeanRDF.Xml` reads XML 1.0 with namespaces, and `LeanRDF.RdfXml.parse src base` builds a graph from it by RDF 1.1 XML Syntax §7, both hand-written in the core package.
+
+**Context.** The W3C SPARQL subqueries and the OWL 2 test suite are RDF/XML, and the core read only N-Triples, N-Quads, Turtle and TriG.
+
+**Decision.** `LeanRDF/Parse/Xml/Reader.lean` reads elements, attributes, character data, CDATA, comments, processing instructions, character references and the internal general entities of a `DOCTYPE`; external entities, external DTD subsets and parameter-entity references are rejected, and entity expansion is bounded. `LeanRDF/Parse/RdfXml/Parser.lean` resolves IRIs with `Turtle.resolve`, builds literals with the Core smart constructors, renames generated blank nodes to `genidN` avoiding document labels, checks `rdf:ID` uniqueness, and writes the XML literal of `parseType="Literal"` by exclusive canonicalization with comments. Rejected: the reader in `leanrdf-sparql` (`leanrdf-owl` does not require it), a `leanrdf-rdfxml` package (one more `require` for a parser like the four in core) and an external XML library.
+
+**Consequences.** All 166 entries of the W3C RDF 1.1 RDF/XML suite and all 31 of the RDF 1.2 suite pass with empty skip lists, so no XML-literal simplification is recorded. `leanrdf-sparql` reads `.rdf` files. Attribute defaults declared in an internal subset are not applied.
+
+- motivated_by:: [[decisions#Dependency-free core package]] {weight: primary}
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]]
+- motivated_by:: [[constraints#RDF/XML grammar]]
+- motivated_by:: [[constraints#XML 1.0 and Namespaces in XML]]
+- introduced_by:: [[changes#add-rdf-xml]]
+
+## The version announcement gates RDF 1.2 in RDF/XML
+
+The in-scope `rdf:version` decides two RDF 1.2 productions: `its:dir` is read from `1.2-basic`, `rdf:parseType="Triple"` from `1.2` or another value. Annotations are read in every document.
+
+**Context.** In RDF/XML, `rdf:parseType="Triple"` already has an RDF 1.1 reading, so reading it always would change RDF 1.1 documents. RDF 1.2 XML Syntax §3.1 asks for an announcement; §6.2.26 lets a parser ignore annotations without one.
+
+**Decision.** Without an announcement, or under `1.1`, `its:dir` and `its:version` are dropped and a `parseType="Triple"` property element is ignored with its content. Under `1.2-basic` or above, `its:dir` must be `ltr`, `rtl` or empty and `its:version` must be `2.0`. The first design also gated annotations and read an ungated `parseType="Triple"` as `Literal`; the W3C RDF 1.2 suite disagrees (`rdf12-xml-an-*` carry no announcement, `rdf12-xml-tt-01` expects the empty graph), and the test won.
+
+**Consequences.** Every RDF 1.1 document of the W3C suite gives its RDF 1.1 graph, and every RDF 1.2 test passes.
+
+- motivated_by:: [[constraints#RDF/XML grammar]] {weight: primary}
+- amends:: [[decisions#Version announcements are hints]] {note: "RDF/XML gates its:dir and parseType Triple"}
+- introduced_by:: [[changes#add-rdf-xml]]

@@ -29,7 +29,9 @@ The suites are vendored under each package's test data, with their licences, and
 | RDF 1.1 N-Triples | 70 / 70 |
 | RDF 1.1 Turtle | 313 / 313 |
 | RDF 1.1 N-Quads, TriG | all pass |
-| SPARQL 1.1 Query | 97 syntax and 257 evaluation tests pass; 10 subqueries with RDF/XML data skipped |
+| RDF 1.1 RDF/XML | 126 evaluation and 40 negative tests, empty skip list |
+| RDF 1.2 RDF/XML | 29 evaluation and 2 negative tests, empty skip list |
+| SPARQL 1.1 Query | 97 syntax and 267 evaluation tests pass, empty skip list |
 | SHACL Core | 98 / 98, empty skip list |
 
 A test on a skip list that starts passing fails the build, so a skip list cannot outlive its reason.

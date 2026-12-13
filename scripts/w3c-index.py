@@ -13,6 +13,8 @@ the RDF 1.2 style (`:name`, `trs:name`) of naming entries are read. Usage:
   python3 scripts/w3c-index.py Tests/data/rdf12-n-triples/c14n
   python3 scripts/w3c-index.py Tests/data/rdf12-n-quads/syntax
   python3 scripts/w3c-index.py Tests/data/rdf12-n-quads/c14n
+  python3 scripts/w3c-index.py Tests/data/rdf-xml
+  python3 scripts/w3c-index.py Tests/data/rdf12-rdf-xml/eval
   python3 scripts/w3c-index.py elpi/BridgeTests/data/rdf12-semantics
 
 Entailment manifests (`mf:PositiveEntailmentTest`, `mf:NegativeEntailmentTest`) give lines
@@ -41,8 +43,14 @@ kinds = {
     "rdft:TestTrigNegativeEval": "negative",
     "rdft:TestNTriplesPositiveC14N": "c14n",
     "rdft:TestNQuadsPositiveC14N": "c14n",
+    "rdft:TestXMLEval": "eval",
+    "rdft:TestXMLNegativeSyntax": "negative",
 }
 entries = re.findall(r"^<#([^>]+)>\s+(?:rdf:type|a)\s+(\S+)\s*;(.*?)\n\s*\.\s*$", manifest, re.S | re.M)
+if not entries and "rdft:TestXML" in manifest:
+    # The RDF 1.1 RDF/XML manifest: comments hold sentences ending in `.`, so an entry ends
+    # at the `.` after its last IRI.
+    entries = re.findall(r"^<#([^>]+)>\s+(?:rdf:type|a)\s+([^\s;]+)\s*;(.*?>)\s*\.\s*$", manifest, re.S | re.M)
 if not entries:
     entries = re.findall(r"^<#([^>]+)>\s+(?:rdf:type|a)\s+(\S+)\s*;(.*?)\.\s*$", manifest, re.S | re.M)
 if not entries:

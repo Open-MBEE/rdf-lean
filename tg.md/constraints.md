@@ -174,6 +174,7 @@ Relative IRI references in Turtle resolve against the base by RFC 3986 §5.2, in
 
 - source:: RFC 3986 §5.2–§5.4; RDF 1.1 Turtle §6.3
 - constrains:: [[decisions#N-Triples first, native Turtle later]] {strength: must}
+- constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "xml:base, rdf:about, rdf:resource"}
 
 ## W3C tests reject colons in blank-node labels
 
@@ -482,3 +483,17 @@ The W3C RDF 1.2 semantics suite marks some tests as negative entailments: the da
 - constrains:: [[decisions#Canonical presentation from the closure]] {strength: must}
 - constrains:: [[decisions#Triple-term sorts keyed by component sorts]] {strength: must}
 
+## RDF/XML grammar
+
+RDF/XML is read by the grammar of RDF 1.1 XML Syntax §7, with the RDF 1.2 productions for triple terms, annotations, base direction and the version announcement.
+
+- source:: RDF 1.1 XML Syntax §2, §7 (W3C Recommendation, 25 February 2014); RDF 1.2 XML Syntax §2.8, §2.19, §2.20, §3.1, §5.1.2, §6.2 (Working Draft, 10 December 2026)
+- constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "requirement rdf-xml › RDF XML parsing"}
+- constrains:: [[decisions#The version announcement gates RDF 1.2 in RDF/XML]] {strength: must, note: "requirement rdf-xml › RDF 1.2 additions to RDF XML"}
+
+## XML 1.0 and Namespaces in XML
+
+RDF/XML documents are XML 1.0 documents with namespaces: well-formedness, references, entities and namespace resolution follow those two Recommendations.
+
+- source:: XML 1.0 (Fifth Edition) §2 to §4; Namespaces in XML 1.0 (Third Edition)
+- constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "requirement rdf-xml › XML reader"}

@@ -1,0 +1,166 @@
+eval amp-in-url/test001.rdf amp-in-url/test001.nt
+eval datatypes/test001.rdf datatypes/test001.nt
+eval datatypes/test002.rdf datatypes/test002.nt
+eval rdf-charmod-literals/test001.rdf rdf-charmod-literals/test001.nt
+eval rdf-charmod-uris/test001.rdf rdf-charmod-uris/test001.nt
+eval rdf-charmod-uris/test002.rdf rdf-charmod-uris/test002.nt
+negative rdf-containers-syntax-vs-schema/error001.rdf
+negative rdf-containers-syntax-vs-schema/error002.rdf
+eval rdf-containers-syntax-vs-schema/test001.rdf rdf-containers-syntax-vs-schema/test001.nt
+eval rdf-containers-syntax-vs-schema/test002.rdf rdf-containers-syntax-vs-schema/test002.nt
+eval rdf-containers-syntax-vs-schema/test003.rdf rdf-containers-syntax-vs-schema/test003.nt
+eval rdf-containers-syntax-vs-schema/test004.rdf rdf-containers-syntax-vs-schema/test004.nt
+eval rdf-containers-syntax-vs-schema/test006.rdf rdf-containers-syntax-vs-schema/test006.nt
+eval rdf-containers-syntax-vs-schema/test007.rdf rdf-containers-syntax-vs-schema/test007.nt
+eval rdf-containers-syntax-vs-schema/test008.rdf rdf-containers-syntax-vs-schema/test008.nt
+eval rdf-element-not-mandatory/test001.rdf rdf-element-not-mandatory/test001.nt
+eval rdf-node-element/test001.rdf rdf-node-element/test001.nt
+eval rdf-ns-prefix-confusion/test0001.rdf rdf-ns-prefix-confusion/test0001.nt
+eval rdf-ns-prefix-confusion/test0003.rdf rdf-ns-prefix-confusion/test0003.nt
+eval rdf-ns-prefix-confusion/test0004.rdf rdf-ns-prefix-confusion/test0004.nt
+eval rdf-ns-prefix-confusion/test0005.rdf rdf-ns-prefix-confusion/test0005.nt
+eval rdf-ns-prefix-confusion/test0006.rdf rdf-ns-prefix-confusion/test0006.nt
+eval rdf-ns-prefix-confusion/test0009.rdf rdf-ns-prefix-confusion/test0009.nt
+eval rdf-ns-prefix-confusion/test0010.rdf rdf-ns-prefix-confusion/test0010.nt
+eval rdf-ns-prefix-confusion/test0011.rdf rdf-ns-prefix-confusion/test0011.nt
+eval rdf-ns-prefix-confusion/test0012.rdf rdf-ns-prefix-confusion/test0012.nt
+eval rdf-ns-prefix-confusion/test0013.rdf rdf-ns-prefix-confusion/test0013.nt
+eval rdf-ns-prefix-confusion/test0014.rdf rdf-ns-prefix-confusion/test0014.nt
+negative rdfms-abouteach/error001.rdf
+negative rdfms-abouteach/error002.rdf
+negative rdfms-difference-between-ID-and-about/error1.rdf
+eval rdfms-difference-between-ID-and-about/test1.rdf rdfms-difference-between-ID-and-about/test1.nt
+eval rdfms-difference-between-ID-and-about/test2.rdf rdfms-difference-between-ID-and-about/test2.nt
+eval rdfms-difference-between-ID-and-about/test3.rdf rdfms-difference-between-ID-and-about/test3.nt
+eval rdfms-duplicate-member-props/test001.rdf rdfms-duplicate-member-props/test001.nt
+negative rdfms-empty-property-elements/error001.rdf
+negative rdfms-empty-property-elements/error002.rdf
+eval rdfms-empty-property-elements/test001.rdf rdfms-empty-property-elements/test001.nt
+eval rdfms-empty-property-elements/test002.rdf rdfms-empty-property-elements/test002.nt
+eval rdfms-empty-property-elements/test004.rdf rdfms-empty-property-elements/test004.nt
+eval rdfms-empty-property-elements/test005.rdf rdfms-empty-property-elements/test005.nt
+eval rdfms-empty-property-elements/test006.rdf rdfms-empty-property-elements/test006.nt
+eval rdfms-empty-property-elements/test007.rdf rdfms-empty-property-elements/test007.nt
+eval rdfms-empty-property-elements/test008.rdf rdfms-empty-property-elements/test008.nt
+eval rdfms-empty-property-elements/test010.rdf rdfms-empty-property-elements/test010.nt
+eval rdfms-empty-property-elements/test011.rdf rdfms-empty-property-elements/test011.nt
+eval rdfms-empty-property-elements/test012.rdf rdfms-empty-property-elements/test012.nt
+eval rdfms-empty-property-elements/test013.rdf rdfms-empty-property-elements/test013.nt
+eval rdfms-empty-property-elements/test014.rdf rdfms-empty-property-elements/test014.nt
+eval rdfms-empty-property-elements/test015.rdf rdfms-empty-property-elements/test015.nt
+eval rdfms-empty-property-elements/test016.rdf rdfms-empty-property-elements/test016.nt
+eval rdfms-empty-property-elements/test017.rdf rdfms-empty-property-elements/test017.nt
+eval rdfms-identity-anon-resources/test001.rdf rdfms-identity-anon-resources/test001.nt
+eval rdfms-identity-anon-resources/test002.rdf rdfms-identity-anon-resources/test002.nt
+eval rdfms-identity-anon-resources/test003.rdf rdfms-identity-anon-resources/test003.nt
+eval rdfms-identity-anon-resources/test004.rdf rdfms-identity-anon-resources/test004.nt
+eval rdfms-identity-anon-resources/test005.rdf rdfms-identity-anon-resources/test005.nt
+eval rdfms-not-id-and-resource-attr/test001.rdf rdfms-not-id-and-resource-attr/test001.nt
+eval rdfms-not-id-and-resource-attr/test002.rdf rdfms-not-id-and-resource-attr/test002.nt
+eval rdfms-not-id-and-resource-attr/test004.rdf rdfms-not-id-and-resource-attr/test004.nt
+eval rdfms-not-id-and-resource-attr/test005.rdf rdfms-not-id-and-resource-attr/test005.nt
+eval rdfms-para196/test001.rdf rdfms-para196/test001.nt
+negative rdfms-rdf-id/error001.rdf
+negative rdfms-rdf-id/error002.rdf
+negative rdfms-rdf-id/error003.rdf
+negative rdfms-rdf-id/error004.rdf
+negative rdfms-rdf-id/error005.rdf
+negative rdfms-rdf-id/error006.rdf
+negative rdfms-rdf-id/error007.rdf
+negative rdfms-rdf-names-use/error-001.rdf
+negative rdfms-rdf-names-use/error-002.rdf
+negative rdfms-rdf-names-use/error-003.rdf
+negative rdfms-rdf-names-use/error-004.rdf
+negative rdfms-rdf-names-use/error-005.rdf
+negative rdfms-rdf-names-use/error-006.rdf
+negative rdfms-rdf-names-use/error-007.rdf
+negative rdfms-rdf-names-use/error-008.rdf
+negative rdfms-rdf-names-use/error-009.rdf
+negative rdfms-rdf-names-use/error-010.rdf
+negative rdfms-rdf-names-use/error-011.rdf
+negative rdfms-rdf-names-use/error-012.rdf
+negative rdfms-rdf-names-use/error-013.rdf
+negative rdfms-rdf-names-use/error-014.rdf
+negative rdfms-rdf-names-use/error-015.rdf
+negative rdfms-rdf-names-use/error-016.rdf
+negative rdfms-rdf-names-use/error-017.rdf
+negative rdfms-rdf-names-use/error-018.rdf
+negative rdfms-rdf-names-use/error-019.rdf
+negative rdfms-rdf-names-use/error-020.rdf
+eval rdfms-rdf-names-use/test-001.rdf rdfms-rdf-names-use/test-001.nt
+eval rdfms-rdf-names-use/test-002.rdf rdfms-rdf-names-use/test-002.nt
+eval rdfms-rdf-names-use/test-003.rdf rdfms-rdf-names-use/test-003.nt
+eval rdfms-rdf-names-use/test-004.rdf rdfms-rdf-names-use/test-004.nt
+eval rdfms-rdf-names-use/test-005.rdf rdfms-rdf-names-use/test-005.nt
+eval rdfms-rdf-names-use/test-006.rdf rdfms-rdf-names-use/test-006.nt
+eval rdfms-rdf-names-use/test-007.rdf rdfms-rdf-names-use/test-007.nt
+eval rdfms-rdf-names-use/test-008.rdf rdfms-rdf-names-use/test-008.nt
+eval rdfms-rdf-names-use/test-009.rdf rdfms-rdf-names-use/test-009.nt
+eval rdfms-rdf-names-use/test-010.rdf rdfms-rdf-names-use/test-010.nt
+eval rdfms-rdf-names-use/test-011.rdf rdfms-rdf-names-use/test-011.nt
+eval rdfms-rdf-names-use/test-012.rdf rdfms-rdf-names-use/test-012.nt
+eval rdfms-rdf-names-use/test-013.rdf rdfms-rdf-names-use/test-013.nt
+eval rdfms-rdf-names-use/test-014.rdf rdfms-rdf-names-use/test-014.nt
+eval rdfms-rdf-names-use/test-015.rdf rdfms-rdf-names-use/test-015.nt
+eval rdfms-rdf-names-use/test-016.rdf rdfms-rdf-names-use/test-016.nt
+eval rdfms-rdf-names-use/test-017.rdf rdfms-rdf-names-use/test-017.nt
+eval rdfms-rdf-names-use/test-018.rdf rdfms-rdf-names-use/test-018.nt
+eval rdfms-rdf-names-use/test-019.rdf rdfms-rdf-names-use/test-019.nt
+eval rdfms-rdf-names-use/test-020.rdf rdfms-rdf-names-use/test-020.nt
+eval rdfms-rdf-names-use/test-021.rdf rdfms-rdf-names-use/test-021.nt
+eval rdfms-rdf-names-use/test-022.rdf rdfms-rdf-names-use/test-022.nt
+eval rdfms-rdf-names-use/test-023.rdf rdfms-rdf-names-use/test-023.nt
+eval rdfms-rdf-names-use/test-024.rdf rdfms-rdf-names-use/test-024.nt
+eval rdfms-rdf-names-use/test-025.rdf rdfms-rdf-names-use/test-025.nt
+eval rdfms-rdf-names-use/test-026.rdf rdfms-rdf-names-use/test-026.nt
+eval rdfms-rdf-names-use/test-027.rdf rdfms-rdf-names-use/test-027.nt
+eval rdfms-rdf-names-use/test-028.rdf rdfms-rdf-names-use/test-028.nt
+eval rdfms-rdf-names-use/test-029.rdf rdfms-rdf-names-use/test-029.nt
+eval rdfms-rdf-names-use/test-030.rdf rdfms-rdf-names-use/test-030.nt
+eval rdfms-rdf-names-use/test-031.rdf rdfms-rdf-names-use/test-031.nt
+eval rdfms-rdf-names-use/test-032.rdf rdfms-rdf-names-use/test-032.nt
+eval rdfms-rdf-names-use/test-033.rdf rdfms-rdf-names-use/test-033.nt
+eval rdfms-rdf-names-use/test-034.rdf rdfms-rdf-names-use/test-034.nt
+eval rdfms-rdf-names-use/test-035.rdf rdfms-rdf-names-use/test-035.nt
+eval rdfms-rdf-names-use/test-036.rdf rdfms-rdf-names-use/test-036.nt
+eval rdfms-rdf-names-use/test-037.rdf rdfms-rdf-names-use/test-037.nt
+eval rdfms-rdf-names-use/warn-001.rdf rdfms-rdf-names-use/warn-001.nt
+eval rdfms-rdf-names-use/warn-002.rdf rdfms-rdf-names-use/warn-002.nt
+eval rdfms-rdf-names-use/warn-003.rdf rdfms-rdf-names-use/warn-003.nt
+eval rdfms-reification-required/test001.rdf rdfms-reification-required/test001.nt
+eval rdfms-reification-required/test002.rdf rdfms-reification-required/test002.nt
+eval rdfms-seq-representation/test001.rdf rdfms-seq-representation/test001.nt
+eval rdfms-seq-representation/test002.rdf rdfms-seq-representation/test002.nt
+eval rdfms-syntax-incomplete/test001.rdf rdfms-syntax-incomplete/test001.nt
+eval rdfms-syntax-incomplete/test002.rdf rdfms-syntax-incomplete/test002.nt
+eval rdfms-syntax-incomplete/test003.rdf rdfms-syntax-incomplete/test003.nt
+eval rdfms-syntax-incomplete/test004.rdf rdfms-syntax-incomplete/test004.nt
+negative rdfms-syntax-incomplete/error001.rdf
+negative rdfms-syntax-incomplete/error002.rdf
+negative rdfms-syntax-incomplete/error003.rdf
+negative rdfms-syntax-incomplete/error004.rdf
+negative rdfms-syntax-incomplete/error005.rdf
+negative rdfms-syntax-incomplete/error006.rdf
+eval rdfms-uri-substructure/test001.rdf rdfms-uri-substructure/test001.nt
+eval rdfms-xmllang/test003.rdf rdfms-xmllang/test003.nt
+eval rdfms-xmllang/test004.rdf rdfms-xmllang/test004.nt
+eval rdfms-xmllang/test005.rdf rdfms-xmllang/test005.nt
+eval rdfms-xmllang/test006.rdf rdfms-xmllang/test006.nt
+eval rdfs-domain-and-range/test001.rdf rdfs-domain-and-range/test001.nt
+eval rdfs-domain-and-range/test002.rdf rdfs-domain-and-range/test002.nt
+eval unrecognised-xml-attributes/test001.rdf unrecognised-xml-attributes/test001.nt
+eval unrecognised-xml-attributes/test002.rdf unrecognised-xml-attributes/test002.nt
+eval xml-canon/test001.rdf xml-canon/test001.nt
+eval xml-canon/test002.rdf xml-canon/test002.nt
+eval xmlbase/test001.rdf xmlbase/test001.nt
+eval xmlbase/test002.rdf xmlbase/test002.nt
+eval xmlbase/test003.rdf xmlbase/test003.nt
+eval xmlbase/test004.rdf xmlbase/test004.nt
+eval xmlbase/test006.rdf xmlbase/test006.nt
+eval xmlbase/test007.rdf xmlbase/test007.nt
+eval xmlbase/test008.rdf xmlbase/test008.nt
+eval xmlbase/test009.rdf xmlbase/test009.nt
+eval xmlbase/test010.rdf xmlbase/test010.nt
+eval xmlbase/test011.rdf xmlbase/test011.nt
+eval xmlbase/test013.rdf xmlbase/test013.nt
+eval xmlbase/test014.rdf xmlbase/test014.nt

@@ -118,6 +118,12 @@ private def reified : Dataset := Dataset.ofGraph (Graph.ofList
   let (code, _) ← runCommand ["query", "--location", "missing.ttl", "--query", "ASK {}"]
   unless code == 3 do throw (IO.userError s!"missing file: exit {code}")
 
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#RDF/XML data]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "SparqlTests/data/sparql11/subquery/sq01.rdf",
+    "--query", "ASK { ?s ?p ?o }", "--results-format", "tsv"]
+  unless code == 0 && out.trimAscii.toString == "true" do throw (IO.userError s!"exit {code}: {out}")
+
 end LeanRDF.Sparql.SyntaxTests
 
 namespace LeanRDF.Sparql.SyntaxTests
@@ -127,5 +133,13 @@ namespace LeanRDF.Sparql.SyntaxTests
   let r ← IO.FS.readFile "diff-report.md"
   unless (r.splitOn "| LeanRDF bug | 0 |").length > 1 && (r.splitOn "oxilite 0.").length > 1 do
     throw (IO.userError "diff-report.md must exist, name the oxilite version and list no LeanRDF bug")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#Differential run against oxilite#RDF/XML tests are compared]] {level: manual}
+#eval show IO Unit from do
+  let r ← IO.FS.readFile "diff-report.md"
+  let notCompared := (r.splitOn "\n").filter fun l =>
+    l.startsWith "| `" && (l.splitOn "| not compared |").length > 1
+  unless notCompared.length == 4 && notCompared.all (fun l => (l.splitOn "FROM clause").length > 1) do
+    throw (IO.userError "diff-report.md: only the four FROM tests may be left not compared")
 
 end LeanRDF.Sparql.SyntaxTests

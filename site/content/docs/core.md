@@ -1,7 +1,7 @@
 ---
 title: The core library
 order: 4
-summary: Terms, literals, triples, graphs and datasets; parsing and writing N-Triples, Turtle, N-Quads and TriG; XSD values.
+summary: Terms, literals, triples, graphs and datasets; parsing and writing N-Triples, Turtle, N-Quads and TriG, and parsing RDF/XML; XSD values.
 ---
 # The core library
 
@@ -97,8 +97,9 @@ def parsed : Graph := (Turtle.parse turtle).toOption.getD ∅
 | Turtle | `Turtle.parse src base` (base defaults to `""`) | through N-Triples |
 | N-Quads | `NQuads.parse src` | `Dataset.toNQuads` |
 | TriG | `TriG.parse src base` | through N-Quads |
+| RDF/XML | `RdfXml.parse src base` (RDF 1.1 XML Syntax, with the RDF 1.2 productions) | through N-Triples |
 
-`Graph.toNTriples` writes sorted, canonical N-Triples and returns `Except String String`, because a generalized triple (a literal subject, say) has no N-Triples form. Relative IRIs are resolved by RFC 3986 §5.2 (`Turtle.resolve`). All W3C N-Triples, N-Quads, Turtle and TriG syntax and evaluation tests pass, including the isomorphism checks of the evaluation tests.
+`Graph.toNTriples` writes sorted, canonical N-Triples and returns `Except String String`, because a generalized triple (a literal subject, say) has no N-Triples form. Relative IRIs are resolved by RFC 3986 §5.2 (`Turtle.resolve`). All W3C N-Triples, N-Quads, Turtle, TriG and RDF/XML syntax and evaluation tests pass, including the isomorphism checks of the evaluation tests.
 
 ## Datasets
 

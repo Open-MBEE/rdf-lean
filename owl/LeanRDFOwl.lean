@@ -8,5 +8,7 @@ public import LeanRDFOwl.EL
 public import LeanRDFOwl.ELSoundness
 public import LeanRDFOwl.Clash
 public import LeanRDFOwl.ClashSoundness
+public import LeanRDFOwl.Full
+public import LeanRDFOwl.FullImplies
 
 @[expose] public section

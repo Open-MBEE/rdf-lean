@@ -32,3 +32,16 @@ import OwlTests.Model
 /-- info: 'LeanRDF.Derives.el_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Derives.el_sound
+
+-- @tg: verifies:: [[openspec:owl-rl#Full conditions imply the rule conditions#Full-condition theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Owl.OWLCondsFull.toOWLConds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Owl.OWLCondsFull.toOWLConds
+
+/-- info: 'LeanRDF.DInterp.IsOWLFull.toIsOWL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.DInterp.IsOWLFull.toIsOWL
+
+/-- info: 'LeanRDF.Graph.OWLEntails.toFull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.OWLEntails.toFull

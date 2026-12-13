@@ -194,3 +194,11 @@ A model of `OWLCondsFull` is not an OWL 2 RDF-Based interpretation either. It in
 ## Open Questions
 
 - Should `OWLCondsFull` include the "IR ≠ ∅" style rows of §5.1 that `SimpleInterp` already ensures by construction, as redundant fields, or omit them with a lemma? This design omits them with a lemma, so that a model need not re-prove them.
+
+## Findings during implementation
+
+- **`OWLConds.avf` did not follow.** It stated `x ∈ ICEXT(r) ↔ ∀ y, ⟨x, y⟩ ∈ IEXT(p) → y ∈ ICEXT(c)` for every element `x`, so an element outside `IR` with no values would have to be in the restriction, which forces it into `IR`. The specification's set `{x | …}` ranges over `IR`. The field now reads `∀ x, I.IR x → (…)`, and `cls-avf`, `scm-avf1` and `scm-avf2` are re-proven (they always had a member of a class at hand, which is in `IR`). No verdict changes.
+- **`owl:onProperties`.** Rows 2 and 4 of Table 5.6 put the tuple `(y₁, …, yₙ)` in `ICEXT(c)`. No element denotes a tuple, so the rows are transcribed for a sequence of one property, and the simplification says so.
+- **Data forms of §5.4 and §5.5.** The data-range rows of `owl:intersectionOf`, `owl:unionOf` and `owl:oneOf` are "iff" rows with `n ≥ 1` in the premise (`intersectionOfData`, `unionOfData`, `oneOfData`); `owl:datatypeComplementOf` is "iff" over `IDC`.
+- **Names.** The field for §5.1 is `univ`, because `universe` is a Lean keyword. The lemmas of the scenarios are `DInterp.IsOWLFull.domain_of`, `cardinality_eq`, `unionOf_classes`, `nni_ne` and `oneOf_iff`.
+- **Edges into the new requirements.** `tg check` resolves `[[openspec:owl-rl#…]]` from `tg.md/` only once the requirement is in `openspec/specs/`, so the two `constrains` edges of task 5.2 are added when the change is archived.

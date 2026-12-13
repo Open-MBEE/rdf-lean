@@ -1831,3 +1831,83 @@ The procedure and the `leanrdf-decide` tool live in the package `decide/`, which
 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Full conditions as a separate structure
+
+`OWLCondsFull` transcribes OWL 2 RDF-Based Semantics §5.1–§5.6 and §5.8–§5.15 beside `OWLConds`, one structure per subsection and one field per table row.
+
+**Context.** `OWLConds` holds only the conditions the rules use, some of them as rule-shaped consequences of an "iff". A reviewer could not compare it with the specification table by table.
+
+**Decision.** Each subsection is a structure (`Full.Universe` … `Full.NPA`) whose fields quote their rows. An "iff" row is one `↔`, a sequence is `ListOf`, and a set `{x | …}` ranges over `IR`. The existence rows of §5.10 and §5.15 are included. The two `owl:onProperties` rows are read for one property, because no element denotes a tuple. `DInterp.IsOWLFull` and `Graph.OWLFullEntails` quantify over it. Strengthening `OWLConds` itself was rejected because every rule proof and model would grow. A flat structure of about 150 fields was rejected because it cannot be reviewed table by table.
+
+**Consequences.** The rule side keeps its small interface, and one theorem joins the two.
+
+- motivated_by:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {weight: primary}
+- motivated_by:: [[decisions#Layered interpretations with a core]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## The full conditions imply the rule conditions
+
+`OWLCondsFull.toOWLConds` proves every field of `OWLConds` from the full conditions of an RDFS interpretation, so every OWL soundness theorem holds for the full semantics.
+
+**Context.** The claim that each field of `OWLConds` follows from §5 was an argument in a docstring.
+
+**Decision.** One lemma per field, most a projection of a row, the rule-shaped ones (`domain_sub`, `eqProp_of_sub`, `maxCard1`, …) from the extensional rows and `AtMost`. `Graph.OWLEntails.toFull`, `checkRegime_owl_full` and `checkRegimeClash_owl_full` lift the existing theorems without changing a verdict. The proof found one field that did not follow: `OWLConds.avf` put every element satisfying the condition into the restriction, also elements outside `IR`, so it is now stated for `x ∈ IR` and its three rules are re-proven.
+
+**Consequences.** A wrong field of `OWLConds` can no longer hide behind the docstring.
+
+- motivated_by:: [[decisions#Regimes as a closed inductive with a soundness theorem]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## Counting through lists of distinct values
+
+`#{y | ⟨x, y⟩ ∈ IEXT(p)} ≤ n` is `AtMost I p x n`: every list of distinct values of `p` at `x` has at most `n` elements; `AtLeast`, `AtMostQ` and `AtLeastQ` are alike.
+
+**Context.** §5.6 counts values for every cardinality, and extensions may be infinite. The core and `leanrdf-owl` require no Mathlib.
+
+**Decision.** Counts are stated with `List.Nodup`, exact for infinite extensions too. The rows quantify over `k : Nat` with `I.IL (nni k) = some n`. A `Finset` count was rejected because of Mathlib and infinite extensions.
+
+**Consequences.** `maxCard1` and `maxCard0` follow in a few lines (`AtMost.one_eq`, `AtMost.zero_none`).
+
+- motivated_by:: [[constraints#OWL 2 RDF-Based Semantics]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## Full conditions relative to the recognized datatypes
+
+§5.7 (datatype restrictions and facets) is not transcribed. The datatype side of §5.2–§5.6 is stated over the datatypes `DInterp` recognizes, plus the canonical literals of `numbers`.
+
+**Context.** Definition 4.1 asks for the whole OWL 2 datatype map, which LeanRDF does not interpret.
+
+**Decision.** `OWLFullEntails` is OWL 2 RDF-Based entailment relative to `{xsd:string, rdf:langString, rdf:dirLangString}` and the canonical literals of `xsd:nonNegativeInteger` and `"true"^^xsd:boolean`, without facets. Waiting for `add-d-entailment` was rejected because the object side, which the OWL 2 RL and EL rules use, needs no value spaces.
+
+**Consequences.** The object conditions are a theorem now, and the datatype gap is the one the RDFS regimes already state.
+
+- motivated_by:: [[decisions#Layered interpretations with a core]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## Cardinality literals as a hypothesis field
+
+`Full.Numbers` is a field of `OWLCondsFull`: the literals `nni k` and `"true"^^xsd:boolean` denote, pairwise distinctly, and apart from the values of the recognized literals.
+
+**Context.** `IL` is partial, so without it `I.IL (nni 2)` could be undefined, which makes the rows for 2 vacuous, or equal to `I.IL (nni 3)`, which makes two cardinalities one.
+
+**Decision.** The field stands in for the part of Definition 4.1 that puts `xsd:nonNegativeInteger` and `xsd:boolean` in the datatype map, on canonical literals only. A hypothesis on each theorem was rejected because a countermodel checker that forgot it would accept degenerate models. Leaving `IL (nni k)` unconstrained was rejected for the same reason.
+
+**Consequences.** `toOWLConds` does not use it. A model of the full conditions must give every `nni k` its own value, so its carrier contains a copy of `Nat`.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## OWL refutations need the full conditions
+
+A later OWL countermodel checker checks presentations against `OWLCondsFull`, never against `OWLConds` alone, and reports refutations as relative to the recognized datatypes.
+
+**Context.** `OWLConds` admits interpretations the specification does not, so a model of it refutes only LeanRDF's subset.
+
+**Decision.** `¬ g.OWLFullEntails q` is the only OWL refutation LeanRDF may state, and it is stated relative to D₀ and the canonical literals, as `datatypesNote` does for RDFS. Countermodels against `OWLConds` were rejected because their "refuted" would not be a non-entailment.
+
+**Consequences.** Positive results are unaffected: a proven `OWLFullEntails` holds in every intended interpretation.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]]
+- motivated_by:: [[decisions#Demo never claims non-entailment]]
+- introduced_by:: [[changes#complete-owl-conditions]]

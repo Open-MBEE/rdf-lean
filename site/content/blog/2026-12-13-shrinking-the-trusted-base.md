@@ -12,7 +12,7 @@ LeanRDF's checker is verified: a theorem says that if the checker accepts a cert
 `checkK` is a second checker written for the kernel. It avoids the operations the kernel cannot reduce, such as string slicing, hashing and the lexical tests of `xsd:string`. A refinement theorem ties it to the compiled checker:
 
 ```lean
-theorem checkK_ok : checkK rules g q c = true → check rules g q c = .ok ()
+theorem checkK_ok (h : checkK rules gl c t = true) : check rules (Graph.ofList gl) c = .ok t
 ```
 
 So soundness carries over for free. On certificates within the bounds (64 data triples, 8 query triples, 32 derivation nodes), `decide +kernel` proves the entailment with nothing trusted beyond Lean's kernel. An RDFS chain of 129 derivation nodes takes about 4 seconds.

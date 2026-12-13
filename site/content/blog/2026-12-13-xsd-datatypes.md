@@ -27,9 +27,10 @@ Entailment comes in three flavours, simple, RDF and RDFS, each `Over ds`. Each h
 `vcanon` maps a recognized literal to its canonical form: `"01"` becomes `"1"` and `"1.50"` becomes `"1.5"`. Two theorems tie this to the semantics:
 
 ```lean
-theorem vcanon_eq_iff (h : l.recognized ds) (h' : l'.recognized ds) :
-    vcanon l = vcanon l' ↔ l.dvalue? = l'.dvalue?
-theorem satisfies_vnorm : I.Satisfies (vnorm ds g) ↔ I.Satisfies g
+theorem Literal.vcanon_eq_iff (hl : l.recognized ds = true) (hl' : l'.recognized ds = true)
+    (h : l.dvalue? = some v) (h' : l'.dvalue? = some v') :
+    l.vcanon ds = l'.vcanon ds ↔ v = v'
+theorem satisfies_vnorm (g : Graph) : I.Satisfies (g.vnorm ds) ↔ I.Satisfies g
 ```
 
 So a graph and its value-normalized form have the same models, and comparing canonical forms is a sound way to compare values. A kernel-checked model over all five datatypes shows the new conditions are not contradictory. Its proof uses no `native_decide`.

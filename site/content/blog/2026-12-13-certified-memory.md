@@ -48,7 +48,7 @@ theorem impacted_rejected (hi : mc ∈ impact sg v₁ v₂ [mc]) :
     checkMem rules sg v₂ q mc ≠ .ok ()
 ```
 
-Not impacted means it still checks in the new view, and impacted means it does not. An exhaustive test checks these properties over 12.3 million small stores, views and certificates.
+Not impacted means it still checks in the new view, and impacted means it does not. The test suite also checks the memory checker exhaustively, on 12,312,696 small cases.
 
 `claim-665.json` is the interesting one. It proves that 665 km was *claimed*, from the record's reification and its `tm:txAdded` triple. Those triples are in every view, retracted or not. A correction does not erase the fact that something was once said.
 

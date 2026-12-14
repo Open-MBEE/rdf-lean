@@ -138,6 +138,10 @@ import LeanRDFSparql
 import LeanRDFSparql.Algebra
 import LeanRDFSparql.BgpCorrect
 import LeanRDFSparql.Correct
+import LeanRDFSparql.Entail
+import LeanRDFSparql.Entail.Closure
+import LeanRDFSparql.Entail.Complete
+import LeanRDFSparql.Entail.Run
 import LeanRDFSparql.Eval
 import LeanRDFSparql.Expr
 import LeanRDFSparql.Hash
@@ -156,6 +160,7 @@ import LeanRDFSparql.Syntax
 -- SparqlTests (sparql)
 import SparqlTests
 import SparqlTests.Algebra
+import SparqlTests.Entail
 import SparqlTests.Examples
 import SparqlTests.Syntax
 import SparqlTests.W3C

@@ -1,0 +1,18 @@
+@prefix ex:   <http://example.org/campus#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# The schema: two class hierarchies, a domain and a subproperty.
+ex:Professor rdfs:subClassOf ex:Staff .
+ex:Staff     rdfs:subClassOf ex:Person .
+ex:Student   rdfs:subClassOf ex:Person .
+ex:teaches   rdfs:domain     ex:Staff ;
+             rdfs:range      ex:Course .
+ex:leads     rdfs:subPropertyOf ex:teaches .
+
+# The facts. Nobody is asserted to be a Person, and only Marie's course is led, not taught.
+ex:kurt  a ex:Professor ;
+         ex:name "Kurt" .
+ex:marie ex:leads ex:logic101 ;
+         ex:name "Marie" .
+ex:emmy  a ex:Student ;
+         ex:name "Emmy" .

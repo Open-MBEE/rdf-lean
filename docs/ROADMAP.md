@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 implemented, unreleased (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 implemented, unreleased (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 implemented, unreleased (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -139,6 +139,8 @@ Score = 0.25·A + 0.20·V + 0.15·C + 0.15·G + 0.10·U + 0.15·E.
 ### F10 · SPARQL under entailment regimes (3.45)
 
 The proven evaluator runs over a closure whose every triple is certified. Answers are then sound under RDFS or OWL 2 RL. With F5, absence-sensitive operators (`MINUS`, `NOT EXISTS`, aggregates) become correct for the regime on the closure fragment.
+
+**Status.** Implemented, unreleased (`add-sparql-entailment`): `leanrdf-sparql query --regime simple|rdf|rdfs [--axioms RULES.n3]` runs the evaluator over the saturation of `leanrdf-decide`; every row is entailed (`bgp_entailed`, `regimeRows_answer`), and under `VocabComplete` the closure holds every entailed triple over its vocabulary (`closure_complete`, `bgp_complete`), which the verdict reports as `complete`. The MCP tool `query` and the wrappers take `regime` and `axioms`. Not done: OWL 2 RL, saturated named graphs, property paths under a regime, and completeness under domain rules (see `tg.md/simplifications.md`).
 
 ### F12 · Assurance pack (3.45)
 

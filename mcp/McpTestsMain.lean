@@ -209,12 +209,12 @@ def everyTool : IO (List String) := do
   let q := "PREFIX lib: <http://example.org/library#> SELECT ?n WHERE { ?m a lib:Member ; lib:name ?n } ORDER BY ?n"
   let query ← sameAsCli "query: select" "query"
     [("location", ex "sparql-library" "library.ttl"), ("query", Json.str q)]
-    Sparql.runCommand ["query", "--location", ex "sparql-library" "library.ttl", "--query", q]
+    SparqlEntail.runCommand ["query", "--location", ex "sparql-library" "library.ttl", "--query", q]
     (verdictIs "proven" 0)
   let cq := "CONSTRUCT { ?s a <http://example.org/Thing> } WHERE { ?s ?p ?o } LIMIT 1"
   let construct ← sameAsCli "query: construct" "query"
     [("location", ex "sparql-library" "library.ttl"), ("query", Json.str cq)]
-    Sparql.runCommand ["query", "--location", ex "sparql-library" "library.ttl", "--query", cq]
+    SparqlEntail.runCommand ["query", "--location", ex "sparql-library" "library.ttl", "--query", cq]
     (fun code j => code == 0 && get j ["form"] == "graph")
   let gate ← sameAsCli "gate: admitted" "gate"
     [("store", ex wg "memory.jsonl"), ("shapes", ex wg "shapes.ttl"), ("tx", (9 : Nat)), ("first_eid", (40 : Nat)),
@@ -334,11 +334,37 @@ def axiomsTools : IO (List String) := do
     expect "axioms argument" (mapped.toOption == some ["--data", "d.nt", "--query", "q.nt",
       "--axioms", "r.n3", "--json"]) s!"{mapped.toOption}"
 
+-- @tg: verifies:: [[openspec:sparql-entailment#Regime command line#The MCP tool and the wrappers take a regime]] {level: e2e}
+-- @tg: verifies:: [[openspec:mcp-server#Argument mapping#A query regime becomes a flag]] {level: unit}
+/-- `query` with `regime` and `axioms`: the result is the command line's, with the regime, the
+closure size, the theorem and the completeness flag. -/
+def regimeQuery : IO (List String) := do
+  let se := "sparql-entailment"
+  let dr := "domain-rules"
+  let q := "PREFIX ex: <http://example.org/campus#> SELECT ?x WHERE { ?x a ex:Person MINUS { ?x a ex:Staff } } ORDER BY ?x"
+  let rdfs ← sameAsCli "query: rdfs regime" "query"
+    [("location", ex se "campus.ttl"), ("query", Json.str q), ("regime", "rdfs")]
+    SparqlEntail.runCommand ["query", "--location", ex se "campus.ttl", "--query", q, "--regime", "rdfs"]
+    fun c j => verdictIs "proven" 0 c j && get j ["theorem"] == "regimeRows_answer" &&
+      get j ["regime"] == "rdfs" && get j ["complete"] == Json.bool true
+  let mq := "PREFIX ex: <http://example.org/> SELECT ?x ?d WHERE { ?x ex:mayRead ?d }"
+  let rules ← sameAsCli "query: domain rules" "query"
+    [("location", ex dr "data.nt"), ("query", Json.str mq), ("regime", "rdfs"), ("axioms", ex dr "rules.n3")]
+    SparqlEntail.runCommand ["query", "--location", ex dr "data.nt", "--query", mq, "--regime", "rdfs",
+      "--axioms", ex dr "rules.n3"]
+    fun c j => verdictIs "proven" 0 c j && get j ["complete"] == Json.bool false &&
+      get j ["axioms", "count"] == toJson (2 : Nat)
+  let mapped := Mcp.queryTool.args (Json.mkObj [("location", "d.ttl"), ("query", "ASK {}"),
+    ("regime", "rdf"), ("axioms", "r.n3")])
+  return rdfs ++ rules ++
+    expect "regime argument" (mapped.toOption == some ["query", "--location", "d.ttl", "--query", "ASK {}",
+      "--regime", "rdf", "--axioms", "r.n3", "--json"]) s!"{mapped.toOption}"
+
 def main : IO UInt32 := do
   let fails := (← initializeEcho) ++ (← initializeFallback) ++ (← ping) ++ (← notification) ++
     (← malformed) ++ (← unknownMethod) ++ (← toolsList) ++ (← argumentMapping) ++
     (← badArguments) ++ (← everyTool) ++ (← notErrors) ++ (← inputError) ++
-    (← entailThenCheck) ++ (← session) ++ (← axiomsTools)
+    (← entailThenCheck) ++ (← session) ++ (← axiomsTools) ++ (← regimeQuery)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println (if fails.isEmpty then "leanrdf-mcp tests: ok" else s!"leanrdf-mcp tests: {fails.length} failure(s)")
   return if fails.isEmpty then 0 else 1

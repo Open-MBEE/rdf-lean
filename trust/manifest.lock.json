@@ -1062,6 +1062,48 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.SparqlEntail.bgp_complete",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.SparqlEntail.bgp_entailed",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.SparqlEntail.closure_complete",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.SparqlEntail.closure_entails",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.SparqlEntail.positive_entailed",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.SparqlEntail.regimeRows_answer",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.SparqlEntail.vocabComplete?_iff",
+      "package": "leanrdf-sparql"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Statements.StatementGraph.criterion",
       "package": "leanrdf-statements"
     },

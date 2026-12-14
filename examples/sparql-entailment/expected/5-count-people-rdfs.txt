@@ -1,0 +1,2 @@
+{"closureTriples":224,"complete":true,"completeness":"bgp_complete","exit":0,"form":"solutions","regime":"rdfs","results":{"head":{"vars":["n"]},"results":{"bindings":[{"n":{"datatype":"http://www.w3.org/2001/XMLSchema#integer","type":"literal","value":"3"}}]}},"theorem":"regimeRows_answer","verdict":"proven"}
+# exit 0

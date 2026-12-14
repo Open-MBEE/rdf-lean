@@ -4,7 +4,7 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 
 ## Unreleased
 
-Domain rules as declared axioms (F14, `add-domain-rules`). Without `--axioms` nothing changes: every rules digest is unchanged, and 0.10.0 certificates are accepted as before.
+Domain rules as declared axioms (F14, `add-domain-rules`). Without `--axioms` nothing changes: every rules digest is unchanged, and 0.10.0 certificates are accepted as before. SPARQL under entailment regimes (F10, `add-sparql-entailment`). Without `--regime` and `--axioms`, `leanrdf-sparql` prints what it printed before.
 
 ### Added
 
@@ -14,6 +14,13 @@ Domain rules as declared axioms (F14, `add-domain-rules`). Without `--axioms` no
 - **`--axioms RULES.n3`** for `leanrdf-check` (verdicts name the `_under` theorems and list the rules as trusted input), `leanrdf-decide` (`decideUnderWithin`; a countermodel must satisfy every rule, or the verdict is unknown), `leanrdf-policy decide` (`decideOnUnder`, `decide_permit_sound_under` and the others) and `leanrdf-datalog` (the export includes the rules; the CertifyingDatalog cross-check takes a fifth `axioms` column).
 - The `axioms` argument for the MCP tools `check`, `check_countermodel`, `entail` and `policy_decide`, and for the Python and TypeScript wrappers.
 - `examples/domain-rules/`: the NDA rule as a plain check and as a policy guard, run by `scripts/examples.sh domain-rules` and in CI. Docs page [Domain rules](site/content/docs/domain-rules.md).
+- **SPARQL under entailment regimes** (`add-sparql-entailment`): `leanrdf-sparql query --regime simple|rdf|rdfs [--axioms RULES.n3]` runs the proven evaluator over the closure of `leanrdf-decide` under the regime and the domain rules. Theorems: `closure_entails`, `bgp_entailed`, `positive_entailed` and `regimeRows_answer` (every row is entailed), and on the fragment `closure_complete` and `bgp_complete` under `VocabComplete` (decided by `vocabComplete?`, `vocabComplete?_iff`). The JSON verdict adds `regime`, `closureTriples`, `complete` (with `completeness` or the `incomplete` reason) and `axioms`; `complete: true` means `MINUS`, `NOT EXISTS` and aggregates are correct for the regime. Axiom-clean and pinned; in `trust/theorems.json` and the lock.
+- The `regime` and `axioms` arguments of the MCP tool `query` and of the Python and TypeScript `query`.
+- `examples/sparql-entailment/`: plain matching against RDFS, `MINUS` and `NOT EXISTS` marked complete, an unknown IRI marked not complete, and the NDA domain rules, run by `scripts/examples.sh sparql-entailment` and in CI. Docs page [SPARQL under entailment regimes](site/content/docs/sparql-entailment.md).
+
+### Changed
+
+- `leanrdf-sparql` requires `leanrdf-decide`. The regime modules form a second library, `LeanRDFSparqlEntail`; `import LeanRDFSparql` builds nothing more than before. `LeanRDF.Sparql.answerOf` is the answer of a query from its rows, shared by `executeWith` and the regime command.
 
 ## 0.10.0 — 2026-12-14
 

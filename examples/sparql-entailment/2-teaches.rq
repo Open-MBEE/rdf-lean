@@ -1,0 +1,2 @@
+PREFIX ex: <http://example.org/campus#>
+SELECT ?x ?c WHERE { ?x ex:teaches ?c } ORDER BY ?x

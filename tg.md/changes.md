@@ -475,3 +475,11 @@ F14: domain rules as declared axioms. Users write Horn rules in an N3 subset, an
 Capability `domain-rules`, with changes to `certificate-check`, `entailment-decision`, `policy-decisions`, `mcp-server` and `distribution`. Depends on [[changes#add-policy-decisions]], [[changes#add-mcp-server]] and [[changes#add-distribution]]. Implemented on `feat/add-domain-rules`: entailment under domain rules and its checkers in `LeanRDF/` and `check/`, `--axioms` for `leanrdf-check`, `leanrdf-decide`, `leanrdf-policy decide` and `leanrdf-datalog`, the `axioms` argument of the MCP tools and the wrappers, and `examples/domain-rules/`. See [[decisions#Domain rules are trusted axioms]], [[decisions#N3 subset for domain rules]], [[decisions#Countermodels check domain rules over sorts]] and [[simplifications#An N3 subset for domain rules]].
 
 - status:: proposed
+
+## add-sparql-entailment
+
+F10: SPARQL under entailment regimes. The proven evaluator runs over the certified closure of `leanrdf-decide` under RDF, RDFS and domain rules, and each answer says whether it is complete for the regime.
+
+Capability `sparql-entailment`, with changes to `sparql-syntax`, `mcp-server` and `distribution`. Depends on [[changes#add-domain-rules]]. Implemented on `feat/add-sparql-entailment`: the closure and its theorems in `sparql/LeanRDFSparql/Entail/`, `--regime` and `--axioms` for `leanrdf-sparql query`, the `regime` and `axioms` arguments of the MCP tool `query` and the wrappers, and `examples/sparql-entailment/`. See [[decisions#SPARQL under a regime runs over the decide closure]], [[decisions#Completeness of a regime query is decided per answer]], [[decisions#Regime queries live in a second library of leanrdf-sparql]] and [[simplifications#No OWL 2 RL regime for SPARQL]].
+
+- status:: proposed

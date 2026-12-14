@@ -1,0 +1,2 @@
+{"closureTriples":224,"complete":true,"completeness":"bgp_complete","exit":0,"form":"solutions","regime":"rdfs","results":{"head":{"vars":["x"]},"results":{"bindings":[{"x":{"type":"uri","value":"http://example.org/campus#emmy"}}]}},"theorem":"regimeRows_answer","verdict":"proven"}
+# exit 0

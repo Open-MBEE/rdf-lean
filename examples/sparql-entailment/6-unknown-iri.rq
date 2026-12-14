@@ -1,0 +1,3 @@
+PREFIX ex: <http://example.org/campus#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+ASK { ex:nobody a rdfs:Resource }

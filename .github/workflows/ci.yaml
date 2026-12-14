@@ -43,6 +43,8 @@ jobs:
           test: true
       - name: Examples (SPARQL)
         run: scripts/examples.sh sparql
+      - name: Examples (SPARQL under entailment regimes)
+        run: scripts/examples.sh sparql-entailment
 
   owl:
     name: leanrdf-owl (OWL 2 RL rules)

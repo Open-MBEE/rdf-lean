@@ -63,6 +63,15 @@ class ArgumentMapping(unittest.TestCase):
              "--action", "ex:x", "--target", "ex:t", "--purpose", "ex:u",
              "--prefix", "hr=http://example.org/hr#", "--json"])
 
+    # @tg: verifies:: [[openspec:sparql-entailment#Regime command line#The MCP tool and the wrappers take a regime]] {level: unit}
+    # @tg: verifies:: [[openspec:distribution#Language wrappers#The wrappers pass a query regime]] {level: unit}
+    def test_regime(self):
+        self.assertEqual(
+            leanrdf.command_line("query", {"location": "d.ttl", "query": "ASK {}", "regime": "rdfs",
+                                           "axioms": "r.n3"}),
+            ["leanrdf-sparql", "query", "--location", "d.ttl", "--query", "ASK {}", "--regime", "rdfs",
+             "--axioms", "r.n3", "--json"])
+
     # @tg: verifies:: [[openspec:domain-rules#Domain rules option#The wrappers take axioms]] {level: unit}
     def test_axioms(self):
         self.assertEqual(
@@ -174,6 +183,20 @@ class Calls(unittest.TestCase):
         v = leanrdf.query(location=ex("sparql-library", "library.ttl"), query=q)
         self.assertVerdict(v, "proven", 0)
         self.assertEqual([b["n"]["value"] for b in v.raw["results"]["results"]["bindings"]], ["Ana", "Ben"])
+
+    # @tg: verifies:: [[openspec:sparql-entailment#Regime command line#The MCP tool and the wrappers take a regime]] {level: e2e}
+    def test_query_regime(self):
+        se, dr = "sparql-entailment", "domain-rules"
+        q = "PREFIX ex: <http://example.org/campus#> SELECT ?x WHERE { ?x a ex:Person MINUS { ?x a ex:Staff } }"
+        v = leanrdf.query(location=ex(se, "campus.ttl"), query=q, regime="rdfs")
+        self.assertVerdict(v, "proven", 0)
+        self.assertEqual((v.theorem, v.raw["regime"], v.raw["complete"]), ("regimeRows_answer", "rdfs", True))
+        self.assertEqual([b["x"]["value"] for b in v.raw["results"]["results"]["bindings"]],
+                         ["http://example.org/campus#emmy"])
+        v = leanrdf.query(location=ex(dr, "data.nt"), regime="rdfs", axioms=ex(dr, "rules.n3"),
+                          query="PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x ex:mayRead ?d }")
+        self.assertVerdict(v, "proven", 0)
+        self.assertEqual((v.raw["complete"], v.raw["axioms"]["count"]), (False, 2))
 
     def test_gate(self):
         wg = "write-gate"

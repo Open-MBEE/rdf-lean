@@ -1,0 +1,2 @@
+PREFIX ex: <http://example.org/campus#>
+SELECT ?x WHERE { ?x a ex:Person FILTER NOT EXISTS { ?x ex:teaches ?c } } ORDER BY ?x

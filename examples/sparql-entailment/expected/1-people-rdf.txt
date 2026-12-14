@@ -1,0 +1,2 @@
+{"closureTriples":30,"complete":true,"completeness":"bgp_complete","exit":0,"form":"solutions","regime":"rdf","results":{"head":{"vars":["x"]},"results":{"bindings":[]}},"theorem":"regimeRows_answer","verdict":"proven"}
+# exit 0

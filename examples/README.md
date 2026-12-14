@@ -4,7 +4,7 @@ Runnable examples for every LeanRDF command-line tool. Each directory holds its 
 
 ```bash
 scripts/examples.sh              # run all and compare; prints "examples: all match"
-scripts/examples.sh shacl        # one group: sparql, shacl, elpi, statements, check, gate, policy or mcp
+scripts/examples.sh shacl        # one group: sparql, sparql-entailment, shacl, elpi, statements, check, gate, policy, domain-rules or mcp
 scripts/examples.sh --update     # record new expected outputs after an intended change
 ```
 
@@ -14,6 +14,7 @@ scripts/examples.sh --update     # record new expected outputs after an intended
 | [`rdf12-reification/`](rdf12-reification/) | `leanrdf-demo` | RDF 1.2 reification: an asserted annotation, a reified triple that is not asserted, propositions |
 | [`statement-graphs/`](statement-graphs/) | `leanrdf-sg` | bitemporal statement records exported to RDF 1.2 reification, decoded back exactly, and their export kernel |
 | [`sparql-library/`](sparql-library/) | `leanrdf-sparql` | SPARQL 1.1 queries run by the proven evaluator |
+| [`sparql-entailment/`](sparql-entailment/) | `leanrdf-sparql --regime` | the same evaluator over a certified RDFS closure: rows plain matching misses, `MINUS` and `NOT EXISTS` marked complete, and domain rules |
 | [`shacl-employees/`](shacl-employees/) | `leanrdf-shacl` | SHACL Core validation with a conforming and a non-conforming graph |
 | [`owl-rl-family/`](owl-rl-family/) | `leanrdf-oxilite` | oxilite's OWL 2 RL answers and closure, certified from a recording |
 | [`owl-el-anatomy/`](owl-el-anatomy/) | `leanrdf-classify` | certified classification of an OWL 2 EL ontology |

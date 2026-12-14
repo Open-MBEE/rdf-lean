@@ -1,0 +1,2 @@
+{"exit":3,"reason":"--regime must be simple, rdf or rdfs","verdict":"input-error"}
+# exit 3

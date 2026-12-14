@@ -1,0 +1,2 @@
+{"exit":3,"reason":"axioms ../domain-rules/unsafe.n3:4:1: unsafe rule everyone-reads-everything: the head variable ?d does not occur in a body pattern","verdict":"input-error"}
+# exit 3

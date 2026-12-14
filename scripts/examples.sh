@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the examples under examples/ and compare each output with its recorded copy.
-# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate|policy|domain-rules|mcp]
+# Usage: scripts/examples.sh [--update] [all|sparql|sparql-entailment|shacl|elpi|statements|check|gate|policy|domain-rules|mcp]
 # Every example writes examples/<dir>/expected/<name>.txt: the command's output, then a line
 # "# exit N" with its exit code. --update rewrites those files instead of comparing. The oxilite
 # examples replay outputs recorded with scripts/examples-record.sh, so oxilite is not needed.
@@ -42,6 +42,40 @@ if [ "$WHICH" = all ] || [ "$WHICH" = sparql ]; then
     check sparql-library "$n" "$SPARQL" query --location library.ttl --query "$(cat "$q")" \
       --results-format tsv
   done
+fi
+
+# @tg: implements:: [[openspec:sparql-entailment#Entailment example]]
+# @tg: verifies:: [[openspec:sparql-entailment#Entailment example#The example is checked in CI]] {level: e2e}
+# @tg: verifies:: [[openspec:sparql-entailment#Domain rules in a regime query#An unsafe rule is an input error]] {level: e2e}
+# @tg: verifies:: [[openspec:sparql-entailment#Regime command line#An unknown regime is an input error]] {level: e2e}
+# @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#A regime query]] {level: e2e}
+# @tg: verifies:: [[openspec:sparql-syntax#SPARQL JSON verdict#JSON verdict under a regime]] {level: e2e}
+if [ "$WHICH" = all ] || [ "$WHICH" = sparql-entailment ]; then
+  build sparql leanrdf-sparql
+  SPARQL="$ROOT/sparql/.lake/build/bin/leanrdf-sparql"
+  for q in "$ROOT"/examples/sparql-entailment/[0-9]-*.rq; do
+    n=$(basename "$q" .rq)
+    check sparql-entailment "$n-plain" "$SPARQL" query --location campus.ttl --query "$(cat "$q")" \
+      --results-format tsv
+    check sparql-entailment "$n-rdfs" "$SPARQL" query --location campus.ttl --query "$(cat "$q")" \
+      --regime rdfs --json
+  done
+  check sparql-entailment 1-people-rdf "$SPARQL" query --location campus.ttl \
+    --query "$(cat "$ROOT/examples/sparql-entailment/1-people.rq")" --regime rdf --json
+  NDA=../domain-rules
+  check sparql-entailment may-read-plain "$SPARQL" query --location "$NDA/data.nt" \
+    --query "$(cat "$ROOT/examples/sparql-entailment/may-read.rq")" --results-format tsv
+  check sparql-entailment may-read-rules "$SPARQL" query --location "$NDA/data.nt" \
+    --query "$(cat "$ROOT/examples/sparql-entailment/may-read.rq")" --regime rdfs \
+    --axioms "$NDA/rules.n3" --json
+  check sparql-entailment not-cleared-rules "$SPARQL" query --location "$NDA/data.nt" \
+    --query "$(cat "$ROOT/examples/sparql-entailment/not-cleared.rq")" --regime rdfs \
+    --axioms "$NDA/rules.n3" --json
+  check sparql-entailment unsafe-rules "$SPARQL" query --location "$NDA/data.nt" \
+    --query "$(cat "$ROOT/examples/sparql-entailment/may-read.rq")" --regime rdfs \
+    --axioms "$NDA/unsafe.n3" --json
+  check sparql-entailment bad-regime "$SPARQL" query --location campus.ttl \
+    --query "$(cat "$ROOT/examples/sparql-entailment/1-people.rq")" --regime owl --json
 fi
 
 if [ "$WHICH" = all ] || [ "$WHICH" = shacl ]; then

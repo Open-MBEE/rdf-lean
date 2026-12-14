@@ -1,0 +1,2 @@
+{"closureTriples":224,"complete":true,"completeness":"bgp_complete","exit":0,"form":"solutions","regime":"rdfs","results":{"head":{"vars":["x","c"]},"results":{"bindings":[{"c":{"type":"uri","value":"http://example.org/campus#logic101"},"x":{"type":"uri","value":"http://example.org/campus#marie"}}]}},"theorem":"regimeRows_answer","verdict":"proven"}
+# exit 0

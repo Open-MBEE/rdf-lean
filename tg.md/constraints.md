@@ -272,6 +272,8 @@ OWL 2 interpretations extend RDFS interpretations with conditions on the OWL voc
 - source:: OWL 2 Web Ontology Language RDF-Based Semantics (W3C Recommendation, 11 December 2012) Definitions 4.1 and 4.2 and §5.1–§5.15, with §5.4, §5.6, §5.9, §5.13 and §5.15 for the clash rules
 - constrains:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {strength: must}
 - constrains:: [[decisions#The OWL conditions for clash rules]] {strength: must}
+- constrains:: [[decisions#Full conditions as a separate structure]] {strength: must, note: "openspec:owl-rl#Full OWL conditions, typed edge once archived"}
+- constrains:: [[decisions#The full conditions imply the rule conditions]] {strength: must, note: "openspec:owl-rl#Full conditions imply the rule conditions, typed edge once archived"}
 
 ## OWL 2 RL rules
 

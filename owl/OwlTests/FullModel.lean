@@ -396,6 +396,7 @@ noncomputable abbrev S : SimpleInterp where
   IT_inj := fun _ _ _ _ _ _ _ _ _ _ _ _ h => by injection h with h1 h2 h3; exact ⟨h1, h2, h3⟩
 
 /-- The model. -/
+-- @tg: implements:: [[openspec:owl-rl#Full OWL non-vacuity]]
 noncomputable def fullModel : DInterp where
   toSimpleInterp := S
   langVal := E.lang

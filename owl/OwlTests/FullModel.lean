@@ -1758,8 +1758,6 @@ theorem nilClass {e : IRI} {n t : Nm} (h : IS e = .nm n) (hg : grp n ≠ 0)
     have hcl := (sIC_nm c).1 hz
     exact ⟨c, .empty, rfl, rfl, by rw [hrel, (hP c hcl).1 hc]; simp⟩
 
--- Lean 4.36.0 needs more than the default heartbeats for this structure (`whnf` on the name tables).
-set_option maxHeartbeats 1000000 in
 theorem boolean_ok : Boolean S where
   intersectionOf := fun z l cs hl => by
     obtain ⟨rfl, rfl⟩ := listOf hl
@@ -1790,7 +1788,7 @@ theorem boolean_ok : Boolean S where
     exact and_congr_right fun _ => and_congr_right fun _ =>
       forall_congr' fun x => by simp [iR]
   datatypeComplementOf := fun z d => by
-    refine ⟨fun h => (noExt IS_datatypeComplementOf h).elim, fun ⟨hz, hd, h⟩ => ?_⟩
+    refine ⟨fun h => (noExt (e := datatypeComplementOf) IS_datatypeComplementOf h).elim, fun ⟨hz, hd, h⟩ => ?_⟩
     obtain ⟨a, rfl, ha⟩ := nm_of_mem (ofClass IS_rdfs_Datatype hz) (by decide)
     obtain ⟨b, rfl, hb⟩ := nm_of_mem (ofClass IS_rdfs_Datatype hd) (by decide)
     have h2 : (allK.all fun k => memK k a == (memK k .lit && !memK k b)) = true :=
@@ -1827,16 +1825,14 @@ theorem atMost_empty (x : E) (k : Nat) : AtMost S (.nm .empty) x k := by
     have : extB x .empty y = true := hy y (by simp)
     simp [ext_empty] at this
 
--- Lean 4.36.0 needs more than the default heartbeats for this structure (`whnf` on the name tables).
-set_option maxHeartbeats 1000000 in
 theorem restrictions_ok : Restrictions S where
-  someValuesFrom := fun _ _ _ h => (noExt IS_someValuesFrom h).elim
+  someValuesFrom := fun _ _ _ h => (noExt (e := someValuesFrom) IS_someValuesFrom h).elim
   someValuesFromN := fun _ _ _ _ hl => by have := (listOf hl).1; simp at this
-  allValuesFrom := fun _ _ _ h => (noExt IS_allValuesFrom h).elim
+  allValuesFrom := fun _ _ _ h => (noExt (e := allValuesFrom) IS_allValuesFrom h).elim
   allValuesFromN := fun _ _ _ _ hl => by have := (listOf hl).1; simp at this
-  hasValue := fun _ _ _ h => (noExt IS_Owl_hasValue h).elim
-  hasSelf := fun _ _ _ h => (noExt IS_hasSelf h).elim
-  minCardinality := fun _ _ _ _ _ h => (noExt IS_minCardinality h).elim
+  hasValue := fun _ _ _ h => (noExt (e := Owl.hasValue) IS_Owl_hasValue h).elim
+  hasSelf := fun _ _ _ h => (noExt (e := hasSelf) IS_hasSelf h).elim
+  minCardinality := fun _ _ _ _ _ h => (noExt (e := minCardinality) IS_minCardinality h).elim
   maxCardinality := fun z k n p hn hm ho x => by
     have hm' := (iext_iff IS_maxCardinality z n).1 hm
     obtain ⟨rfl, rfl⟩ := (ext_maxCard z n).1 hm'
@@ -1851,13 +1847,13 @@ theorem restrictions_ok : Restrictions S where
     have hb : b = .empty := by revert hr; cases b <;> decide
     subst hb
     exact ⟨fun _ => ⟨trivial, atMost_empty x 1⟩, fun _ => (sIn x .res).2 (mem_res x)⟩
-  cardinality := fun _ _ _ _ _ h => (noExt IS_cardinality h).elim
-  minQCardClass := fun _ _ _ _ _ _ h => (noExt IS_minQualifiedCardinality h).elim
-  minQCardData := fun _ _ _ _ _ _ h => (noExt IS_minQualifiedCardinality h).elim
-  maxQCardClass := fun _ _ _ _ _ _ h => (noExt IS_maxQualifiedCardinality h).elim
-  maxQCardData := fun _ _ _ _ _ _ h => (noExt IS_maxQualifiedCardinality h).elim
-  qCardClass := fun _ _ _ _ _ _ h => (noExt IS_qualifiedCardinality h).elim
-  qCardData := fun _ _ _ _ _ _ h => (noExt IS_qualifiedCardinality h).elim
+  cardinality := fun _ _ _ _ _ h => (noExt (e := cardinality) IS_cardinality h).elim
+  minQCardClass := fun _ _ _ _ _ _ h => (noExt (e := minQualifiedCardinality) IS_minQualifiedCardinality h).elim
+  minQCardData := fun _ _ _ _ _ _ h => (noExt (e := minQualifiedCardinality) IS_minQualifiedCardinality h).elim
+  maxQCardClass := fun _ _ _ _ _ _ h => (noExt (e := maxQualifiedCardinality) IS_maxQualifiedCardinality h).elim
+  maxQCardData := fun _ _ _ _ _ _ h => (noExt (e := maxQualifiedCardinality) IS_maxQualifiedCardinality h).elim
+  qCardClass := fun _ _ _ _ _ _ h => (noExt (e := qualifiedCardinality) IS_qualifiedCardinality h).elim
+  qCardData := fun _ _ _ _ _ _ h => (noExt (e := qualifiedCardinality) IS_qualifiedCardinality h).elim
 
 theorem rdfsVocab_ok : RDFSVocab S where
   subClassOf := relRow IS_rdfs_subClassOf (by decide) (fun a b h => nmIC h.1 h.2.1) fun c d => by

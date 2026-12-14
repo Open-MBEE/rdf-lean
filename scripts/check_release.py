@@ -213,8 +213,9 @@ def check_release_workflow():
                    "contents: write", "id-token: write", "attestations: write", "packages: write",
                    "actions/attest-build-provenance@", "gh release upload", "out/SHA256SUMS",
                    "ghcr.io/volland/rdf-lean:$t", "docker build",
-                   "if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)",
-                   "if: env.PUBLISH == 'true'", "test \"$GITHUB_REF_NAME\" = \"v$v\"",
+                   "needs: [binaries]\n", "tag:", "ref: ${{ inputs.tag || github.ref }}",
+                   "if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')))",
+                   "if: env.PUBLISH == 'true'", "test \"$TAG\" = \"v$v\"",
                    "leanrdf-check --data university.nt --query query-kurt-person.nt --cert kurt-person.json --json"):
         if needle not in s:
             errs.append(f"release.yaml lacks `{needle}`")

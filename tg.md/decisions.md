@@ -3103,6 +3103,8 @@ Each release platform gets one tarball of stripped executables that link only th
 
 **Consequences.** `gh attestation verify` ties each tarball to this workflow and the tagged commit. `scripts/check_release.py` checks the triggers, guards, permissions and action majors.
 
+**Amendment (v0.10.0).** The first tag run built both tarballs and was refused by ghcr.io when pushing the image; the attach job needed the image job, so no file reached the release. The tarballs no longer wait for the image, and a dispatch with `dry_run` false and the input `tag` builds the commit of that existing tag and publishes for it, so a release is completed without moving its tag. Its provenance names the workflow run from `main` and the commit it built.
+
 - motivated_by:: [[decisions#Dual licence, CI and a tagged release]] {weight: primary}
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary, note: "one version, one tag, one set of assets"}
 - introduced_by:: [[changes#add-distribution]]

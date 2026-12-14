@@ -138,3 +138,21 @@ clashes of ill-typed literals (`add-datatype-rules`). -/
 /-- info: 'LeanRDF.Cert.checkClash_sound_over_rdfs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Cert.checkClash_sound_over_rdfs
+
+-- add-datatype-countermodels: countermodels over recognized datatypes
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_simple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Model.checkCountermodelOver_sound_simple
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_rdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Model.checkCountermodelOver_sound_rdf
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_rdfs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Model.checkCountermodelOver_sound_rdfs
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_consistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Model.checkCountermodelOver_consistent

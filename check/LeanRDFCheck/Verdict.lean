@@ -114,7 +114,8 @@ def Report.theoremName (r : Report) : Option String :=
   | .proven, some rg, some _ => some rg.theoremNameOver
   | .inconsistent, some rg, none => some rg.clashTheoremName
   | .inconsistent, some rg, some _ => some rg.clashTheoremNameOver
-  | .refuted, some rg, _ => rg.countermodel?.map (·.theoremName)
+  | .refuted, some rg, none => rg.countermodel?.map (·.theoremName)
+  | .refuted, some rg, some _ => rg.countermodel?.map (·.theoremNameOver)
   | _, _, _ => none
 
 -- @tg: implements:: [[openspec:certificate-check#JSON verdict]]
@@ -126,7 +127,9 @@ def Report.toJson (r : Report) : Json :=
     [("verdict", Json.str r.verdict.name), ("exit", Lean.toJson r.verdict.exitCode.toNat)]
     ++ opt "regime" (r.regime.map (Json.str ·.name))
     ++ opt "theorem" (r.theoremName.map Json.str)
-    ++ (if r.verdict == .refuted then [("datatypes", Json.str datatypesNote)] else [])
+    ++ (if r.verdict == .refuted then
+          [("datatypes", Json.str (match r.datatypes with
+            | some ds => datatypesNoteOver ds | none => datatypesNote))] else [])
     ++ (if r.verdict != .refuted then opt "datatypes" (r.datatypes.map (Json.str ∘ datatypesNoteOver))
         else [])
     ++ opt "sorts" (r.sorts.map Lean.toJson)
@@ -190,8 +193,13 @@ def Report.toText (r : Report) : String := Id.run do
     let model := if rg == .rdfs then "RDFS model" else "OWL model"
     out := out ++ s!"Verdict: INCONSISTENT. The verified checker accepted the clash certificate under {rg.name}: by {rg.clashTheoremName}, the data has no {model}, so every query follows from it."
   | .refuted, some rg =>
-    let thm := (rg.countermodel?.map (·.theoremName)).getD ""
-    out := out ++ s!"Verdict: REFUTED. The verified model checker accepted the countermodel under {rg.name}, with {datatypesNote}: by {thm}, the data does not entail the query: ¬ {rg.entailsName}."
+    match r.datatypes with
+    | none =>
+      let thm := (rg.countermodel?.map (·.theoremName)).getD ""
+      out := out ++ s!"Verdict: REFUTED. The verified model checker accepted the countermodel under {rg.name}, with {datatypesNote}: by {thm}, the data does not entail the query: ¬ {rg.entailsName}."
+    | some ds =>
+      let thm := (rg.countermodel?.map (·.theoremNameOver)).getD ""
+      out := out ++ s!"Verdict: REFUTED. The verified model checker accepted the countermodel under {rg.name}, with {datatypesNoteOver ds}: by {thm}, the data does not entail the query: ¬ {rg.entailsNameOver} [{datatypesText ds}]. The refutation is relative to D₀ = \{xsd:string, rdf:langString, rdf:dirLangString} and {datatypesText ds}; it also holds for every subset of {datatypesText ds} and for D₀ alone."
   | .rejected, _ =>
     let what := if r.sorts.isSome then "COUNTERMODEL" else "CERTIFICATE"
     out := out ++ s!"Verdict: {what} REJECTED: {r.reason.getD ""}"

@@ -287,4 +287,123 @@ private def exQuery : Graph :=
 #guard failure .rdfs exPets exQuery (load (include_str "../../examples/countermodels/tom-dog-forged.json")) ==
   "the query holds under the assignment []"
 
+
+/-! ## Over recognized datatypes
+
+The two countermodels of `Tests/data/model/integer-*.json` were recorded from
+`findCountermodelOver` of `leanrdf-elpi` under `rdf`. -/
+
+private def xsdI (n : String) : IRI := ⟨"http://www.w3.org/2001/XMLSchema#" ++ n⟩
+private def litT (o : Literal) : Graph := Graph.ofList [⟨.iri (ex "a"), .iri (ex "p"), .lit o⟩]
+private def int1 : Graph := litT (.typed "1" (xsdI "integer"))
+private def int2 : Graph := litT (.typed "2" (xsdI "integer"))
+private def int042 : Graph := litT (.typed "042" (xsdI "integer"))
+private def int42 : Graph := litT (.typed "42" (xsdI "integer"))
+private def dec15 : Graph := litT (.typed "1.5" (xsdI "decimal"))
+private def intSrc := include_str "../data/model/integer-different-values.json"
+private def intC : Countermodel := (Countermodel.parse intSrc).toOption.getD default
+private def intM := intC.model
+private def intDecM := load (include_str "../data/model/integer-decimal-query.json")
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Different integer values are refuted]] {level: unit}
+theorem int1_not_int2_over : ¬ int1.RDFEntailsOver [.integer] int2 :=
+  checkCountermodelOver_sound_rdf (P := intM) (budget := 1000000)
+    (checkCountermodelOverB_ok (by native_decide))
+theorem int1_not_int2 : ¬ int1.RDFEntails int2 := fun e => int1_not_int2_over (Graph.RDFEntails.over e)
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Equal values are never refuted]] {level: unit}
+/-- `"042"` and `"42"` have one value: the normalized graphs are equal, so the entailment holds
+over `[integer]` and the checker accepts no presentation at all, under any regime. -/
+theorem int042_entails_int42 : int042.DEntailsOver [.integer] int42 := by
+  intro I ⟨A, hA, hs⟩
+  have e : I.IL (.typed "042" (xsdI "integer")) = I.IL (.typed "42" (xsdI "integer")) :=
+    (I.IL_xsd_eq _ _ (.num 42) (.num 42) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide)).2 rfl
+  refine ⟨A, hA, fun t ht => ?_⟩
+  simp only [int42, litT, Graph.mem_ofList, List.mem_singleton] at ht
+  subst ht
+  obtain ⟨s, p, o, h1, h2, h3, h4⟩ :=
+    hs ⟨.iri (ex "a"), .iri (ex "p"), .lit (.typed "042" (xsdI "integer"))⟩ (by simp [int042, litT])
+  have h3 : I.IL (.typed "042" (xsdI "integer")) = some o := h3
+  exact ⟨s, p, o, h1, h2, (show I.IL _ = some o by rw [← e]; exact h3), h4⟩
+theorem int042_never_refuted (r : CRegime) (P : Presentation) (b : Nat) :
+    checkCountermodelOver [.integer] r int042 int42 P b ≠ .ok () := by
+  intro h
+  cases r with
+  | simple => exact checkCountermodelOver_sound_simple h int042_entails_int42
+  | rdf => exact checkCountermodelOver_sound_rdf h int042_entails_int42.toRDF
+  | rdfs => exact checkCountermodelOver_sound_rdfs h int042_entails_int42.toRDF.toRDFS
+-- and the finder's candidate under `simple` (whose closure is the data with the representatives)
+-- is rejected
+#guard (countermodelFailureOver [.integer] .simple int042 int42
+  (Canonical.buildOver [.integer] ((int042.vnorm [.integer]).toList ++
+    Canonical.repTriplesOver [.integer] (int42.vnorm [.integer]))) 1000000).isSome
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#The finder separates query literals]] {level: unit}
+#guard intDecM.sortOfOver [.integer, .decimal] (.lit (.typed "1.5" (xsdI "decimal"))) ∉
+    intDecM.litDefaultsOver [.integer, .decimal] &&
+  intDecM.kind (intDecM.sortOfOver [.integer, .decimal] (.lit (.typed "1.5" (xsdI "decimal")))) == .decimal &&
+  (checkCountermodelOver [.integer, .decimal] .rdf int1 dec15 intDecM).toBool
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Datatype countermodel theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_simple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_sound_simple
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_rdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_sound_rdf
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_rdfs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_sound_rdfs
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_consistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_consistent
+
+/-- info: 'LeanRDF.Model.countermodelFailureOver_eq_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms countermodelFailureOver_eq_spec
+
+/-! ### Presentations over recognized datatypes -/
+
+/-- `P` with one more literal sort of kind `k` and the override `(l, k)`. -/
+private def withOverride (P : Presentation) (l : Literal) (k : SortKind) : Presentation :=
+  { P with kinds := P.kinds.push k, ir := P.ir.push true, ip := P.ip.push false,
+           overrides := (l, P.n) :: P.overrides }
+
+-- @tg: verifies:: [[openspec:countermodels#Model presentations#A non-canonical literal cannot be overridden over its datatype]] {level: unit}
+#guard failed? (intM.wfChecksOver [.integer]) == none &&
+  failed? ((withOverride intM (.typed "042" (xsdI "integer")) .integer).wfChecksOver [.integer]) ==
+    some "overrides are values in resource sorts of their kind" &&
+  !decide ((withOverride intM (.typed "042" (xsdI "integer")) .integer).WellFormedOver [.integer])
+
+-- @tg: verifies:: [[openspec:countermodels#Model presentations#Without its datatype a literal keeps its old kind]] {level: unit}
+#guard decide (withOverride petsM (.typed "042" (xsdI "integer")) .other).WellFormed &&
+  failed? (withOverride petsM (.typed "042" (xsdI "integer")) .other).wfChecks == none
+
+/-! ### JSON over recognized datatypes -/
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodel format over recognized datatypes#A countermodel over datatypes round-trips]] {level: unit}
+#guard intC.datatypes == [.integer] && intM.intSort != 0 &&
+  (Countermodel.parse intC.render).toOption == some intC &&
+  (checkCountermodelOver intC.datatypes .rdf int1 int2 intM).toBool ==
+    (checkCountermodelOver intC.datatypes .rdf int1 int2
+      ((Countermodel.parse intC.render).toOption.getD default).model).toBool
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodel format over recognized datatypes#Recorded countermodels read over D₀]] {level: unit}
+private def recordedAll : List String := recorded ++
+  [include_str "../../check/CheckTests/data/pets-tom-dog-countermodel.json",
+   include_str "../../check/CheckTests/data/pets-tom-dog-countermodel-forged.json"]
+#guard recordedAll.all fun src => match Countermodel.parse src with
+  | .ok c => c.datatypes.isEmpty && c.model.intSort == 0 && c.model.decSort == 0 &&
+      c.model.boolSort == 0 && c.model.dtSort == 0 &&
+      !((c.render.splitOn "datatypes").length > 1)
+  | .error _ => false
+-- the verdicts are those of before: see `Recorded countermodels keep their verdict` and the
+-- soundness theorems above, which read the same files
+#guard failure .rdfs exPets exQuery (load (include_str "../../examples/countermodels/tom-dog.json")) == "accepted"
+#guard failure .rdfs petsG tomDog petsM == "accepted"
+
 end LeanRDF.Tests.Countermodels

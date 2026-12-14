@@ -145,7 +145,9 @@ def Regime.countermodel? : Regime → Option Model.CRegime
   | .rdfs => some .rdfs
   | .owl | .el => none
 
-/-- The recognized datatypes a refutation is relative to. -/
+/-- The recognized datatypes a refutation is relative to: D₀. With `--datatypes ds`, a
+refutation is relative to D₀ and `ds` (`datatypesNoteOver`), and holds for every subset of `ds`
+and for D₀ (`RDFEntails.over`, `RDFEntailsOver.mono`). -/
 def datatypesNote : String := "D = {xsd:string, rdf:langString, rdf:dirLangString}"
 
 /-! ## Clash certificates -/

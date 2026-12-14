@@ -26,7 +26,7 @@ theorem wfChecks_none (h : P.WellFormed) : failed? P.wfChecks = none := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := h
   simp only [wfChecks, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
     forall_eq, decide_eq_true_eq]
-  exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩
+  exact ⟨a1, a2, a3.1, a4, a5, a6, a7, a8, a9⟩
 
 theorem rdfChecks_none (h : P.RDFSorts) : failed? P.rdfChecks = none := by
   apply failed?_none_of

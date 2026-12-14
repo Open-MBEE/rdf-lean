@@ -44,7 +44,8 @@ def usage : String :=
   "Turtle when the name ends in .ttl. A clash certificate is checked without --query.\n" ++
   "A countermodel refutes the query under simple, rdf or rdfs.\n" ++
   "--datatypes checks under simple, rdf or rdfs over recognized XSD datatypes (xsd:string,\n" ++
-  "xsd:integer, xsd:decimal, xsd:boolean, xsd:dateTime), modulo their values.\n" ++
+  "xsd:integer, xsd:decimal, xsd:boolean, xsd:dateTime), modulo their values; a countermodel\n" ++
+  "with --datatypes refutes over them.\n" ++
   "Exit codes: 0 proven, 2 certificate rejected, 3 input error, 4 inconsistent, 5 refuted."
 
 -- @tg: implements:: [[openspec:certificate-check#Recognized datatypes option]]
@@ -261,13 +262,13 @@ def check (a : Args) : IO Report := do
                              reason := some s!"cannot write {out}: {e}" }
 
 -- @tg: implements:: [[openspec:certificate-check#Countermodel input]]
-/-- Check a countermodel to the query: REFUTED (exit 5) when the verified model checker accepts. -/
+-- @tg: implements:: [[openspec:certificate-check#Recognized datatypes option]] {note: "countermodels through checkCountermodelOver"}
+/-- Check a countermodel to the query: REFUTED (exit 5) when the verified model checker accepts;
+with `--datatypes ds`, `checkCountermodelOver ds` checks it and the verdict names `ds`. -/
 def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
   let r ← (do
     let some cr := a.regime.countermodel?
       | throw s!"countermodels refute under simple, rdf or rdfs, not {a.regime.name}"
-    if a.datatypes.isSome then
-      throw "countermodels over recognized datatypes are not supported: check without --datatypes"
     let g ← readGraph "data" (← need "data" a.data)
     let q ← readGraph "query" (← need "query" a.query)
     let m ← match Model.Countermodel.parse (← readText "countermodel" path) with
@@ -275,6 +276,14 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
       | .error e => throw s!"countermodel {path}: {clip e}"
     unless m.regime == cr do
       throw s!"the countermodel is for {m.regime.name}, not {cr.name}"
+    -- a countermodel that names its datatypes is checked over exactly those
+    match a.datatypes with
+    | none =>
+      unless m.datatypes.isEmpty do
+        throw s!"the countermodel is over {datatypesText (Xsd.DType.canon m.datatypes)}: check it with --datatypes"
+    | some ds =>
+      unless m.datatypes.isEmpty || Xsd.DType.canon m.datatypes == ds do
+        throw s!"the countermodel is over {datatypesText (Xsd.DType.canon m.datatypes)}, not {datatypesText ds}"
     let gd ← match g.digest with | .ok d => pure d | .error e => throw s!"data: {e}"
     let qd ← match q.digest with | .ok d => pure d | .error e => throw s!"query: {e}"
     return (g, q, m, cr, gd, qd) : ExceptT String IO _).run
@@ -283,15 +292,21 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
   | .ok (g, q, m, cr, gd, qd) =>
     let base : Report := { verdict := .refuted, regime := some a.regime, dataTriples := some g.size,
                            queryTriples := some q.size, graphDigest := some gd, queryDigest := some qd,
-                           sorts := some m.model.n,
+                           sorts := some m.model.n, datatypes := a.datatypes,
                            bound := if m.envelope.isSome then none else some false }
+    let (digest, regimeName) := match a.datatypes with
+      | none => (a.regime.digest, a.regime.name)
+      | some ds => (rulesDigest (a.regime.rulesOver ds), a.regime.overName ds)
     let base ← match m.envelope with
       | none => pure base
       | some e =>
-        match e.verifyDigest g q a.regime.digest a.regime.name with
+        match e.verifyDigest g q digest regimeName with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
-    match Model.checkCountermodel cr g q m.model with
+    let checked := match a.datatypes with
+      | none => Model.checkCountermodel cr g q m.model
+      | some ds => Model.checkCountermodelOver ds cr g q m.model
+    match checked with
     | .ok () => return base
     | .error e => return { base with verdict := .rejected, reason := some (clip e) }
 

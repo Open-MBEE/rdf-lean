@@ -56,6 +56,16 @@ The finder runs on `g.vnorm ds` and `q.vnorm ds`, so literals with equal values 
 - **Two well-formedness predicates.** `WellFormed` and `WellFormedOver ds`. → One is the other at `[]`, by definition, and the lifting lemmas are proven once for `WellFormedOver`.
 - **No W3C negative test exercises it.** The suite has no negative `xsd:integer` test. → `Tests/Model/Countermodels.lean` refutes different integer values and checks that equal values are never refuted.
 
+## Implementation findings
+
+- **A parallel `Over` layer.** `sortOf`, `sortOfLit`, `sden`, `sHolds`, `interp`, `dinterp`, `wfChecks` and `checkCountermodel` are kept verbatim, because V1's completeness proof (`decide/`) unfolds them. The `Over` forms (`sortOfOver`, `sdenOver`, `sHoldsOver`, `interpOver`, `dinterpOver`, `wfChecksOver`, `countermodelFailureOverSpec` and its indexed form) sit beside them; `kindOfLitOver []`, `litNormalOver []`, `litDenotesOver []`, `normLitOver []` and `sortOfLitOver []` reduce to the base forms by `rfl`, and `sortOfOver []` by induction.
+- **`WellFormed` is an `abbrev`** for `WellFormedOver []`, so field notation and the decidability instance carry over. Its `lits` field became `LitsOK ∧ KindsOK ds` (`KindsOK []` is vacuous), which changed two proofs of V1 (`CandProps`, `CheckOk`) and `Interp.IL_wt` by one projection each; no statement changed. The lemmas about sorts and kinds (`kind_sortOf_base`, `kind_ttSort`, `sortOf_IS`, `sI_eq`, `sortOf_assign`) are generalized to `WellFormedOver ds`.
+- **New presentation fields.** `intSort`, `decSort`, `boolSort`, `dtSort` default to 0 and are written to JSON only when non-zero, so recorded countermodels render byte for byte as before; their kinds are checked only for the kinds `kindsOver ds` uses.
+- **Representatives.** `repTriplesOver ds` adds one literal of each value kind of `ds` (987654321, 123456.789, `true`, `2999-12-31T00:00:00Z`) and every denoting literal of the normalized query, all as objects of `⟨repIri, repProp, _⟩`; for `ds = []` it is `repTriples`.
+- **The suite runner** runs every test with `result == "false"` under `findCountermodelOver ds`, the test's `ds`, and skips none for having datatypes; the continued-sort agreement test stays over D₀, since it compares with the base finder. Positive tests refuted: none of 17.
+- **A countermodel names its datatypes.** `leanrdf-check` rejects (exit 3) a countermodel whose `datatypes` differ from `--datatypes`, or that names datatypes when the option is absent, so a model is never checked over a list other than the one it was built for.
+- **tg edges to unarchived requirements.** `tg check` does not resolve `[[openspec:…]]` links from `tg.md/` to requirements of an unarchived change, so the `constrains::` edges of 5.3 point at the decisions *Countermodels over recognized datatypes* and *The finder works on normalized graphs*, with a `note` naming the requirement they bind.
+
 ## Open Questions
 
 - An `Over` variant of V1's completeness theorem: is the canonical presentation of the closure under `rdfsRulesOver ds` always accepted by `checkCountermodelOver ds`?

@@ -111,3 +111,25 @@ Under RDFS every denoting triple term is typed `rdfs:Proposition` by the Grdfs14
 A certificate over `ds` is checked modulo values: `checkQueryOver ds rules g q c` is `checkQuery rules (g.vnorm ds) (q.vnorm ds) c`, so its fact nodes may show `"42"^^xsd:integer` where the data says `"042"^^xsd:integer`. `checkQueryOver_sound`, `checkQueryOver_sound_rdf` and `checkQueryOver_sound_d` give `RDFSEntailsOver`, `RDFEntailsOver` and `DEntailsOver` of `g` and `q` themselves.
 
 An ill-typed literal of a datatype in `ds` denotes nothing, and neither does a triple term that contains one. The clash rules `d-clash-s`, `d-clash-p` and `d-clash-o` (`dClashRulesOver ds`) find a triple with such a term in subject, predicate or object position. `checkClash_sound_over_d`, `checkClash_sound_over_rdf` and `checkClash_sound_over_rdfs` (the last with `rdfsClashRules ++ dClashRulesOver ds`) prove that no interpretation of the regime recognizing `ds` satisfies the graph. With them the W3C tests `opaque-literal` (D-entailment over `{xsd:integer}`) and `malformed-literal` (inconsistent under RDF over `{xsd:integer}`) run.
+
+### Comparison guards
+
+`valueCompare op a b` compares values in a rule. `op` is one of `lt`, `le`, `eq`, `ne`, `ge` and `gt`, and each argument is a variable or a literal. The guard holds when both sides are literals of recognized datatypes with a value, and the values stand in `op`:
+
+- numbers (`xsd:integer` and `xsd:decimal` alike) compare as exact rationals, so `"18.0"^^xsd:decimal` is `ge` `"18"^^xsd:integer`;
+- booleans with `false < true`, strings by code point;
+- `dateTime` values on the UTC timeline, when the order does not depend on a missing timezone (XSD 1.1 §3.3.7.3). `"2026-01-01T10:00:00"` and `"2026-01-01T10:00:00Z"` are incomparable, and so are two values at the same instant with different timezones, which are different values;
+- `eq` and `ne` are equality of values, not of literals; values of different kinds are `ne` and otherwise incomparable.
+
+A side without a value (an IRI, an ill-typed literal, a literal of an unrecognized datatype such as `xsd:double`) makes the guard false, for `ne` too. `DValue.Lt` is the order, `DValue.compare?` decides it, and `DValue.compare?_spec` and `DateTime.compare?_spec` prove that they agree; `Guard.check_sound` covers the guard.
+
+Comparison guards are for domain rules and policies: no rule of `rdfRulesOver` or `rdfsRulesOver` uses them. A domain rule is used next to the RDFS rules over `ds`:
+
+```lean
+def adult : Rule :=
+  { name := "ex-adult", body := [⟨.var "p", .const age, .var "a"⟩],
+    head := ⟨.var "p", .const rdfType, .const Adult⟩,
+    guards := [.valueCompare .ge (.var "a") (.lit (.typed "18" Xsd.DType.integer.iri))] }
+```
+
+`checkQueryOver [.integer] (rdfsRulesOver [.integer] ++ [adult])` accepts `ex:bob rdf:type ex:Adult` from `ex:bob ex:age "042"^^xsd:integer`, and `checkQueryOver_sound_with` turns the verdict into a theorem about every RDFS interpretation recognizing `[integer]` in which the domain rule holds. `Guard.valueCompare_denote` states what the guard means there: both literals denote, and they denote the same element exactly when their values are equal. The guard renders as `valueCompare(ge, ?a, "18"^^<http://www.w3.org/2001/XMLSchema#integer>)`, so rules with comparisons have their own digest. In the Elpi bridge the guard is a lookup `rdf.cmp-<op>`, answered from the values of the literals, which are computed only when a rule compares values; the checker re-decides every guard. The CertifyingDatalog export drops it with the other guards.

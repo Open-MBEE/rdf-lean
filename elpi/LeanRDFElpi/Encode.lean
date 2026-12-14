@@ -98,6 +98,18 @@ def flagDirLang : UInt16 := 8
 `rdf.is-val` goals. -/
 def dtypeIndex (d : Xsd.DType) : Nat := (Xsd.DType.all.idxOf? d).getD 0
 
+/-- The name of a comparison operator in the Elpi table `rdf.cmp-<op>`. -/
+def cmpOpName : CmpOp → String
+  | .lt => "lt"
+  | .le => "le"
+  | .eq => "eq"
+  | .ne => "ne"
+  | .ge => "ge"
+  | .gt => "gt"
+
+/-- The operators of `valueCompare`, in table order. -/
+def cmpOps : List CmpOp := [.lt, .le, .eq, .ne, .ge, .gt]
+
 /-- The flag of `valueIn _ d`: bits 4 to 8, one per recognized datatype. -/
 def flagVal (d : Xsd.DType) : UInt16 := (16 : UInt16) <<< (dtypeIndex d).toUInt16
 

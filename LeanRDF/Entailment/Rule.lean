@@ -3,6 +3,7 @@ public import LeanRDF.Core.Triple
 public import LeanRDF.Core.Vocab
 public import LeanRDF.Core.Literal
 public import LeanRDF.Xsd.Recognized
+public import LeanRDF.Xsd.Compare
 import Std.Data.String.ToNat
 
 @[expose] public section
@@ -73,8 +74,68 @@ theorem Term.illTypedIn_iff {ds : List Xsd.DType} {t : Term} :
       | p h => exact Or.inl (Or.inr (hp.2 h))
       | o h => exact Or.inr (ho.2 h)
 
+/-- A comparison operator of `Guard.valueCompare`. -/
+inductive CmpOp where
+  | lt
+  | le
+  | eq
+  | ne
+  | ge
+  | gt
+  deriving DecidableEq, Repr
+
+/-- An argument of `Guard.valueCompare`: a variable or a literal. -/
+inductive GArg where
+  | var (n : String)
+  | lit (l : Literal)
+  deriving DecidableEq, Repr
+
+/-- The value of a term: the value of a literal of a recognized datatype, `none` otherwise. -/
+def Term.dvalue? : Term → Option Xsd.DValue
+  | .lit l => l.dvalue?
+  | _ => none
+
+/-- The term of an argument under a substitution. -/
+def GArg.term (σ : Subst) : GArg → Term
+  | .var n => σ n
+  | .lit l => .lit l
+
+/-- The value of an argument under a substitution. -/
+def GArg.value? (σ : Subst) (a : GArg) : Option Xsd.DValue := (a.term σ).dvalue?
+
+/-- The variables of an argument. -/
+def GArg.vars : GArg → List String
+  | .var n => [n]
+  | .lit _ => []
+
+/-- The meaning of an operator on two values: `DValue.Lt` and equality of values. -/
+def CmpOp.Holds : CmpOp → Xsd.DValue → Xsd.DValue → Prop
+  | .lt, x, y => x.Lt y
+  | .le, x, y => x.Lt y ∨ x = y
+  | .eq, x, y => x = y
+  | .ne, x, y => x ≠ y
+  | .ge, x, y => y.Lt x ∨ x = y
+  | .gt, x, y => y.Lt x
+
+/-- Decide an operator from the result of `DValue.compare?`. -/
+def CmpOp.test : CmpOp → Option Ordering → Bool
+  | .lt, r => r == some .lt
+  | .le, r => r == some .lt || r == some .eq
+  | .eq, r => r == some .eq
+  | .ne, r => r != some .eq
+  | .ge, r => r == some .gt || r == some .eq
+  | .gt, r => r == some .gt
+
+/-- The operator's test on `DValue.compare?` is its meaning. -/
+theorem CmpOp.test_iff (op : CmpOp) (x y : Xsd.DValue) :
+    op.test (x.compare? y) = true ↔ op.Holds x y := by
+  obtain ⟨h1, h2, h3⟩ := Xsd.DValue.compare?_spec x y
+  cases op <;> simp only [CmpOp.test, CmpOp.Holds, Bool.or_eq_true, beq_iff_eq, bne_iff_ne,
+    ne_eq, h1, h2, h3]
+
 -- @tg: implements:: [[openspec:rdfs-entailment#Guards]]
 -- @tg: implements:: [[openspec:rdfs-entailment#Value guards]]
+-- @tg: implements:: [[openspec:rdfs-entailment#Value comparison guards]]
 /-- A side condition on a rule instance: a decidable test of one variable's value, with a
 semantic meaning (`Guard.Holds`) and a checker (`Guard.check`) proven to agree. -/
 inductive Guard where
@@ -97,6 +158,10 @@ inductive Guard where
   /-- A literal of a datatype in `ds` with no value occurs in the variable's term, at any depth
   inside triple terms. Used by clash rules. -/
   | containsIllTyped (ds : List Xsd.DType) (v : String)
+  /-- Both arguments have values (literals of recognized datatypes with a value), and the values
+  stand in `op`: `DValue.Lt` for the orders, equality of values for `eq` and `ne`. For domain
+  rules and policies; no rule of the RDF or RDFS rule lists uses it. -/
+  | valueCompare (op : CmpOp) (a b : GArg)
   deriving DecidableEq, Repr
 
 open Vocab in
@@ -109,6 +174,7 @@ def Guard.Holds : Guard → Subst → Prop
   | .illTypedString v, σ => ∃ s, σ v = .lit (.typed s xsd.string) ∧ Xsd.isStringLexical s = false
   | .valueIn v d, σ => ∃ lex x, σ v = .lit (.typed lex d.iri) ∧ d.lexValue lex = some x
   | .containsIllTyped ds v, σ => (σ v).IllTypedIn ds
+  | .valueCompare op a b, σ => ∃ x y, a.value? σ = some x ∧ b.value? σ = some y ∧ op.Holds x y
 
 open Vocab in
 /-- The number of a container membership IRI `rdf:_n`, `n ≥ 1`, found by reading the digits and
@@ -173,6 +239,10 @@ def Guard.check : Guard → Subst → Bool
     | .lit (.typed lex dt) => dt == d.iri && (d.lexValue lex).isSome
     | _ => false
   | .containsIllTyped ds v, σ => (σ v).illTypedIn ds
+  | .valueCompare op a b, σ =>
+    match a.value? σ, b.value? σ with
+    | some x, some y => op.test (x.compare? y)
+    | _, _ => false
 
 /-- The checker of a guard is sound for its meaning. -/
 theorem Guard.check_sound {g : Guard} {σ : Subst} (h : g.check σ = true) : g.Holds σ := by
@@ -220,6 +290,11 @@ theorem Guard.check_sound {g : Guard} {σ : Subst} (h : g.check σ = true) : g.H
       exact ⟨lex, x, hv, hx⟩
     · cases h
   | containsIllTyped ds v => exact Term.illTypedIn_iff.1 h
+  | valueCompare op a b =>
+    simp only [Guard.check] at h
+    split at h
+    · rename_i x y hx hy; exact ⟨x, y, hx, hy, (CmpOp.test_iff op x y).1 h⟩
+    · cases h
 
 /-- The checker of a guard is complete for its meaning. -/
 theorem Guard.check_complete {g : Guard} {σ : Subst} (h : g.Holds σ) : g.check σ = true := by
@@ -233,19 +308,36 @@ theorem Guard.check_complete {g : Guard} {σ : Subst} (h : g.Holds σ) : g.check
   | illTypedString v => obtain ⟨s, hs, hl⟩ := h; simp [Guard.check, hs, hl]
   | valueIn v d => obtain ⟨lex, x, hs, hx⟩ := h; simp [Guard.check, hs, hx]
   | containsIllTyped ds v => exact Term.illTypedIn_iff.2 h
+  | valueCompare op a b =>
+    obtain ⟨x, y, hx, hy, hh⟩ := h
+    simp only [Guard.check, hx, hy]
+    exact (CmpOp.test_iff op x y).2 hh
 
 theorem Guard.check_iff {g : Guard} {σ : Subst} : g.check σ = true ↔ g.Holds σ :=
   ⟨Guard.check_sound, Guard.check_complete⟩
 
-/-- The variable a guard tests. -/
-def Guard.var : Guard → String
+/-- The variables a guard tests: one for the guards on a term, those of the arguments for
+`valueCompare`. -/
+def Guard.vars : Guard → List String
   | .containerMembership v | .stringLiteral v | .langLiteral v | .dirLangLiteral v
-  | .illTypedString v | .valueIn v _ | .containsIllTyped _ v => v
+  | .illTypedString v | .valueIn v _ | .containsIllTyped _ v => [v]
+  | .valueCompare _ a b => a.vars ++ b.vars
 
-/-- A guard depends only on the value of its variable. -/
-theorem Guard.check_congr {g : Guard} {σ τ : Subst} (h : σ g.var = τ g.var) :
+theorem GArg.value?_congr {a : GArg} {σ τ : Subst} (h : ∀ v ∈ a.vars, σ v = τ v) :
+    a.value? σ = a.value? τ := by
+  cases a with
+  | var n => simp only [GArg.value?, GArg.term, h n (by simp [GArg.vars])]
+  | lit _ => rfl
+
+/-- A guard depends only on the values of its variables. -/
+theorem Guard.check_congr {g : Guard} {σ τ : Subst} (h : ∀ v ∈ g.vars, σ v = τ v) :
     g.check σ = g.check τ := by
-  cases g <;> simp only [Guard.var] at h <;> simp only [Guard.check, h]
+  cases g with
+  | valueCompare op a b =>
+    simp only [Guard.vars, List.mem_append] at h
+    simp only [Guard.check, GArg.value?_congr (fun v hv => h v (Or.inl hv)),
+      GArg.value?_congr (fun v hv => h v (Or.inr hv))]
+  | _ => simp only [Guard.vars, List.mem_singleton, forall_eq] at h; simp only [Guard.check, h]
 
 -- @tg: implements:: [[openspec:rdfs-entailment#Rule format]]
 /-- A Horn rule: if every body pattern holds under σ and every guard holds, the head holds. -/

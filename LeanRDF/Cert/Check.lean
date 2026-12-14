@@ -365,6 +365,23 @@ theorem checkQueryOver_sound_d {ds : List DType} {g q : Graph} {c : Certificate}
   exact checkQuery_sound_simple (Graph.wellFormed_vnorm hq) h I.toSimpleInterp
     ((I.satisfies_vnorm g).2 hg)
 
+-- @tg: implements:: [[openspec:rdfs-entailment#Value comparison guards]] {note: "domain rules"}
+/-- Soundness over recognized datatypes with domain rules, such as rules with comparison guards:
+a certificate accepted under `rdfsRulesOver ds ++ extra`, where every rule of `extra` is sound
+in the RDFS interpretations recognizing `ds` of a class `C`, proves that every such
+interpretation in `C` that satisfies `g` satisfies `q`. -/
+theorem checkQueryOver_sound_with {ds : List DType} {extra : List Rule} {C : SimpleInterp → Prop}
+    (hx : ∀ r ∈ extra, r.SoundIn (fun I => RDFSXsdCore ds I ∧ C I)) {g q : Graph}
+    {c : Certificate} (h : checkQueryOver ds (RDFS.rdfsRulesOver ds ++ extra) g q c = .ok ()) :
+    ∀ I : XsdInterp ds, I.IsRDFS → C I.toSimpleInterp → I.Satisfies g → I.Satisfies q := by
+  intro I hI hC hg
+  apply (I.satisfies_vnorm q).1
+  exact Derives.satisfies_graph (C := fun I => RDFSXsdCore ds I ∧ C I) (fun r hr => by
+      rcases List.mem_append.1 hr with hr | hr
+      · exact (rdfsRulesOver_sound r hr).mono fun _ h => h.1
+      · exact hx r hr) c.mu (checkQuery_derives h) I.toSimpleInterp
+    ⟨hI.toRDFSXsdCore, hC⟩ (fun _ hx => hI.1.1.IP_IR hx) ((I.satisfies_vnorm g).2 hg)
+
 /-- `checkQueryOver` as a Boolean, for `native_decide` in tests. -/
 def checkQueryOverB (ds : List DType) (rules : List Rule) (g q : Graph) (c : Certificate) : Bool :=
   (checkQueryOver ds rules g q c).toBool

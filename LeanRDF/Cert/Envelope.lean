@@ -41,7 +41,22 @@ def Pat.render : Pat → String
 /-- A triple pattern. -/
 def TPat.render (t : TPat) : String := t.s.render ++ " " ++ t.p.render ++ " " ++ t.o.render
 
+/-- A comparison operator, by its name. -/
+def CmpOp.render : CmpOp → String
+  | .lt => "lt"
+  | .le => "le"
+  | .eq => "eq"
+  | .ne => "ne"
+  | .ge => "ge"
+  | .gt => "gt"
+
+/-- An argument of a comparison: a variable as `?name`, a literal in N-Triples syntax. -/
+def GArg.render : GArg → String
+  | .var n => "?" ++ n
+  | .lit l => (Term.lit l).toNTriples
+
 -- @tg: implements:: [[openspec:rdfs-entailment#Value guards]]
+-- @tg: implements:: [[openspec:rdfs-entailment#Value comparison guards]]
 /-- A guard. The five guards of the base rule lists render as before the value guards were
 added, so `rulesDigest` of `rdfsRules`, `rdfRules` and `owlRules` keeps its value; the datatype
 IRIs of a value guard are written in N-Triples syntax. -/
@@ -55,6 +70,8 @@ def Guard.render : Guard → String
   | .containsIllTyped ds v =>
     "containsIllTyped(" ++ ", ".intercalate (ds.map fun d => (Term.iri d.iri).toNTriples) ++
       (if ds.isEmpty then "" else ", ") ++ "?" ++ v ++ ")"
+  | .valueCompare op a b =>
+    "valueCompare(" ++ op.render ++ ", " ++ a.render ++ ", " ++ b.render ++ ")"
 
 /-- A rule as one line: name, body patterns, head, guards. -/
 def Rule.render (r : Rule) : String :=

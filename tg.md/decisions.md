@@ -2744,3 +2744,31 @@ The W3C semantics suite runner reads each test's recognized datatypes from the s
 - motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
 - introduced_by:: [[changes#add-datatype-countermodels]]
 
+
+## Comparison guards over exact values
+
+`Guard.valueCompare op a b` compares the values of two variables or literals: `DValue.Lt` for the orders, equality of values for `eq` and `ne`, and nothing when a side has no value.
+
+**Context.** Policy decisions need conditions such as "age ≥ 18" or "expires before". `XsdValue.compare?` promotes to floats for `double`, which is not proven, and lexical forms differ for equal values (`"18.0"^^xsd:decimal`, `"18"^^xsd:integer`).
+
+**Decision.** `DValue.Lt` orders numbers as `Rat`, booleans with `false < true`, strings by code point and `dateTime` values by `DateTime.Lt`, a transcription of the XSD 1.1 partial order: before on the timeline for every offset in −14:00 … +14:00 a missing timezone may take. `DValue.compare?` decides it, and `DValue.compare?_spec` and `DateTime.compare?_spec` prove agreement. Two `dateTime` values at the same instant with different timezones are XSD-equal but distinct values; `compare?` gives `none` for them, so `le`, `eq` and `ge` reject them (an incompleteness, never unsound). `Guard.check` uses `compare?`, and `Guard.check_sound` covers it; `Guard.valueCompare_denote` gives the meaning in an interpretation recognizing the compared literals, and `checkQueryOver_sound_with` puts domain rules next to `rdfsRulesOver ds`. Rejected: reusing `XsdValue.compare?`, and comparing lexical forms.
+
+**Consequences.** No rule of `rdfRulesOver` or `rdfsRulesOver` uses the guard; it is for domain rules and policies. The rendering `valueCompare(<op>, <arg>, <arg>)` gives rules with comparisons their own digest; the digests of the base rule lists are unchanged.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- motivated_by:: [[decisions#Exact XSD values with proven canonical forms]]
+- introduced_by:: [[changes#add-value-comparison-guards]]
+
+## Comparison facts precomputed outside Elpi
+
+In Elpi, `valueCompare op` is the lookup `rdf.cmp-<op> X Y`, answered from the values of the interned literals, which the saturation computes only when a rule of the list compares values.
+
+**Context.** lean-elpi's `cmp_term` orders only numbers and strings, so Elpi cannot order rationals or dates. Rule heads reuse body terms, so the literals of a closure are those of the input and of the rules.
+
+**Decision.** When a rule of the list has a comparison guard, the closure keeps the value of every interned literal that has one (`Closure.vals`, linear in the literals), and the builtins `rdf.cmp-<op>` decide a pair with `DValue.compare?` when Elpi asks. This is the relation of the pairwise table the design describes, without its quadratic size, and it covers `ne` across kinds. A literal argument of the guard is a rule constant. Once `shrink-trusted-base` (V2) exports guards, `valueCompare op` becomes a binary Datalog predicate `valueCompare_<op>/2`; until then `toDatalog` drops it with the other guards.
+
+**Consequences.** The facts are untrusted; the checker re-decides every guard.
+
+- motivated_by:: [[constraints#cmp_term orders only numbers and strings]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- introduced_by:: [[changes#add-value-comparison-guards]]

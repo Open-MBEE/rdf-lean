@@ -269,7 +269,7 @@ Capabilities `rdfs-entailment`, `certificates`, `inconsistency`, `certificate-ch
 
 O1d: comparison guards over exact XSD values in rules, for the numeric and temporal conditions of policy decisions (F9). Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
-Capabilities `xsd-values` and `rdfs-entailment`. Depends on [[changes#add-datatype-rules]].
+Capabilities `xsd-values` and `rdfs-entailment`. Depends on [[changes#add-datatype-rules]]. Implemented on `feat/add-value-comparison-guards`: `DateTime.Lt` and `DateTime.compare?_spec`, `DValue.Lt`, `DValue.compare?` and `DValue.compare?_spec`, the guard `valueCompare` with `CmpOp` and `GArg`, its rendering, the Elpi tables `rdf.cmp-<op>`, `Guard.valueCompare_denote` and `checkQueryOver_sound_with`.
 
 - status:: proposed
 

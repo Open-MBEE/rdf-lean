@@ -112,6 +112,7 @@ The lexical spaces, lexical-to-value mappings and canonical mappings of the XSD 
 - constrains:: [[decisions#Values only for the five recognized IRIs]] {strength: must}
 - constrains:: [[decisions#Value equality as a relation on literals]] {strength: must}
 - constrains:: [[decisions#The dateTime canonical form keeps the timezone]] {strength: must, note: "dateTimeCanonicalMap, §3.3.7.2"}
+- constrains:: [[decisions#Comparison guards over exact values]] {strength: must, note: "binds xsd-values#Semantic value order (§3.3.3, §3.3.7)"}
 
 Since `add-d-entailment`, §3.3.1, §3.3.2, §3.3.3, §3.3.7 and §3.4.13 also bind the requirements `xsd-values#Recognized datatypes and their values` and `#Canonical literals of values` (must); they become typed edges when the change is archived and the requirements reach `openspec/specs/`.
 
@@ -230,6 +231,7 @@ Plain lean-elpi programs run in a fixed depth-first order with a fuel budget; on
 
 - source:: `Elpi/LF/Strategy.lean` and `defaultFuel` in `Elpi/Runtime/Api.lean`, lean-elpi v0.3.3
 - constrains:: [[decisions#Forward-chaining saturation in Elpi]] {strength: must}
+- constrains:: [[decisions#Comparison facts precomputed outside Elpi]] {strength: must}
 
 ## cmp_term orders only numbers and strings
 

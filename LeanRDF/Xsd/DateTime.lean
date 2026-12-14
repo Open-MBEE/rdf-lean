@@ -188,6 +188,134 @@ def canonicalChars (v : DateTime) : List Char :=
 are, the seconds without trailing zeros, and the timezone kept, written `Z` when it is zero. -/
 @[no_expose] def canonical (v : DateTime) : String := String.ofList (canonicalChars v)
 
+/-! ## The order, transcribed -/
+
+theorem _root_.LeanRDF.Xsd.ratCompare_gt (a b : Rat) : DateTime.ratCompare a b = .gt ↔ b < a := by
+  unfold DateTime.ratCompare
+  by_cases h : a < b
+  · simp only [h, ite_true, reduceCtorEq, false_iff]; grind
+  · by_cases e : a = b
+    · subst e; simp [Rat.lt_irrefl]
+    · simp only [h, e, ite_false, true_iff]; grind
+
+theorem _root_.LeanRDF.Xsd.ratCompare_eq (a b : Rat) : DateTime.ratCompare a b = .eq ↔ a = b := by
+  unfold DateTime.ratCompare
+  by_cases h : a < b
+  · simp only [h, ite_true, reduceCtorEq, false_iff]
+    intro e; subst e; exact Rat.lt_irrefl h
+  · by_cases e : a = b <;> simp [h, e]
+
+theorem _root_.LeanRDF.Xsd.ratCompare_lt (a b : Rat) : DateTime.ratCompare a b = .lt ↔ a < b := by
+  unfold DateTime.ratCompare
+  by_cases h : a < b
+  · simp [h]
+  · by_cases e : a = b <;> simp [h, e]
+
+/-- The value with the timezone offset `off` (in minutes) in place of a missing one; a value
+with a timezone is left alone. -/
+def withTz (v : DateTime) (off : Int) : DateTime :=
+  match v.tz with
+  | some _ => v
+  | none => { v with tz := some off }
+
+/-- The order of XSD 1.1 Part 2 §3.3.7.3 and §E.3.3, transcribed: `a` is before `b` when it is
+before `b` on the UTC timeline for every offset in −14:00 … +14:00 that a missing timezone may
+take (the same for both values when both lack one). -/
+def Lt (a b : DateTime) : Prop :=
+  ∀ off : Int, -840 ≤ off → off ≤ 840 → (a.withTz off).timeline < (b.withTz off).timeline
+
+/-- Equality on the timeline (XSD 1.1 §3.3.7.3), for every offset a missing timezone may take. -/
+def TimeEq (a b : DateTime) : Prop :=
+  ∀ off : Int, -840 ≤ off → off ≤ 840 → (a.withTz off).timeline = (b.withTz off).timeline
+
+theorem timeline_withTz_some {v : DateTime} {z : Int} (h : v.tz = some z) (off : Int) :
+    (v.withTz off).timeline = v.timeline := by
+  simp [withTz, h]
+
+theorem timeline_withTz_none {v : DateTime} (h : v.tz = none) (off : Int) :
+    (v.withTz off).timeline = v.timeline - ((off * 60 : Int) : Rat) := by
+  simp only [withTz, h, timeline, Option.getD_some, Option.getD_none]
+  grind
+
+private theorem off60_le {off : Int} (h : off ≤ 840) : ((off * 60 : Int) : Rat) ≤ 50400 := by
+  have := (Rat.intCast_le_intCast (a := off * 60) (b := 50400)).2 (by omega)
+  simpa using this
+
+private theorem off60_ge {off : Int} (h : -840 ≤ off) : -50400 ≤ ((off * 60 : Int) : Rat) := by
+  have := (Rat.intCast_le_intCast (a := -50400) (b := off * 60)).2 (by omega)
+  simpa using this
+
+private theorem c840 : ((840 * 60 : Int) : Rat) = 50400 := by
+  have : (840 * 60 : Int) = 50400 := by decide
+  rw [this]; rfl
+
+private theorem cm840 : ((-840 * 60 : Int) : Rat) = -50400 := by
+  have : (-840 * 60 : Int) = -50400 := by decide
+  rw [this]; rfl
+
+private theorem c0 : ((0 * 60 : Int) : Rat) = 0 := by
+  have : (0 * 60 : Int) = 0 := by decide
+  rw [this]; rfl
+
+private theorem c1 : ((1 * 60 : Int) : Rat) = 60 := by
+  have : (1 * 60 : Int) = 60 := by decide
+  rw [this]; rfl
+
+-- @tg: implements:: [[openspec:xsd-values#Semantic value order]] {note: "the dateTime order"}
+/-- `compare?` decides the transcribed XSD 1.1 order: `lt` exactly when `a` is before `b` for
+every offset a missing timezone may take, `eq` when they are equal for every such offset, `gt`
+when `b` is before `a`, and `none` otherwise (an indeterminate pair). -/
+theorem compare?_spec (a b : DateTime) :
+    (compare? a b = some .lt ↔ Lt a b) ∧ (compare? a b = some .eq ↔ TimeEq a b) ∧
+      (compare? a b = some .gt ↔ Lt b a) := by
+  have w : ((14 * 3600 : Rat)) = 50400 := by grind
+  unfold compare?
+  cases ha : a.tz <;> cases hb : b.tz
+  · -- neither has a timezone
+    simp only [Lt, TimeEq, timeline_withTz_none ha, timeline_withTz_none hb, ratCompare_lt,
+      ratCompare_eq, ratCompare_gt, Option.some.injEq]
+    refine ⟨⟨fun h o _ _ => by grind, fun h => by have := h 0 (by decide) (by decide); grind⟩,
+      ⟨fun h o _ _ => by grind, fun h => by have := h 0 (by decide) (by decide); grind⟩,
+      ⟨fun h o _ _ => by grind, fun h => by have := h 0 (by decide) (by decide); grind⟩⟩
+  · -- only `b` has one
+    rename_i zb
+    simp only [Lt, TimeEq, timeline_withTz_none ha, timeline_withTz_some hb, w]
+    generalize a.timeline = A; generalize b.timeline = B
+    have h1 := @off60_le; have h2 := @off60_ge
+    have e1 := c840; have e2 := cm840; have e3 := c0; have e4 := c1
+    refine ⟨⟨fun h o hl hh => ?_, fun h => ?_⟩, ⟨fun h => ?_, fun h => ?_⟩, ⟨fun h o hl hh => ?_, fun h => ?_⟩⟩
+    · have := h2 hl; split at h <;> grind
+    · have := h (-840) (by decide) (by decide); grind
+    · split at h <;> (try split at h) <;> simp_all
+    · have := h 0 (by decide) (by decide); have := h 1 (by decide) (by decide); grind
+    · have := h1 hh; split at h <;> (try split at h) <;> grind
+    · have := h 840 (by decide) (by decide)
+      have hn : ¬ A + 50400 < B := by grind
+      simp [hn]; grind
+  · rename_i za
+    simp only [Lt, TimeEq, timeline_withTz_some ha, timeline_withTz_none hb, w]
+    generalize a.timeline = A; generalize b.timeline = B
+    have h1 := @off60_le; have h2 := @off60_ge
+    have e1 := c840; have e2 := cm840; have e3 := c0; have e4 := c1
+    refine ⟨⟨fun h o hl hh => ?_, fun h => ?_⟩, ⟨fun h => ?_, fun h => ?_⟩, ⟨fun h o hl hh => ?_, fun h => ?_⟩⟩
+    · have := h1 hh; split at h <;> grind
+    · have := h 840 (by decide) (by decide); grind
+    · split at h <;> (try split at h) <;> simp_all
+    · have := h 0 (by decide) (by decide); have := h 1 (by decide) (by decide); grind
+    · have := h2 hl; split at h <;> (try split at h) <;> grind
+    · have := h (-840) (by decide) (by decide)
+      have hn : ¬ A < B - 50400 := by grind
+      simp [hn]; grind
+  · rename_i za zb
+    simp only [Lt, TimeEq, timeline_withTz_some ha, timeline_withTz_some hb, ratCompare_lt,
+      ratCompare_eq, ratCompare_gt, Option.some.injEq]
+    refine ⟨⟨fun h o _ _ => h, fun h => h 0 (by decide) (by decide)⟩,
+      ⟨fun h o _ _ => h, fun h => h 0 (by decide) (by decide)⟩,
+      ⟨fun h o _ _ => h, fun h => h 0 (by decide) (by decide)⟩⟩
+
+theorem Lt.irrefl (a : DateTime) : ¬ Lt a a := fun h =>
+  Rat.lt_irrefl (h 0 (by decide) (by decide))
+
 /-! ## The round trip -/
 
 /-- The fields of a value that `parse` returns: in range, whole seconds below 60 plus a

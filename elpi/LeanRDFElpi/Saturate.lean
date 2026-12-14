@@ -139,6 +139,10 @@ structure Closure where
   mode : TransMode := .elpi
   /-- The transitive predicates, once `mode` is not `elpi`. -/
   transPreds : Array TransPred := #[]
+  /-- The values of the interned literals that have one, by term number: the comparison table
+  `rdf.cmp-<op>` reads them. Filled only when a rule of the list compares values (untrusted:
+  the checker re-decides every guard). -/
+  vals : Std.HashMap Nat Xsd.DValue := {}
   deriving Inhabited
 
 instance : EmptyCollection Closure := ⟨{}⟩
@@ -184,16 +188,16 @@ private def push (c : Closure) (k : Nat × Nat × Nat) (rule : String) (prem : A
   let e : Entry := { conclusion := c.intern.triple k, rule,
                      premises := prem.toList.map fun i => (c.entries[i]!).conclusion }
   match c with
-  | { entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds } =>
+  | { entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds, vals } =>
     { entries := entries.push e, premiseIds := premiseIds.push prem, batch := batch.push b, round,
-      steps, totalFuel, intern, index := index.add k, mode, transPreds }
+      steps, totalFuel, intern, index := index.add k, mode, transPreds, vals }
 
 /-- Add a triple in round `b` unless it is present. -/
 def addTriple (c : Closure) (t : Triple) (rule : String) (b : Nat) : Closure :=
   match c with
-  | { entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds } =>
+  | { entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds, vals } =>
     let (intern, k) := intern.addTriple t
-    let c : Closure := ⟨entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds⟩
+    let c : Closure := ⟨entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds, vals⟩
     if c.index.spo.contains k then c else c.push k rule #[] b
 
 end Closure
@@ -327,6 +331,17 @@ private def valAlts (I : Intern) (args : Array Elpi.Term) : Elpi.LazyList (Array
     | none => .nil
   | _, _ => .nil
 
+/-- `rdf.cmp-<op> X Y`: the values of the literals `X` and `Y` stand in `op`
+(`Guard.valueCompare`), decided by `DValue.compare?` from the values of the interned literals. -/
+private def cmpAlts (vals : Std.HashMap Nat Xsd.DValue) (op : CmpOp) (args : Array Elpi.Term) :
+    Elpi.LazyList (Array Elpi.Term) :=
+  match natArg? args[0]!, natArg? args[1]! with
+  | some x, some y =>
+    match vals[x]?, vals[y]? with
+    | some v, some w => if op.test (v.compare? w) then .cons args (Thunk.mk fun _ => .nil) else .nil
+    | _, _ => .nil
+  | _, _ => .nil
+
 /-- `rdf.has P`: some fact has the predicate `P`. -/
 private def hasAlts (ix : FactIndex) (args : Array Elpi.Term) : Elpi.LazyList (Array Elpi.Term) :=
   match natArg? args[0]! with
@@ -343,7 +358,8 @@ def builtinSigs : List (String × String) :=
    ("rdf.is-str", "pred rdf.is-str i:int."),
    ("rdf.is-lang", "pred rdf.is-lang i:int."),
    ("rdf.is-dirlang", "pred rdf.is-dirlang i:int."),
-   ("rdf.is-val", "pred rdf.is-val i:int, i:int.")]
+   ("rdf.is-val", "pred rdf.is-val i:int, i:int.")] ++
+  cmpOps.map fun op => (s!"rdf.cmp-{cmpOpName op}", s!"pred rdf.cmp-{cmpOpName op} i:int, i:int.")
 
 private def mkBuiltin (name : String) (modes : Array Elpi.Mode)
     (f : Array Elpi.Term → Elpi.LazyList (Array Elpi.Term)) : Elpi.Builtin Id :=
@@ -364,7 +380,8 @@ private def roundBuiltins (c : Closure) (d : Delta) : List (Elpi.Builtin Id) :=
    mkBuiltin "rdf.is-str" i1 (flagAlts c.intern flagStr),
    mkBuiltin "rdf.is-lang" i1 (flagAlts c.intern flagLang),
    mkBuiltin "rdf.is-dirlang" i1 (flagAlts c.intern flagDirLang),
-   mkBuiltin "rdf.is-val" #[.i, .i] (valAlts c.intern)]
+   mkBuiltin "rdf.is-val" #[.i, .i] (valAlts c.intern)] ++
+  cmpOps.map fun op => mkBuiltin s!"rdf.cmp-{cmpOpName op}" #[.i, .i] (cmpAlts c.vals op)
 
 /-! ## The program -/
 
@@ -411,6 +428,8 @@ structure Engine where
   RDFS rules with rdfs5, rdfs7, rdfs9 and rdfs11, so that the transitive pairs may stay
   implicit; `none` otherwise. -/
   implicitOk : Option (Nat × Nat × Nat) := none
+  /-- Whether a rule compares values (`Guard.valueCompare`), so that a closure fills `vals`. -/
+  cmp : Bool := false
 
 -- @tg: implements:: [[openspec:elpi-bridge#Saturation]]
 /-- The Elpi program for a rule list: the driver, the builtin signatures (their per-round
@@ -464,7 +483,8 @@ def program (rules : List Rule) : Except String Engine := do
       | _, _, _ => none
     else none
   return { prog := p, base := I, clauses := infos, axioms, trans, trp, core,
-           noTransSrc := "\n".intercalate noTrans.toList, implicitOk }
+           noTransSrc := "\n".intercalate noTrans.toList, implicitOk,
+           cmp := rules.any usesValueCompare }
 
 /-! ## Rounds -/
 
@@ -637,11 +657,11 @@ private def HeadTerm.add (I : Intern) : HeadTerm → Intern × Nat
 private def Closure.internHead (c : Closure) (h : HeadTerm × HeadTerm × HeadTerm) :
     Closure × Nat × Nat × Nat :=
   match c with
-  | ⟨entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds⟩ =>
+  | ⟨entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds, vals⟩ =>
     let (intern, x) := HeadTerm.add intern h.1
     let (intern, y) := HeadTerm.add intern h.2.1
     let (intern, z) := HeadTerm.add intern h.2.2
-    (⟨entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds⟩, x, y, z)
+    (⟨entries, premiseIds, batch, round, steps, totalFuel, intern, index, mode, transPreds, vals⟩, x, y, z)
 
 /-- Add the new triples of a round, in the original order, as round `b`. -/
 private def addRound (c : Closure) (infos : Array ClauseInfo) (sols : Array Sol) (b : Nat) :
@@ -1057,12 +1077,22 @@ def containerIRIs (g : Graph) : List IRI :=
     | _ => none
   iris.eraseDups
 
-/-- The first round's facts: the triples of a graph (in `Graph.toList` order), then the axioms. -/
+/-- Fill the values of the interned literals, for the comparison tables. Rule heads reuse body
+terms, so the literals of a closure are those of the input and of the rules. -/
+def Closure.fillVals (c : Closure) : Closure := Id.run do
+  let mut vals := c.vals
+  for i in [0:c.intern.terms.size] do
+    unless vals.contains i do
+      if let some v := (c.intern.terms[i]!).dvalue? then vals := vals.insert i v
+  return { c with vals }
+
+/-- The first round's facts: the triples of a graph (in `Graph.toList` order), then the axioms;
+the values of the literals when a rule compares values. -/
 def Engine.start (e : Engine) (g : Graph) : Closure := Id.run do
   let mut c : Closure := { intern := e.base }
   for t in g.toList do c := c.addTriple t "fact" 0
   for (n, t) in e.axioms do c := c.addTriple t n 0
-  return c
+  return if e.cmp then c.fillVals else c
 
 /-- Saturate a graph with a compiled program, within `fuel` Elpi steps per round and
 `totalFuel` in all. -/
@@ -1086,6 +1116,7 @@ def Closure.extend (e : Engine) (c : Closure) (ts : List Triple) (fuel : Nat := 
   let mut c := c
   for t in ts do c := c.addTriple t "fact" b
   c := { c with round := b }
+  if e.cmp then c := c.fillVals
   saturateFrom e c lo fuel c.totalFuel
 
 end LeanRDF.Bridge

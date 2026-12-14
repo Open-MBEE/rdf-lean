@@ -106,7 +106,7 @@ A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumpti
 ## leanrdf-sparql
 
 ```
-leanrdf-sparql query --location FILE --query QUERY [--results-format FORMAT] [--json]
+leanrdf-sparql query --location FILE --query QUERY [--results-format FORMAT] [--regime simple|rdf|rdfs] [--axioms RULES.n3] [--json]
 ```
 
 Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL semantics. `FORMAT` is `json` (the default), `xml`, `csv` or `tsv`. The flags follow oxilite's and Oxigraph's. `FILE` may be N-Triples, N-Quads, Turtle, TriG or RDF/XML (`.rdf`). `QUERY` is the query text, not a file name, so use `--query "$(cat q.rq)"`.
@@ -118,6 +118,8 @@ Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL 
 | `CONSTRUCT`, `DESCRIBE` | N-Triples, whatever the format option |
 
 A query with `FROM` or `FROM NAMED` is an error: the command line loads no graphs other than `FILE`. Exit codes: `0` the query ran, `3` an input, parse or evaluation error.
+
+`--regime rdf` or `--regime rdfs` runs the query over the certified closure of the default graph, and `--axioms RULES.n3` adds [domain rules](/docs/domain-rules/) to it: every row is entailed (`regimeRows_answer`, `bgp_entailed`). The JSON verdict adds `regime`, `closureTriples`, `complete` (with `completeness` or the `incomplete` reason) and `axioms`. `complete: true` means a missing row is a real absence under the regime, so `MINUS`, `NOT EXISTS` and aggregates are correct for it; `false` means the answer is relative to the closure. Without the two flags the output is unchanged. See [SPARQL under entailment regimes](/docs/sparql-entailment/).
 
 `--json` prints one object in the verdict vocabulary instead: `verdict` `proven`, `exit` 0, `theorem` `executeRows_answer` (the rows are the answer of the algebra over the query dataset; the parser, the query form and the writers are untrusted), `form` (`solutions`, `boolean` or `graph`), and `results` (SPARQL Query Results JSON) or `graph` (N-Triples) with `triples`. An error is `{"verdict": "input-error", "exit": 3, "reason": …}` on standard output.
 

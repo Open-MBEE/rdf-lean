@@ -55,6 +55,15 @@ test("argument mapping: check, impact, policy", () => {
       "--target", "ex:t", "--purpose", "ex:u", "--prefix", "hr=http://example.org/hr#", "--json"]);
 });
 
+// @tg: verifies:: [[openspec:sparql-entailment#Regime command line#The MCP tool and the wrappers take a regime]] {level: unit}
+// @tg: verifies:: [[openspec:distribution#Language wrappers#The wrappers pass a query regime]] {level: unit}
+test("argument mapping: regime", () => {
+  assert.deepEqual(
+    leanrdf.commandLine("query", { location: "d.ttl", query: "ASK {}", regime: "rdfs", axioms: "r.n3" }),
+    ["leanrdf-sparql", "query", "--location", "d.ttl", "--query", "ASK {}", "--regime", "rdfs",
+      "--axioms", "r.n3", "--json"]);
+});
+
 // @tg: verifies:: [[openspec:domain-rules#Domain rules option#The wrappers take axioms]] {level: unit}
 test("argument mapping: axioms", () => {
   assert.deepEqual(
@@ -139,6 +148,20 @@ test("SHACL and SPARQL", { skip }, async () => {
   const r = await leanrdf.query({ location: ex("sparql-library", "library.ttl"), query: q });
   verdictIs(r, "proven", 0);
   assert.deepEqual(r.raw.results.results.bindings.map((b) => b.n.value), ["Ana", "Ben"]);
+});
+
+// @tg: verifies:: [[openspec:sparql-entailment#Regime command line#The MCP tool and the wrappers take a regime]] {level: e2e}
+test("query under a regime", { skip }, async () => {
+  const se = "sparql-entailment", dr = "domain-rules";
+  const q = "PREFIX ex: <http://example.org/campus#> SELECT ?x WHERE { ?x a ex:Person MINUS { ?x a ex:Staff } }";
+  const r = await leanrdf.query({ location: ex(se, "campus.ttl"), query: q, regime: "rdfs" });
+  verdictIs(r, "proven", 0);
+  assert.deepEqual([r.theorem, r.raw.regime, r.raw.complete], ["regimeRows_answer", "rdfs", true]);
+  assert.deepEqual(r.raw.results.results.bindings.map((b) => b.x.value), ["http://example.org/campus#emmy"]);
+  const u = await leanrdf.query({ location: ex(dr, "data.nt"), regime: "rdfs", axioms: ex(dr, "rules.n3"),
+    query: "PREFIX ex: <http://example.org/> SELECT ?x WHERE { ?x ex:mayRead ?d }" });
+  verdictIs(u, "proven", 0);
+  assert.deepEqual([u.raw.complete, u.raw.axioms.count], [false, 2]);
 });
 
 test("gate and policy decisions", { skip }, async () => {

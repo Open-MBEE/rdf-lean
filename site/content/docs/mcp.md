@@ -38,7 +38,7 @@ or `"command": "lake", "args": ["exe", "leanrdf-mcp"], "cwd": "/path/to/rdf-lean
 | `impact` | `leanrdf-check impact` | `statements`, `from`, `to` (required), `regime`, `certificates` (an array, positional) |
 | `entail` | `leanrdf-decide` | `data`, `query` (required), `regime` (simple, rdf, rdfs), `evidence` (`--evidence`: write the certificate or countermodel), `max_triples`, `max_assignments`, `axioms` |
 | `validate` | `leanrdf-shacl validate` | `data`, `shapes` (required) |
-| `query` | `leanrdf-sparql query` | `location` (a file), `query` (the text) |
+| `query` | `leanrdf-sparql query` | `location` (a file), `query` (the text), `regime` (`--regime`: simple, rdf, rdfs; none by default), `axioms` (`--axioms`: domain rules added to the closure) |
 | `gate` | `leanrdf-gate admit` | `store`, `add`, `shapes`, `tx`, `first_eid` (required), `remove`, `manifest`, `policy` (default, require-model), `clash` (an array, `--clash` each), `clash_rules` (rdfs, owl, el), `model` |
 | `policy_decide` | `leanrdf-policy decide` | `policies`, `data`, `agent`, `action`, `target`, `purpose` (required), `permit`, `absence`, `deny`, `clash`, `prefixes` (an array of `p=IRI`, `--prefix` each), `axioms` |
 
@@ -56,7 +56,7 @@ A `tools/call` result has the command line's output as one text content item and
 
 `isError` is true only for exit code 3, `input-error`: a missing file, a parse error, ill-formed shapes. Every other verdict is a normal result: `proven`, `rejected`, `inconsistent`, `refuted`, `unknown`, and the policy decisions permit, deny and not decided. A refutation is an answer, not a failure of the tool, and `unknown` never means `refuted`.
 
-`validate` and `query` use the `--json` output of `leanrdf-shacl` and `leanrdf-sparql`, added with the server: `proven` when the data conforms (`validateSchema_conforms`) or when the query ran (`executeRows_answer`), `rejected` with the results and the undetermined focus nodes when it does not conform. See [Command-line tools](/docs/cli/).
+`validate` and `query` use the `--json` output of `leanrdf-shacl` and `leanrdf-sparql`, added with the server: `proven` when the data conforms (`validateSchema_conforms`) or when the query ran (`executeRows_answer`, or `regimeRows_answer` under a `regime`, with `complete` saying whether a missing row is a real absence; see [SPARQL under entailment regimes](/docs/sparql-entailment/)), `rejected` with the results and the undetermined focus nodes when it does not conform. See [Command-line tools](/docs/cli/).
 
 ## The protocol
 

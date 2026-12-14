@@ -870,6 +870,48 @@
       "package": "leanrdf-decide",
       "claim": "INCONSISTENT under domain rules: no interpretation of the regime that satisfies them satisfies the data.",
       "requirement": "openspec:domain-rules#Deciding under domain rules"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.closure_entails",
+      "package": "leanrdf-sparql",
+      "claim": "Every graph with an instance in the closure under a regime and domain rules is entailed by the data under them (well-formed, under simple entailment).",
+      "requirement": "openspec:sparql-entailment#Certified closure"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.bgp_entailed",
+      "package": "leanrdf-sparql",
+      "claim": "Every solution of a basic graph pattern over a graph inside the closure instantiates the pattern to a graph the data entails under the regime and the domain rules.",
+      "requirement": "openspec:sparql-entailment#Regime soundness"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.positive_entailed",
+      "package": "leanrdf-sparql",
+      "claim": "Every solution of a join, union and filter of basic graph patterns over a graph inside the closure is backed by entailed instances of its basic graph patterns.",
+      "requirement": "openspec:sparql-entailment#Regime soundness"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.regimeRows_answer",
+      "package": "leanrdf-sparql",
+      "claim": "The rows of a query under a regime are a correct answer of the algebra over the query dataset whose default graph is the regime graph.",
+      "requirement": "openspec:sparql-entailment#Regime soundness"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.closure_complete",
+      "package": "leanrdf-sparql",
+      "claim": "Under VocabComplete, a basic triple over the closure's vocabulary is RDF- or RDFS-entailed exactly when it is in the closure.",
+      "requirement": "openspec:sparql-entailment#Completeness on the fragment"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.bgp_complete",
+      "package": "leanrdf-sparql",
+      "claim": "Under VocabComplete, a mapping whose instances of a basic graph pattern are over the vocabulary and entailed is a solution over the regime graph.",
+      "requirement": "openspec:sparql-entailment#Completeness on the fragment"
+    },
+    {
+      "name": "LeanRDF.SparqlEntail.vocabComplete?_iff",
+      "package": "leanrdf-sparql",
+      "claim": "The completeness condition the command line decides is VocabComplete.",
+      "requirement": "openspec:sparql-entailment#Completeness on the fragment"
     }
   ]
 }

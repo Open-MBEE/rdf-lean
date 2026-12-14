@@ -103,7 +103,9 @@ TOOLS: Dict[str, Tuple[str, Tuple[str, ...], Tuple[_P, ...], Dict[str, Tuple[str
     "validate": ("leanrdf-shacl", ("validate",), (
         ("data", "--data", "path", True), ("shapes", "--shapes", "path", True)), {}),
     "query": ("leanrdf-sparql", ("query",), (
-        ("location", "--location", "path", True), ("query", "--query", "text", True)), {}),
+        ("location", "--location", "path", True), ("query", "--query", "text", True),
+        ("regime", "--regime", "enum", False), ("axioms", "--axioms", "path", False)),
+        {"regime": _RULES3}),
     "gate": ("leanrdf-gate", ("admit",), (
         ("store", "--store", "path", True), ("add", "--add", "path", True),
         ("remove", "--remove", "path", False), ("shapes", "--shapes", "path", True),
@@ -291,13 +293,18 @@ def validate(*, data: PathLike, shapes: PathLike, **opts: Any) -> Verdict:
     return call("validate", data=data, shapes=shapes, **opts)
 
 
-def query(*, location: PathLike, query: str, **opts: Any) -> Verdict:
+def query(*, location: PathLike, query: str, regime: Optional[str] = None,
+          axioms: Optional[PathLike] = None, **opts: Any) -> Verdict:
     """Run a SPARQL 1.1 query with ``leanrdf-sparql query`` (the proven evaluator).
 
     ``proven`` (0): the rows are the algebra's answer (``executeRows_answer``); ``raw["results"]``
-    (SELECT, ASK) or ``raw["graph"]`` (CONSTRUCT, DESCRIBE). No entailment: a missing row is not
-    a refutation, as ``unknown`` never means ``refuted``. Raises on exit 3 only."""
-    return call("query", location=location, query=query, **opts)
+    (SELECT, ASK) or ``raw["graph"]`` (CONSTRUCT, DESCRIBE). Without ``regime``, no entailment: a
+    missing row is not a refutation, as ``unknown`` never means ``refuted``. With ``regime``
+    (``simple``, ``rdf``, ``rdfs``) and optionally ``axioms`` (domain rules), the query runs over the
+    certified closure (``regimeRows_answer``); ``raw["complete"]`` true means absence-sensitive
+    operators are correct for the regime (``bgp_complete``), false that the answer is relative to
+    the closure. Raises on exit 3 only."""
+    return call("query", location=location, query=query, regime=regime, axioms=axioms, **opts)
 
 
 def gate(*, store: PathLike, add: PathLike, shapes: PathLike, tx: int, first_eid: int,

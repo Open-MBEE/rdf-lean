@@ -1,0 +1,2 @@
+{"closureTriples":224,"complete":false,"exit":0,"form":"boolean","incomplete":"the query term <http://example.org/campus#nobody> is not in the vocabulary of the closure","regime":"rdfs","results":{"boolean":false,"head":{}},"theorem":"regimeRows_answer","verdict":"proven"}
+# exit 0

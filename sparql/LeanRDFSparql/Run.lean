@@ -61,29 +61,34 @@ theorem executeRows_answer {D : Dataset} {sq : SQuery} {gs : List (IRI × Graph)
   runQuery_answer _ q
 
 -- @tg: implements:: [[openspec:sparql-syntax#Translation to the algebra]] {note: "query forms"}
-/-- Answer a parsed query on a dataset, given the loaded graphs `gs` of its dataset clauses: the
-rows come from `executeRows`, then the query form builds the answer. Pure. -/
-def executeWith (D : Dataset) (sq : SQuery) (gs : List (IRI × Graph) := []) :
-    Except String Answer := do
-  let q ← sq.toAlgebra
-  let rows := executeRows D sq gs q
+/-- The answer of a query form for its rows: SELECT columns, ASK, a CONSTRUCT graph, or a
+DESCRIBE graph read from the default graph of `Dq`, the dataset the rows were computed on.
+Pure. -/
+def answerOf (Dq : Dataset) (sq : SQuery) (rows : List Mapping) : Answer :=
   match sq.form with
   | .select _ _ proj =>
     let vars := match proj with
       | some items => items.map (·.1)
       | none => starVars sq
-    return .solutions vars rows
-  | .ask => return .boolean !rows.isEmpty
+    .solutions vars rows
+  | .ask => .boolean !rows.isEmpty
   | .construct tpl =>
-    return .graph (Graph.ofList (rows.zipIdx.flatMap fun (μ, i) => instantiateTemplate tpl μ i))
+    .graph (Graph.ofList (rows.zipIdx.flatMap fun (μ, i) => instantiateTemplate tpl μ i))
   | .describe targets =>
     let terms : List Term := match targets with
       | some ts => ts.flatMap fun
         | .term t => [t]
         | .var v => rows.filterMap (·.find? v)
       | none => rows.flatMap (·.toList.map (·.2))
-    let g := (queryDataset D sq.dataset gs).defaultGraph
-    return .graph (Graph.ofList (g.toList.filter fun t => terms.contains t.s))
+    let g := Dq.defaultGraph
+    .graph (Graph.ofList (g.toList.filter fun t => terms.contains t.s))
+
+/-- Answer a parsed query on a dataset, given the loaded graphs `gs` of its dataset clauses: the
+rows come from `executeRows`, then the query form builds the answer (`answerOf`). Pure. -/
+def executeWith (D : Dataset) (sq : SQuery) (gs : List (IRI × Graph) := []) :
+    Except String Answer := do
+  let q ← sq.toAlgebra
+  return answerOf (queryDataset D sq.dataset gs) sq (executeRows D sq gs q)
 
 -- @tg: implements:: [[openspec:sparql-algebra#Evaluator over the query dataset]] {note: "execute"}
 /-- Run a parsed query on a dataset: load the graphs its `FROM` and `FROM NAMED` clauses name

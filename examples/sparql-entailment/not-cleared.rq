@@ -1,0 +1,2 @@
+PREFIX ex: <http://example.org/>
+SELECT ?x WHERE { ?x a ex:Contractor MINUS { ?x a ex:NDAHolder } } ORDER BY ?x

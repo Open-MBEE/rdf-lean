@@ -12,7 +12,7 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | Package | Directory | Requires | Contents |
 |---|---|---|---|
 | `leanrdf` | `.` | nothing | RDF terms, triples, graphs and datasets; N-Triples, N-Quads, Turtle and TriG; XSD values; the RDF 1.2 model theory; the 80 RDFS rules with soundness proofs; triple terms and reification; RDFC-1.0 canonicalization and graph digests; certificates, their envelopes and the verified checker; SHA-256 and a regex engine |
-| `leanrdf-sparql` | `sparql/` | `leanrdf` | the SPARQL 1.1 algebra, its semantics, an evaluator proven to compute it, the parser, result formats and `leanrdf-sparql` |
+| `leanrdf-sparql` | `sparql/` | `leanrdf`, `leanrdf-decide` | the SPARQL 1.1 algebra, its semantics, an evaluator proven to compute it, the parser, result formats and `leanrdf-sparql`; the second library `LeanRDFSparqlEntail` runs queries under RDF, RDFS and domain rules over the closure of `leanrdf-decide` (`import LeanRDFSparql` builds nothing of `leanrdf-decide`) |
 | `leanrdf-owl` | `owl/` | `leanrdf` | the OWL 2 RDF-Based conditions the rules need, 60 OWL 2 RL rules and 10 EL rules with soundness proofs |
 | `leanrdf-shacl` | `shacl/` | `leanrdf` | the SHACL Core semantics, a validator proven to compute it, the shapes reader, the report and `leanrdf-shacl` |
 | `leanrdf-statements` | `statements/` | `leanrdf` | tiramemsu's bitemporal statement records, their exact RDF 1.2 export and decoder, the Statement Graph criterion, the export kernel, history closure, the quoting view, memory certificates with citations and retraction impact, and `leanrdf-sg` |

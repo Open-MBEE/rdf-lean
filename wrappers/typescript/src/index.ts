@@ -106,7 +106,8 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
   validate: { exe: "leanrdf-shacl", command: ["validate"], params: [
     p("data", "--data", "path", true), p("shapes", "--shapes", "path", true)] },
   query: { exe: "leanrdf-sparql", command: ["query"], params: [
-    p("location", "--location", "path", true), p("query", "--query", "text", true)] },
+    p("location", "--location", "path", true), p("query", "--query", "text", true),
+    p("regime", "--regime", RULES3), p("axioms", "--axioms", "path")] },
   gate: { exe: "leanrdf-gate", command: ["admit"], params: [
     p("store", "--store", "path", true), p("add", "--add", "path", true), p("remove", "--remove", "path"),
     p("shapes", "--shapes", "path", true), p("manifest", "--manifest", "path"), p("tx", "--tx", "nat", true),
@@ -333,12 +334,17 @@ export const validate = (args: ValidateArgs, options?: RunOptions) => call("vali
 export interface QueryArgs {
   location: string;
   query: string;
+  regime?: (typeof RULES3)[number];
+  axioms?: string;
 }
 
 /**
  * Run a SPARQL 1.1 query with the proven evaluator (`leanrdf-sparql query`). `proven` (0) with
- * `raw.results` or `raw.graph`. No entailment: a missing row is not a refutation, as `unknown`
- * never means `refuted`.
+ * `raw.results` or `raw.graph`. Without `regime`, no entailment: a missing row is not a
+ * refutation, as `unknown` never means `refuted`. With `regime` (`simple`, `rdf`, `rdfs`) and
+ * optionally `axioms`, the query runs over the certified closure (`regimeRows_answer`);
+ * `raw.complete` true means absence-sensitive operators are correct for the regime
+ * (`bgp_complete`), false that the answer is relative to the closure.
  */
 export const query = (args: QueryArgs, options?: RunOptions) => call("query", { ...args }, options);
 

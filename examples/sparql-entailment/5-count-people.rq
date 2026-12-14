@@ -1,0 +1,2 @@
+PREFIX ex: <http://example.org/campus#>
+SELECT (COUNT(?x) AS ?n) WHERE { ?x a ex:Person }

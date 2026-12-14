@@ -614,3 +614,14 @@ Notation3 writes rules as implications between formulas, `{ body } => { head } .
 
 - source:: Notation3 Language, W3C Community Group Report (2023), §2.5 and §4; Notation3 Builtin Functions (`math:` namespace)
 - constrains:: [[decisions#N3 subset for domain rules]] {strength: should}
+
+## SPARQL 1.1 Entailment Regimes
+
+Under an entailment regime a basic graph pattern is matched against the graph the data entails, not the asserted one, with answers restricted to a finite vocabulary so that there are finitely many.
+
+The RDF and RDFS regimes take the vocabulary of the active graph and the regime's axioms; the regime is named per query, and other operators keep their algebra over the regime's BGP solutions.
+
+- source:: SPARQL 1.1 Entailment Regimes (W3C Recommendation, 21 March 2013) §2 (extending BGP matching), §3 (RDF), §4 (RDFS)
+- constrains:: [[decisions#SPARQL under a regime runs over the decide closure]] {strength: must}
+- constrains:: [[decisions#Completeness of a regime query is decided per answer]] {strength: should, note: "answers over a finite vocabulary"}
+- constrains:: [[openspec:sparql-entailment#Regime soundness]] {strength: must}

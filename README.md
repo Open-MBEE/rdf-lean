@@ -16,7 +16,7 @@ LeanRDF is RDF semantics you can prove. It is a set of Lean 4 libraries with a n
 |---|---|---|
 | `leanrdf` | `.` | `checkQuery_sound`: an accepted certificate gives `g.RDFSEntails q`, under 80 RDFS rules each proven sound; `checkQuery_sound_rdf` and `checkQuery_sound_simple` for the RDF and simple regimes; `canonical_iso`: RDFC-1.0 canonicalization never merges blank nodes; `checkCountermodel_sound_rdfs`: a checked countermodel proves `¬ g.RDFSEntails q` |
 | `leanrdf-owl` | `owl/` | `Derives.owl_sound`, `Derives.el_sound`: 60 OWL 2 RL rules and 10 EL rules proven sound for the OWL 2 RDF-Based conditions; `checkClash_sound_owl`: 12 OWL 2 RL clash rules proven sound, so an accepted clash certificate proves the data has no OWL model |
-| `leanrdf-sparql` | `sparql/` | `evalN_perm`, `runQuery_answer`: the evaluator's solutions are the SPARQL 1.1 semantics, up to order |
+| `leanrdf-sparql` | `sparql/` | `evalN_perm`, `runQuery_answer`: the evaluator's solutions are the SPARQL 1.1 semantics, up to order; `bgp_entailed`, `bgp_complete`: under RDF and RDFS every row over the certified closure is entailed, and complete on the fragment |
 | `leanrdf-shacl` | `shacl/` | `validate_conforms`, `validate_sound`: "conforms" exactly when the data conforms, and every result is a real violation |
 | `leanrdf-statements` | `statements/` | `decode_toRDF`, `toRDF_decode`: tiramemsu's bitemporal statement records export to RDF 1.2 reification and decode back exactly; `criterion` and `kernel_greatest`: the paper's Statement Graph criterion and export kernel; `checkMem_sound`, `unimpacted_checks`: a certificate that cites records is an entailment of a view's export, and a correction impacts exactly the certificates that cite it |
 | `leanrdf-check` | `check/` | `checkRegime_sound`: one theorem for the checking tool, giving simple, RDF, RDFS or OWL entailment from an accepted certificate; the certificate's envelope binds it to the digests of its data, query and rules |
@@ -84,7 +84,7 @@ theorem g_entails_q : g.RDFSEntails q := checkQueryB_sound (c := cert) (by nativ
 | `leanrdf-demo DATA.nt QUERY.nt [--profile owl] [--cert OUT.json] [--total-fuel STEPS]` | `elpi/` | RDFS or OWL entailment of a query graph, with a checked certificate; REFUTED (exit 5) with a checked countermodel; INCONSISTENT (exit 4) when the data has a checked clash |
 | `leanrdf-oxilite DATA PATTERN [--profile owl]` | `elpi/` | certify oxilite's answers; `--materialized` audits its OWL closure |
 | `leanrdf-classify ONTOLOGY [--total-fuel STEPS]` | `elpi/` | certified class hierarchy of an OWL 2 EL ontology |
-| `leanrdf-sparql query --location FILE --query Q` | `sparql/` | run a SPARQL 1.1 query with the proven evaluator |
+| `leanrdf-sparql query --location FILE --query Q [--regime rdfs]` | `sparql/` | run a SPARQL 1.1 query with the proven evaluator, optionally over the certified closure under RDF, RDFS and domain rules |
 | `leanrdf-shacl validate --data DATA --shapes SHAPES` | `shacl/` | SHACL Core validation, report in Turtle |
 | `leanrdf-sg check\|export\|decode\|kernel\|quote FILE` | `statements/` | statement records to RDF 1.2 and back, the export kernel, the quoting view |
 | `leanrdf-check --data D --query Q (--cert C \| --countermodel M) [--rules R] [--json]` | `check/` | check a certificate someone else wrote, with no search: simple, RDF, RDFS, OWL 2 RL or EL; verifies the data, query and rules digests of a version-2 certificate |

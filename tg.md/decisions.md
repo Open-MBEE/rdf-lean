@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server, distribution]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server, distribution, sparql-entailment]
 ---
 # Decisions
 
@@ -3179,3 +3179,48 @@ A countermodel under domain rules is accepted when `checkCountermodel` accepts i
 
 - motivated_by:: [[decisions#Domain rules are trusted axioms]] {weight: primary}
 - introduced_by:: [[changes#add-domain-rules]]
+
+## SPARQL under a regime runs over the decide closure
+
+Under `--regime rdf|rdfs` and `--axioms`, the proven SPARQL evaluator runs unchanged over the saturation of `leanrdf-decide` under the regime's rules and the domain rules.
+
+**Context.** Plain matching misses every row that needs a subclass, subproperty, domain or range step. `leanrdf-decide` already saturates a graph under `rulesUnder r R` with every derived triple certified (`saturate_sound`), and the evaluator is proven against the algebra (`runQuery_answer`).
+
+**Decision.** `closure r R g = (saturate (rulesUnder r R) g).concl`; the query's default graph becomes `regimeGraph r R g`, the closure less its triple-term triples when the data has none (RDFS's two RDF 1.2 axiomatic propositions, which no basic query matches and which break D2 of the fragment). `closure_entails`, `bgp_entailed` and `positive_entailed` say every solution of a basic graph pattern, a join, union or filter of them, is backed by entailed instances; `regimeRows_answer` says the rows are the algebra's answer over that dataset. Named graphs are kept as loaded. Rejected: rewriting the query into property paths, which needs a proof per operator and cannot express domain rules; calling the decision procedure per triple pattern, which duplicates the algebra proofs; keeping the triple-term triples, which would mark every RDFS answer incomplete.
+
+**Consequences.** Every row under a regime is entailed, with the same evaluator and the same algebra theorem; the cost is a saturation per query.
+
+- motivated_by:: [[constraints#SPARQL 1.1 Entailment Regimes]] {weight: primary}
+- motivated_by:: [[decisions#A proven reference evaluator for SPARQL]] {weight: primary}
+- motivated_by:: [[decisions#Saturation in Lean with a universe bound]] {weight: secondary}
+- motivated_by:: [[decisions#Domain rules are trusted axioms]] {weight: secondary}
+- introduced_by:: [[changes#add-sparql-entailment]]
+
+## Completeness of a regime query is decided per answer
+
+A regime verdict says `complete: true` only when the V1 completeness theorem covers the query's basic graph patterns, decided per run; otherwise the answer is relative to the closure.
+
+**Context.** `MINUS`, `NOT EXISTS`, `OPTIONAL` and aggregates read absence. Soundness alone makes their answers correct for the closure, not for the regime. V1 proves completeness on `Fragment r g q`, for one query graph, but a pattern's variables range over every term.
+
+**Decision.** `VocabComplete r g`: rdf or rdfs, no triple term in the data, no blank node and no clash in the closure, and D3 to D8 and D11 for the closure's vocabulary, with a probe graph of one triple `⟨i, i, i⟩` per IRI standing in for every query over it; `vocabComplete?` decides it (`vocabComplete?_iff`). Under it, `closure_complete` gives `Entails r g {t} ↔ t ∈ closure` for basic triples over the vocabulary (`fragment_of_vocab`, then V1), and `bgp_complete` turns entailed instances into solutions. The command line adds the query-side conditions: no domain rules, every IRI and literal of the query in the regime graph, no property path, no `GRAPH`. Under simple without rules the answer is plain matching, complete by `executeRows_answer`. Rejected: deciding `Fragment` for the query graph alone, which says nothing about the instances of its variables; claiming completeness under RDFS always, which would make a `MINUS` answer a false claim of absence on graphs outside V1.
+
+**Consequences.** `complete: true` is a theorem-backed claim; `complete: false` names its reason, and the rows are still entailed. Some complete answers are reported as not complete, for example a query naming an IRI the data does not mention.
+
+- motivated_by:: [[decisions#Completeness relative to a decidable fragment]] {weight: primary}
+- motivated_by:: [[decisions#The fragment as a Boolean the tools can report]] {weight: secondary}
+- motivated_by:: [[constraints#SPARQL 1.1 Entailment Regimes]] {weight: secondary}
+- introduced_by:: [[changes#add-sparql-entailment]]
+
+## Regime queries live in a second library of leanrdf-sparql
+
+`leanrdf-sparql` requires `leanrdf-decide`, and the regime modules form a second library, `LeanRDFSparqlEntail`, whose roots are under `LeanRDFSparql.Entail`.
+
+**Context.** The regime command needs the saturation and the V1 theorems of `leanrdf-decide`, and the executable `leanrdf-sparql` is named in `scripts/dist.sh`, the container, CI, the trust manifest and the docs. A `require` applies to a whole package.
+
+**Decision.** `require «leanrdf-decide» from "../decide"` in `sparql/`, with the regime code in `LeanRDFSparql/Entail/` as the library `LeanRDFSparqlEntail`; `SparqlMain` imports it, so the executable keeps its name and its package. `import LeanRDFSparql` imports nothing of `leanrdf-decide`, and Lake compiles only imported modules, so a user of the library builds what it built before; it does resolve `leanrdf-decide` and its requirements, all in this repository. Rejected: a new package with its own executable, which renames or moves `leanrdf-sparql` across the release, CI and the MCP server; putting the glue in `leanrdf-decide`, which would make the decision package require the SPARQL evaluator.
+
+**Consequences.** `fuzz/`, `mcp/` and `trust/` resolve `leanrdf-decide` through `leanrdf-sparql`; the trust manifest finds the new modules under the `LeanRDFSparql` root it already maps to `leanrdf-sparql`.
+
+- motivated_by:: [[constraints#Lake requires per package]] {weight: primary}
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary}
+- introduced_by:: [[changes#add-sparql-entailment]]

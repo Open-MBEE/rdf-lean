@@ -3,7 +3,7 @@ import LeanRDFDecide.Cli
 import LeanRDFGate.Cli
 import LeanRDFPolicy.Cli
 import LeanRDFShacl
-import LeanRDFSparql.Run
+import LeanRDFSparql.Entail.Run
 
 /-!
 # The tools
@@ -288,15 +288,22 @@ def queryTool : Tool where
     "Run a SPARQL 1.1 query on an RDF file (N-Triples, N-Quads, Turtle, TriG or RDF/XML, by extension) with the proven reference evaluator of leanrdf-sparql. " ++
     "proven (exit 0): the rows are the answer of the SPARQL algebra over the query dataset (executeRows_answer); the parser, the query form and the result writers are untrusted. " ++
     "SELECT and ASK give SPARQL Query Results JSON in `results`, CONSTRUCT and DESCRIBE give N-Triples in `graph`. " ++
-    "The query sees the asserted triples, with no entailment: a missing row is not a refutation." ++
+    "Without `regime` the query sees the asserted triples, with no entailment: a missing row is not a refutation. " ++
+    "With `regime` rdf or rdfs (and optionally `axioms`), the query runs over the certified closure of the default graph (regimeRows_answer): every row is entailed (bgp_entailed). " ++
+    "`complete` true means the closure holds every entailed triple over its vocabulary (bgp_complete), so MINUS, NOT EXISTS, OPTIONAL and aggregates are correct for the regime; " ++
+    "`complete` false means the answer is relative to the closure (`incomplete` says why) and a missing row is not a refutation." ++
     verdictNote
   command := ["query"]
   params := [
     { key := "location", flag := some "--location", kind := .path, required := true,
       doc := "The RDF file to query; FROM <file:…> graphs are read from files, never from the network." },
     { key := "query", flag := some "--query", kind := .text, required := true,
-      doc := "The SPARQL query text." }]
-  run := Sparql.runCommand
+      doc := "The SPARQL query text." },
+    { key := "regime", flag := some "--regime", kind := .enum ["simple", "rdf", "rdfs"],
+      doc := "The entailment regime: simple (plain matching), rdf or rdfs. Default: none, plain matching with the output of earlier versions." },
+    { axiomsParam with
+      doc := "Domain rules (an N3 rules file) added to the closure: the rows are entailed by g ∪ R. The rules are trusted input, listed in the result's `axioms`; the answer is then never marked complete." }]
+  run := SparqlEntail.runCommand
 
 /-- `gate`: `leanrdf-gate admit`. -/
 def gateTool : Tool where

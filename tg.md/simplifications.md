@@ -272,3 +272,47 @@ The `Over` regimes, the memory view and the kernel emitter have their own rule l
 - impact:: scope
 - deviates_from:: [[constraints#XSD datatypes]] {note: "domain rules are checked under D₀ only"}
 - explained_by:: [[decisions#Domain rules are trusted axioms]]
+
+## No OWL 2 RL regime for SPARQL
+
+`--regime` takes simple, rdf and rdfs; there is no OWL 2 RL regime, though the roadmap names one.
+
+The certified OWL 2 RL closure lives in `leanrdf-owl` and `leanrdf-check` and is not a saturation trace of `leanrdf-decide`, which the regime theorems are about. Soundness is unaffected.
+
+- source:: docs/ROADMAP.md, F10 · SPARQL under entailment regimes
+- impact:: scope
+- deviates_from:: [[constraints#SPARQL 1.1 Entailment Regimes]] {note: "the OWL 2 RDF-Based and Direct Semantics regimes, §5 and §6"}
+- explained_by:: [[decisions#SPARQL under a regime runs over the decide closure]]
+
+## Regime queries saturate the default graph only
+
+Under a regime only the query's default graph is replaced by its closure; named graphs (`GRAPH`) are matched as loaded, and property paths are evaluated over the closure without regime semantics of their own.
+
+An answer with `GRAPH` or a property path is never marked complete. Its rows over the default graph are still entailed.
+
+- source:: docs/ROADMAP.md, F10 · SPARQL under entailment regimes
+- impact:: incompleteness
+- deviates_from:: [[constraints#SPARQL 1.1 Entailment Regimes]] {note: "the regime applies to every BGP of the active graph"}
+- explained_by:: [[decisions#Completeness of a regime query is decided per answer]]
+
+## Regime completeness only on the closure's vocabulary
+
+`complete: true` needs the V1 conditions for the whole closure's vocabulary, no blank node in the closure, and every query term in the regime graph; under domain rules an answer is never complete.
+
+Outside these conditions the answer is relative to the closure: rows are entailed, and a missing row is not a refutation.
+
+- source:: docs/ROADMAP.md, F10 · SPARQL under entailment regimes
+- impact:: incompleteness
+- deviates_from:: [[constraints#SPARQL 1.1 Entailment Regimes]] {note: "answers relative to a closure instead of the entailed graph"}
+- explained_by:: [[decisions#Completeness of a regime query is decided per answer]]
+
+## Regime graph without the axiomatic propositions
+
+On data without triple terms the regime graph drops the closure's triple-term triples, the two RDF 1.2 RDFS axioms about `<<( rdf:type rdf:type rdf:Property )>>`.
+
+A query over such data cannot match them with a term of the data, but `SELECT * WHERE { ?s ?p ?o }` no longer lists them. Soundness is unaffected: the regime graph is a subset of the closure.
+
+- source:: docs/ROADMAP.md, F10 · SPARQL under entailment regimes
+- impact:: soundness-neutral
+- deviates_from:: [[constraints#RDF 1.2 triples and triple terms]] {note: "axiomatic triple terms are not queried on basic data"}
+- explained_by:: [[decisions#SPARQL under a regime runs over the decide closure]]

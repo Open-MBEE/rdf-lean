@@ -14,8 +14,10 @@ That made some easy questions unanswerable. Does `ex:a ex:p "1"^^xsd:integer` en
 Presentations now have value kinds for `integer`, `decimal`, `boolean` and `dateTime`. A literal of a recognized datatype gets the sort of its *value*, so `"042"` and `"42"` share a sort and `"1"` and `"2"` do not. The new checker `checkCountermodelOver ds` has the same four soundness theorems as the old one (simple, RDF, RDFS and consistency), now for interpretations over `ds`.
 
 ```sh
-leanrdf-check --datatypes xsd:integer --data one.nt --query two.nt --countermodel m.json
-# REFUTED … relative to D₀ ∪ {xsd:integer}
+cd check
+lake exe leanrdf-check --rules rdf --datatypes xsd:integer --data CheckTests/data/integer-1.nt \
+  --query CheckTests/data/integer-2.nt --countermodel CheckTests/data/integer-different-values.json
+# Verdict: REFUTED, by checkCountermodelOver_sound_rdf, relative to D₀ and xsd:integer (exit 5)
 ```
 
 The verdict always names the datatypes it is relative to. A refutation over `[integer]` is a refutation for interpretations that recognize integers, not a claim about every datatype map.

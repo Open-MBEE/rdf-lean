@@ -248,3 +248,23 @@ jobs:
           use-github-cache: false
       - name: Build and test on Lean 4.36.0
         run: scripts/toolchain.sh v4.36.0
+
+  dist:
+    name: release tarball and wrappers (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+      - name: Build and stage the release executables
+        run: scripts/dist.sh
+      - name: Run them with no Lean toolchain
+        run: scripts/dist-smoke.sh dist/leanrdf-*.tar.gz
+      - name: Python wrapper against the staged executables
+        run: LEANRDF_BIN=$(echo "$PWD"/dist/leanrdf-*/bin) python3 -m unittest discover -v -s wrappers/python/tests
+      - name: TypeScript wrapper against the staged executables
+        working-directory: wrappers/typescript
+        run: npm ci && LEANRDF_BIN=$(echo "$PWD"/../../dist/leanrdf-*/bin) npm test

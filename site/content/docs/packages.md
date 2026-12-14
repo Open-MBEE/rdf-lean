@@ -5,6 +5,8 @@ summary: The thirteen Lake packages, what each one contains and requires, and ho
 ---
 # Packages and installation
 
+To check certificates, decide entailment or run the MCP server without a Lean toolchain, use a release tarball, the container image or a wrapper: see [Install without Lean](/docs/install/). This page is for building from source and depending on the libraries.
+
 LeanRDF is split into packages so that you build only what you use. A Lake `require` brings in a package's whole dependency tree, so the core has no dependencies at all, and the Elpi engine is required only by the package that searches.
 
 | Package | Directory | Requires | Contents |

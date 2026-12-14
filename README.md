@@ -36,6 +36,20 @@ The libraries contain no `sorry` and no new axioms. They use only `propext`, `Qu
 | W3C SHACL Core | 98 / 98 |
 | Statement graphs, exhaustive | all 406,901 graphs of at most 4 records |
 
+## Install without Lean
+
+Each release ships the checkers and the MCP server as executables for Linux (x86_64) and macOS (arm64) that need no Lean toolchain, a container image, and thin Python and TypeScript wrappers over their `--json` output:
+
+```bash
+gh release download v0.9.0 -R Volland/rdf-lean -p 'leanrdf-0.9.0-linux-x86_64.tar.gz' -p SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS && gh attestation verify leanrdf-0.9.0-linux-x86_64.tar.gz -R Volland/rdf-lean
+tar -xzf leanrdf-0.9.0-linux-x86_64.tar.gz && export PATH="$PWD/leanrdf-0.9.0-linux-x86_64/bin:$PATH"
+docker run --rm -v "$PWD:/work" ghcr.io/volland/rdf-lean leanrdf-check --data d.nt --query q.nt --cert c.json --json
+pip install "git+https://github.com/Volland/rdf-lean@v0.9.0#subdirectory=wrappers/python"
+```
+
+The first release with these assets is the one after v0.9.0. See [Install without Lean](https://volland.github.io/rdf-lean/docs/install/); `scripts/dist.sh` builds a tarball from a checkout.
+
 ## Quick start
 
 Install [elan](https://github.com/leanprover/elan). Every package pins Lean 4.37.0-rc1; Lean 4.36.0 is also supported and tested in CI (`scripts/toolchain.sh v4.36.0`).

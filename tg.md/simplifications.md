@@ -206,3 +206,36 @@ Classification is `leanrdf-classify`, in `leanrdf-elpi`: it needs lean-elpi's se
 - impact:: scope
 - deviates_from:: [[constraints#Model Context Protocol 2025-06-18]] {note: "the tools a client discovers with tools/list are fewer than the roadmap's list"}
 - explained_by:: [[decisions#An MCP server package without Elpi]]
+
+## No Windows builds
+
+Releases have tarballs for Linux x86_64 and macOS arm64 only; there are no Windows, Linux arm64 or macOS x86_64 executables.
+
+The release workflow runs on `ubuntu-latest` and `macos-latest`. On other platforms the container image (linux/amd64) or a build from source serves. Soundness is unaffected: the same code is compiled everywhere, and a platform without a tarball claims nothing.
+
+- source:: docs/ROADMAP.md, F13 · Distribution
+- impact:: scope
+- deviates_from:: [[constraints#No Lean toolchain to check]] {note: "Windows users need the image or a toolchain"}
+- explained_by:: [[decisions#Statically linked executables in a tarball]]
+
+## No Elpi tools in the release
+
+`leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` are not in the tarballs or the image; they are built from source with lean-elpi.
+
+They search; the shipped checkers check what they find. `leanrdf-decide` finds certificates and countermodels for simple, RDF and RDFS entailment without Elpi. Soundness is unaffected.
+
+- source:: docs/ROADMAP.md, F13 · Distribution
+- impact:: scope
+- deviates_from:: [[constraints#No Lean toolchain to check]] {note: "searching with Elpi still needs the toolchain"}
+- explained_by:: [[decisions#Release the checkers, not the Elpi tools]]
+
+## Wrappers not on PyPI or npm
+
+`leanrdf` and `@leanrdf/client` are installed from the repository; no workflow publishes them, and their READMEs describe the manual steps.
+
+Publishing a package name is a decision for the maintainer, with accounts and tokens outside the repository. Until then `pip install` from a Git URL and `npm install` from a checkout serve. Soundness is unaffected.
+
+- source:: docs/ROADMAP.md, F13 · Distribution
+- impact:: scope
+- deviates_from:: [[constraints#No Lean toolchain to check]] {note: "installing the wrappers needs the repository, not a registry"}
+- explained_by:: [[decisions#Wrappers spawn the command lines]]

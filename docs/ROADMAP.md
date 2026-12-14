@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server implemented (`add-mcp-server`, unreleased), without `classify` and `explain`.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server implemented (`add-mcp-server`, unreleased), without `classify` and `explain`; F13 implemented (`add-distribution`, unreleased): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -155,6 +155,8 @@ Recognise `xsd:integer`, `decimal`, `boolean`, `dateTime` and `string` in the se
 ### F13 · Distribution (3.10)
 
 Release binaries for macOS and Linux, a container image, and thin Python and TypeScript wrappers over the `--json` CLIs. No Lean toolchain is needed to *check*.
+
+**Status.** Implemented by `add-distribution`: `scripts/dist.sh` and `.github/workflows/release.yaml` build tarballs of the seven command lines and `leanrdf-mcp` for Linux x86_64 and macOS arm64, with `SHA256SUMS` and SLSA provenance, and the image `ghcr.io/volland/rdf-lean`; `wrappers/python/` (`leanrdf`) and `wrappers/typescript/` (`@leanrdf/client`) wrap the `--json` command lines. Not done: Windows, the Elpi tools, and publishing the wrappers to PyPI and npm (see `tg.md/simplifications.md`).
 
 ### F11 · Shrink the trusted base (2.85)
 

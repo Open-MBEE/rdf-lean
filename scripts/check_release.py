@@ -2,7 +2,8 @@
 """Checks the release contract of LeanRDF (OpenSpec capability `release`).
 
 Offline checks (run in CI): licence files and README, package metadata in both lakefiles, the
-CI workflow's jobs and the Pages workflow's action versions. With `--online` it also asks GitHub,
+CI workflow's jobs, the Pages workflow's action versions, the release workflow and the files of
+the distribution (capability `distribution`). With `--online` it also asks GitHub,
 through `gh`, that the repository is public, that the latest CI run on `main` succeeded and that
 the `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.6.1`, `v0.7.0`, `v0.8.0` and
 `v0.9.0` releases exist.
@@ -22,7 +23,8 @@ PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
-          "actions/deploy-pages": 5, "actions/upload-artifact": 5, "actions/cache": 5}
+          "actions/deploy-pages": 5, "actions/upload-artifact": 5, "actions/cache": 5,
+          "actions/download-artifact": 6, "actions/attest-build-provenance": 3}
 
 def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
@@ -71,7 +73,9 @@ def check_ci_workflow():
                    "lake-package-directory: mcp", "! grep -q lean-elpi mcp/lake-manifest.json",
                    "scripts/examples.sh mcp",
                    "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt",
-                   "lake-package-directory: fuzz", "timeout-minutes: 15"):
+                   "lake-package-directory: fuzz", "timeout-minutes: 15",
+                   "run: scripts/dist.sh", "scripts/dist-smoke.sh dist/leanrdf-*.tar.gz",
+                   "-s wrappers/python/tests", "working-directory: wrappers/typescript", "npm test"):
         if needle not in s:
             errs.append(f"ci.yaml lacks `{needle}`")
     return errs
@@ -194,9 +198,84 @@ def check_mcp_package():
         errs.append("mcp/lean-toolchain differs from the root's")
     return errs
 
+# The release workflow: tarballs on Linux and macOS, the image, and publishing on a tag push only.
+# @tg: implements:: [[openspec:distribution#Release workflow]] {note: "enforces .github/workflows/release.yaml"}
+# @tg: verifies:: [[openspec:distribution#Release workflow#Only a tag push publishes]] {level: integration}
+# @tg: implements:: [[openspec:distribution#Tag publishing]] {note: "enforces the publish job of .github/workflows/release.yaml"}
+# @tg: verifies:: [[openspec:distribution#Tag publishing#A tag push attaches the tarballs]] {level: integration}
+# @tg: verifies:: [[openspec:distribution#Container image#The image runs a checker without Lean]] {level: integration}
+def check_release_workflow():
+    s, errs = read(".github/workflows/release.yaml"), []
+    for needle in ('tags: ["v*"]', "workflow_dispatch:", "dry_run:", "default: true",
+                   "ubuntu-latest", "macos-latest", "leanprover/lean-action@v1", "run: scripts/dist.sh",
+                   "scripts/dist-smoke.sh dist/leanrdf-*.tar.gz", "actions/upload-artifact@",
+                   "contents: write", "id-token: write", "attestations: write", "packages: write",
+                   "actions/attest-build-provenance@", "gh release upload", "out/SHA256SUMS",
+                   "ghcr.io/volland/rdf-lean:$t", "docker build",
+                   "if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)",
+                   "if: env.PUBLISH == 'true'", "test \"$GITHUB_REF_NAME\" = \"v$v\"",
+                   "leanrdf-check --data university.nt --query query-kurt-person.nt --cert kurt-person.json --json"):
+        if needle not in s:
+            errs.append(f"release.yaml lacks `{needle}`")
+    # publishing permissions are granted to the publishing jobs, never to the whole workflow
+    top = s.split("\njobs:", 1)[0]
+    if "write" in top.split("permissions:", 1)[-1].split("\n\n", 1)[0]:
+        errs.append("release.yaml grants write permissions to every job")
+    for action, major in re.findall(r"uses: ([\w/-]+)@v(\d+)", s):
+        if action in NODE24 and int(major) < NODE24[action]:
+            errs.append(f"release.yaml: {action}@v{major} runs on Node 20; use v{NODE24[action]} or later")
+    return errs
+
+# The files of the distribution: the scripts, the image and both wrappers, at the release version.
+# @tg: verifies:: [[openspec:distribution#Release tarball#The tarball names its version and platform]] {level: integration}
+# @tg: verifies:: [[openspec:distribution#Language wrappers#The wrappers carry the release version]] {level: integration}
+# @tg: verifies:: [[openspec:distribution#Release executables#The Elpi tools are not shipped]] {level: integration}
+# @tg: implements:: [[openspec:distribution#Container image]] {note: "enforces Dockerfile"}
+# @tg: implements:: [[openspec:distribution#Manual publishing]]
+# @tg: verifies:: [[openspec:distribution#Manual publishing#No workflow publishes the wrappers]] {level: integration}
+def check_distribution():
+    errs = [f"missing {f}" for f in ("scripts/dist.sh", "scripts/dist-smoke.sh", "Dockerfile", ".dockerignore",
+                                       "wrappers/python/pyproject.toml", "wrappers/python/src/leanrdf/__init__.py",
+                                       "wrappers/python/tests/test_leanrdf.py", "wrappers/python/README.md",
+                                       "wrappers/typescript/package.json", "wrappers/typescript/package-lock.json",
+                                       "wrappers/typescript/src/index.ts", "wrappers/typescript/test/client.test.mjs",
+                                       "wrappers/typescript/README.md", "site/content/docs/install.md")
+            if not (ROOT / f).exists()]
+    if errs:
+        return errs
+    dist = read("scripts/dist.sh")
+    for exe in ("check:leanrdf-check", "decide:leanrdf-decide", "shacl:leanrdf-shacl", "sparql:leanrdf-sparql",
+                "gate:leanrdf-gate", "policy:leanrdf-policy", "statements:leanrdf-sg", "mcp:leanrdf-mcp"):
+        if exe not in dist:
+            errs.append(f"scripts/dist.sh does not ship `{exe}`")
+    for pkg in ("elpi:", "fuzz:", "trust:"):
+        if pkg in dist:
+            errs.append(f"scripts/dist.sh ships an executable of {pkg[:-1]}/")
+    for wf in sorted((ROOT / ".github/workflows").glob("*.y*ml")):
+        text = wf.read_text(encoding="utf-8")
+        if "twine" in text or "npm publish" in text:
+            errs.append(f"{wf.name} publishes a wrapper")
+    if f'version = "{VERSION}"' not in read("wrappers/python/pyproject.toml"):
+        errs.append(f"wrappers/python/pyproject.toml is not at version {VERSION}")
+    if f'__version__ = "{VERSION}"' not in read("wrappers/python/src/leanrdf/__init__.py"):
+        errs.append(f"the leanrdf module is not at version {VERSION}")
+    pkg = json.loads(read("wrappers/typescript/package.json"))
+    if pkg.get("version") != VERSION or pkg.get("name") != "@leanrdf/client":
+        errs.append(f"wrappers/typescript/package.json is not @leanrdf/client {VERSION}")
+    if pkg.get("dependencies"):
+        errs.append("wrappers/typescript has runtime dependencies")
+    if "prepublishOnly" in pkg.get("scripts", {}) or "publish" in pkg.get("scripts", {}):
+        errs.append("wrappers/typescript has a publish script")
+    docker = read("Dockerfile")
+    for needle in ("AS build", "scripts/dist.sh", "USER leanrdf", "FROM debian:bookworm-slim"):
+        if needle not in docker:
+            errs.append(f"Dockerfile lacks `{needle}`")
+    return errs
+
 def main():
     checks = [check_licence, check_metadata, check_ci_workflow, check_trusted_base_jobs, check_trust_job,
-              check_toolchain_job, check_pages_actions, check_fuzz_workflow, check_mcp_package]
+              check_toolchain_job, check_pages_actions, check_fuzz_workflow, check_mcp_package,
+              check_release_workflow, check_distribution]
     if "--online" in sys.argv:
         checks.append(check_online)
     errs = [e for c in checks for e in c()]

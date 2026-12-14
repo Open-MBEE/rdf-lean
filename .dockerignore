@@ -1,0 +1,12 @@
+.git
+**/.lake
+dist
+_site
+**/node_modules
+wrappers/typescript/dist
+**/__pycache__
+**/*.egg-info
+crosscheck/datalog/.cache
+.agents
+.claude
+.omc

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leanrdf"
+version = "0.9.0"
+description = "Thin wrapper over LeanRDF's --json command lines: proven checkers for RDF, RDFS, OWL, SHACL and SPARQL"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT OR Apache-2.0" }
+keywords = ["rdf", "certificates", "verification", "agents", "lean"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://volland.github.io/rdf-lean/"
+Documentation = "https://volland.github.io/rdf-lean/docs/install/"
+Source = "https://github.com/Volland/rdf-lean"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+leanrdf = ["py.typed"]

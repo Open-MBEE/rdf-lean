@@ -398,11 +398,12 @@ Integers are `Int`, decimals `Rat`, floats and doubles `Float`, and the lexical 
 
 **Decision.** `Literal.value?` maps the supported datatypes; `XsdValue.compare?` promotes along integer, decimal, float and double. Proven: `parseInteger_canonical`, `parseDecimal_canonical`, `parseBoolean_canonical`, and `compare_integer_iff`/`compare_decimal_iff` (agreement with the order of `Int` and `Rat`). Floats are tested, not proven; the canonical double is the shortest decimal that reads back to the same float. `dateTime` compares on the UTC timeline with the XSD 1.1 rule for a missing timezone.
 
-**Consequences.** Values live beside the model theory, not in it; see [[simplifications#Three recognized datatypes with abstract values]].
+**Consequences.** Values live beside the base model theory; see [[simplifications#Three recognized datatypes with abstract values]]. Since [[changes#add-d-entailment]] the semantics uses them too: `Literal.dvalue?` gives values to five recognized datatypes for `XsdInterp`, through the same lexical mappings, and `DateTime.parse_canonical` adds the `dateTime` round trip ([[decisions#Canonical literals as values]]).
 
 - motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
 - motivated_by:: [[constraints#SPARQL operator mapping]]
 - motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: secondary}
+- changed_by:: [[changes#add-d-entailment]] {note: "values used by the semantics"}
 
 ## Two ways to certify oxilite's answers
 
@@ -2519,3 +2520,87 @@ The OWL 2 RL and EL rules with an `rdf:List` premise are `ListTemplate` values; 
 - motivated_by:: [[decisions#Core, OWL and SHACL libraries are Lean modules]] {weight: primary}
 - motivated_by:: [[decisions#EL classification by fixed-length lists and certified subsumptions]]
 - introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Recognized datatypes as a parameter of a separate interpretation
+
+`XsdInterp ds` extends `DInterp` with the value conditions of `ds`, and `DEntailsOver`, `RDFEntailsOver` and `RDFSEntailsOver ds` quantify over it; `DInterp` and the base relations do not change.
+
+**Context.** In RDF 1.2 Semantics D is a parameter of the entailment relations, and each W3C test names its own recognized datatypes. The existing theorems are statements at D₀ = `{xsd:string, rdf:langString, rdf:dirLangString}`.
+
+**Decision.** The `Over` relations are new statements beside the base ones. `RDFSEntails.over` (and the D and RDF forms) carry a base entailment to every `ds`, `.mono` carries an `Over` entailment to a larger `ds`, and `RDFEntailsOver.toRDFS` relates the regimes. Rejected: adding the datatypes to `DInterp`, which would change every existing theorem under its old name, and one fixed D₁ with all five types, which would prove a positive test only for a larger D than it states.
+
+**Consequences.** A positive result is stated for exactly the `ds` it needs, and a refutation over all five types refutes over every subset and over D₀. Nothing uses the new relations yet; `add-datatype-rules` adds rules and checking over them.
+
+- motivated_by:: [[constraints#RDF 1.2 RDF interpretations]] {weight: primary}
+- motivated_by:: [[decisions#Layered interpretations with a core]]
+- amends:: [[decisions#Three recognized datatypes with abstract values]] {note: "the Over relations recognize five more"}
+- introduced_by:: [[changes#add-d-entailment]]
+
+## Values only for the five recognized IRIs
+
+`Literal.dvalue?` matches the datatype IRI against the five recognized IRIs first and only then applies a lexical mapping, so `xsd:int` and the other derived integer types have no value, and an ill-typed `xsd:string` has none.
+
+**Context.** `Literal.value?` gives `"1"^^xsd:int` the value `.integer 1` and every `xsd:string` a value, with no lexical check. Through it, `vnorm` would equate `"1"^^xsd:int` with `"1"^^xsd:integer` although no type of `ds` recognizes `xsd:int`, and with `string ∈ ds` no `XsdInterp` would exist.
+
+**Decision.** `dvalue?` calls `DType.lexValue`: `parseInteger`, `parseDecimal`, `parseBoolean`, `DateTime.parse`, the mappings `value?` uses for the same IRIs, and for `xsd:string` the identity on `Xsd.isStringLexical`. It does not call `value?` itself, because `value?` finds the local name with `String.startsWith`, which the kernel of a Lean module cannot unfold, and the kernel proofs of the model need `dvalue?` to reduce. The test `dvalue?_eq_value?` proves the two agree on the five IRIs apart from the string check.
+
+**Consequences.** RDF 1.2 Semantics §7.1 constrains only literals of recognized datatypes, and so does `XsdInterp`.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]]
+- introduced_by:: [[changes#add-d-entailment]]
+
+## Value equality as a relation on literals
+
+`XsdInterp ds` states §7.1 for literals of `ds` as three fields: an ill-typed one denotes nothing, a well-typed one denotes, and two well-typed ones denote the same element exactly when their values are equal.
+
+**Context.** `DValue.num` ranges over all rationals. A value function `xsdVal : DValue → Dom`, as `strVal` is for strings, would need models to give `1/3`, which no decimal literal has, an injective value.
+
+**Decision.** `IL_xsd_none`, `IL_xsd_some` and `IL_xsd_eq` relate literals whose datatypes are in `ds` (`Literal.recognized ds`). The value space of `d` is the set of denotations of such literals whose values are in `d`'s space (`DValue.InSpace`, decided by `inSpace`). `XsdRDFConditions` puts it as `ICEXT(I(d))`, `XsdRDFSConditions` puts `I(d)` in `rdfs:Datatype`, and `XsdCore ds` collects the value and class conditions on a simple interpretation for rule proofs.
+
+**Consequences.** For these five datatypes every value has a lexical form, so the image of the lexical mapping is the value space and no value function is needed. The value space of a datatype does not depend on the rest of `ds` (`valueSpace_restrict`), which gives the `.mono` lemmas.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]]
+- introduced_by:: [[changes#add-d-entailment]]
+
+## Canonical literals as values
+
+`Literal.vcanon ds` maps a well-typed literal of `ds` to the canonical literal of its value, an integer-valued number to `xsd:integer` when `integer ∈ ds`; models interpret such literals as their canonical literals.
+
+**Context.** The small-model family has carrier `Term`, and the OWL model and the countermodel carrier are built on terms. A new carrier constructor for values would rebuild both.
+
+**Decision.** `dvalue?_vcanon` (the value is kept) and `vcanon_eq_iff` (equal canonical literals exactly for equal values, for literals of `ds`) rest on the round trips `parseInteger_canonical`, `parseDecimal_canonical`, `parseBoolean_canonical`, the new `DateTime.parse_canonical` and `parseDecimal_den` (every parsed decimal has a finite expansion). `Graph.vnorm ds` applies `vcanon` inside triple terms, and `XsdInterp.satisfies_vnorm` proves it keeps satisfaction. The small-model family gains the parameter field `ds`, default `[]`, under which it is definitionally the old model.
+
+**Consequences.** `Tests/Semantics/XsdModel.lean` builds an RDFS `XsdInterp` over the five datatypes and refutes `"1"^^xsd:integer ⊨ "2"^^xsd:integer` with kernel proofs. `add-datatype-rules` checks certificates on normalized graphs.
+
+- motivated_by:: [[decisions#Exact XSD values with proven canonical forms]] {weight: primary}
+- motivated_by:: [[decisions#Small models become free triple-term extensions]]
+- introduced_by:: [[changes#add-d-entailment]]
+
+## The dateTime canonical form keeps the timezone
+
+`DateTime.canonical` writes the fields as they are and the timezone as `Z` or `±hh:mm`, the canonical mapping of XSD 1.1, instead of shifting the value to UTC.
+
+**Context.** `DateTime` values keep their offset, and two values with different offsets are different values even when they are the same instant. The old form shifted to UTC through Hinnant's civil-from-days, so `parse` of it did not give the value back, and its inverse is out of reach of `omega`.
+
+**Decision.** `canonical` is `canonicalChars` on character lists; `parse` is split into `yearPart`, `fracPart`, `tzPart` and `build` with the same behaviour. `DateTime.parse_canonical` proves `parse s = some d → parse d.canonical = some d` from `parse_valid`, the 24:00:00 case included.
+
+**Consequences.** The SPARQL cast to `xsd:dateTime` keeps the offset, as XPath casting does: `"2026-01-01T10:00:00.50+02:00"` becomes `"2026-01-01T10:00:00.5+02:00"`, no longer `"2026-01-01T08:00:00.5Z"`. Comparison is unchanged, on the UTC timeline.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- amends:: [[decisions#Exact XSD values with proven canonical forms]] {note: "canonical dateTime keeps the offset"}
+- introduced_by:: [[changes#add-d-entailment]]
+
+## rdf:JSON stays unrecognized
+
+`rdf:JSON` is not among the recognized datatypes, and neither are `xsd:double` and `xsd:float`; the seven `rdf:JSON` W3C tests stay in the expected-not-run list.
+
+**Context.** `rdf:JSON` values hold numbers as `xsd:double` values. Canonical literals as values need a proven round trip from value to lexical form and back, and for doubles `canonicalDouble` is only tested.
+
+**Decision.** Recognize five datatypes with proven round trips. Rejected: modelling `rdf:JSON` values by their canonical text with the round trip assumed, an unproven step inside the trusted conditions.
+
+**Consequences.** A later change can add `rdf:JSON` with `xsd:double` once double round trips are proven.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-d-entailment]]

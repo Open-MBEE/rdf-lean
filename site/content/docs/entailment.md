@@ -78,3 +78,19 @@ The theorems you call:
 ## Non-entailment
 
 A soundness theorem cannot show that something is *not* entailed. `Tests.Semantics.SmallModel` builds a family of finite RDFS interpretations from a few parameters, with their conditions proven by `decide`. To prove `¬ g.RDFSEntails h`, pick parameters under which `g` holds and `h` fails. `Tests/Semantics/Vacuity.lean` does this for `subClassOf` symmetry, and `owl/OwlTests/Model.lean` extends the family to OWL.
+
+## Recognized datatypes
+
+The base relations (`SimpleEntails`, `RDFEntails`, `RDFSEntails`) recognize three datatypes: `xsd:string`, `rdf:langString` and `rdf:dirLangString`. RDF 1.2 Semantics makes the set D of recognized datatypes a parameter, and `LeanRDF.Semantics.Xsd` adds it: `XsdInterp ds` is a D-interpretation that also recognizes the XSD datatypes in `ds : List Xsd.DType`, a subset of `xsd:string`, `xsd:integer`, `xsd:decimal`, `xsd:boolean` and `xsd:dateTime`.
+
+For a literal whose datatype is in `ds`, `Literal.dvalue?` computes its value with the same lexical mappings as `Literal.value?`. An ill-typed one denotes nothing, and two well-typed ones denote the same element exactly when their values are equal, so `"01"^^xsd:integer` and `"1.0"^^xsd:decimal` denote the same number. `xsd:int` and the other derived types, `xsd:double`, `xsd:float` and `rdf:JSON` stay unrecognized.
+
+| Definition or theorem | Statement |
+|---|---|
+| `g.RDFSEntailsOver ds h` | every RDFS `XsdInterp ds` that satisfies `g` satisfies `h` (also `DEntailsOver`, `RDFEntailsOver`) |
+| `RDFSEntails.over` | a base entailment holds over every `ds` |
+| `RDFSEntailsOver.mono` | an entailment over `ds` holds over every larger `ds'` |
+| `Literal.vcanon ds`, `Graph.vnorm ds` | the canonical literal of a value, applied to every literal of a graph, inside triple terms too |
+| `XsdInterp.satisfies_vnorm` | `I.Satisfies (g.vnorm ds) ↔ I.Satisfies g` |
+
+The base relations do not change: a theorem about `RDFSEntails` is still about D₀. No rule or checker uses the `Over` relations yet. `Tests/Semantics/XsdModel.lean` builds an RDFS `XsdInterp` over all five datatypes and proves that `"1"^^xsd:integer` does not entail `"2"^^xsd:integer`.

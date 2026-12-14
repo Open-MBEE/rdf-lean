@@ -12,6 +12,7 @@ import Tests.NTriples.Serialize
 import Tests.NTriples.W3C
 import Tests.NTriples.W3C12
 import Tests.Semantics.SmallModel
+import Tests.Semantics.XsdModel
 import Tests.Semantics.Basics
 import Tests.Semantics.Vacuity
 import Tests.Semantics.HandProofs

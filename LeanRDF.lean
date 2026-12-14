@@ -22,6 +22,7 @@ public import LeanRDF.Text.Regex
 public import LeanRDF.Text.Hash
 public import LeanRDF.Canon.Digest
 public import LeanRDF.Semantics.Entails
+public import LeanRDF.Semantics.Xsd
 public import LeanRDF.Entailment.Soundness
 public import LeanRDF.Entailment.Template
 public import LeanRDF.Cert.Check

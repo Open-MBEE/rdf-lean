@@ -31,7 +31,7 @@
 
 ### Values only for the five recognized IRIs
 
-`Literal.dvalue?` matches the datatype IRI against `DType.iri` of the five types and calls `Literal.value?` only on a match. Every other datatype, including `xsd:int` and the other derived integer types, gives `none`. For `xsd:string` it also requires `Xsd.isStringLexical lex`: `Literal.value?` gives every string a value (`LeanRDF/Xsd/Value.lean`, `some (.string lex)` with no lexical check), so without the check `"a\u0000b"^^xsd:string` would get a value. `IL_xsd_some` would then force it to denote, contradicting RDF 1.2 §7.1, and, once `tighten-lexical-checks` (O6) adds `DInterp.strVal_lex`, no `XsdInterp ds` with `string ∈ ds` would exist and every `Over` entailment would hold vacuously. `Xsd.isXmlChar` and `Xsd.isStringLexical` move from `LeanRDF/Entailment/Rule.lean` to `LeanRDF/Core/Literal.lean`, with the same names, so that `LeanRDF/Xsd/Recognized.lean` can use them without importing the rule layer; O6 makes the same move, and whichever change lands second finds it done.
+`Literal.dvalue?` matches the datatype IRI against `DType.iri` of the five types and, only on a match, applies the lexical mapping `Literal.value?` uses for that IRI (`DType.lexValue`: `parseInteger`, `parseDecimal`, `parseBoolean`, `DateTime.parse`). It does not call `value?` itself: `value?` finds the local name with `String.startsWith`, which the kernel cannot unfold in a module, and the model proofs need `dvalue?` to reduce by `decide +kernel`. The test `dvalue?_eq_value?` (`Tests/Xsd/Values.lean`) proves the two agree on the five IRIs, apart from the string check. Every other datatype, including `xsd:int` and the other derived integer types, gives `none`. For `xsd:string` it also requires `Xsd.isStringLexical lex`: `Literal.value?` gives every string a value (`LeanRDF/Xsd/Value.lean`, `some (.string lex)` with no lexical check), so without the check `"a\u0000b"^^xsd:string` would get a value. `IL_xsd_some` would then force it to denote, contradicting RDF 1.2 §7.1, and, once `tighten-lexical-checks` (O6) adds `DInterp.strVal_lex`, no `XsdInterp ds` with `string ∈ ds` would exist and every `Over` entailment would hold vacuously. `Xsd.isXmlChar` and `Xsd.isStringLexical` move from `LeanRDF/Entailment/Rule.lean` to `LeanRDF/Core/Literal.lean`, with the same names, so that `LeanRDF/Xsd/Recognized.lean` can use them without importing the rule layer; O6 makes the same move, and whichever change lands second finds it done.
 
 - **Alternative rejected:** `dvalue? l := (l.value?).bind toDValue`. `value?` gives `"1"^^xsd:int` the value `.integer 1`, so it would get `num 1`. `vcanon` would then turn it into `"1"^^xsd:integer` and `vnorm` would equate it with `"1"^^xsd:integer`, although no type in `ds` recognizes `xsd:int`. An interpretation that keeps the two apart would be wrongly excluded.
 - **Reason:** RDF 1.2 Semantics §7.1 constrains only literals of recognized datatypes. Motivated by [[constraints#XSD datatypes]]. A scenario of `xsd-values#Recognized datatypes and their values` and one of `rdf-semantics#Value normalization` pin it.
@@ -57,11 +57,16 @@ The value space of `d` is `{x | ∃ l v, l.datatype ∈ ds ∧ l.dvalue? = some 
 
 ```
 theorem Literal.dvalue?_vcanon (h : l.dvalue? = some v) : (l.vcanon ds).dvalue? = some v
-theorem Literal.vcanon_eq_iff (h : l.dvalue? = some v) (h' : l'.dvalue? = some v') :
+theorem Literal.vcanon_eq_iff (hl : l.recognized ds) (hl' : l'.recognized ds)
+    (h : l.dvalue? = some v) (h' : l'.dvalue? = some v') :
     l.vcanon ds = l'.vcanon ds ↔ v = v'
 ```
 
+`vcanon_eq_iff` needs `hl` and `hl'` (`Literal.recognized ds l`: the datatype is in `ds`): without them `vcanon` leaves a literal outside `ds` alone, and `"01"^^xsd:integer` and `"1"^^xsd:integer` with `ds = []` have equal values but are not equal.
+
 They rest on round trips: the existing `parseInteger_canonical`, `parseDecimal_canonical` and `parseBoolean_canonical`, the new `DateTime.parse_canonical` (`DateTime.parse s = some d → DateTime.parse d.canonical = some d`) and a new lemma that every parsed decimal has a finite expansion, so `canonicalDecimal?` is defined on it.
+
+`DateTime.parse_canonical` needs a canonical form that `parse` maps back to the same value. `DateTime` keeps the offset, so the old `canonical`, which shifted the value to UTC, did not round-trip (`"…T10:00:00+02:00"` became `"…T08:00:00Z"`, a different value). `canonical` now writes the fields and the timezone as stored (`Z` for offset zero), the `dateTimeCanonicalMap` of XSD 1.1 §3.3.7.2; the SPARQL cast to `xsd:dateTime` keeps the offset accordingly, and comparison is unchanged.
 
 - **Alternative rejected:** a new carrier constructor `val (v : DValue)`. The small-model family's carrier is `Term`, and the OWL model is built on it; a new carrier would rebuild both.
 - **Reason:** canonical literals are terms already, so `Term` and the countermodel carrier `CDom` serve unchanged. Motivated by [[decisions#Exact XSD values with proven canonical forms]] and [[decisions#Small models become free triple-term extensions]].

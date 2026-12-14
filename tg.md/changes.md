@@ -251,7 +251,7 @@ O1a (roadmap F8): five XSD datatypes recognized in the semantics: `XsdInterp ds`
 
 Ill-typed `xsd:string` literals have no value, so XSD interpretations over `xsd:string` exist.
 
-Capabilities `xsd-values` and `rdf-semantics`.
+Capabilities `xsd-values` and `rdf-semantics`. Implemented on `feat/add-d-entailment`: `LeanRDF/Xsd/Recognized.lean`, `LeanRDF/Semantics/Xsd.lean`, `DateTime.parse_canonical` (the canonical `dateTime` now keeps its timezone), the small-model field `ds` and `Tests/Semantics/XsdModel.lean`.
 
 - status:: proposed
 

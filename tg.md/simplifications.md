@@ -20,19 +20,21 @@ Soundness is unaffected, since a statement over all interpretations in `Type` is
 
 ## Three recognized datatypes with abstract values
 
-D is exactly `{xsd:string, rdf:langString, rdf:dirLangString}`, and their value spaces are abstract fields `strVal`, `langVal` and `dirLangVal` of the interpretation, not an XSD implementation.
+The base relations recognize exactly `{xsd:string, rdf:langString, rdf:dirLangString}`, with abstract value fields; the `Over` relations add five XSD datatypes, and every other datatype stays unrecognized.
 
-Other datatypes are unrecognized, so their literals are interpreted only through `IL`. Value-space reasoning (`"01"^^xsd:integer` equals `"1"^^xsd:integer`) is out of scope, and so are the RDF 1.2 tests that need it or `rdf:JSON` (the expected-not-run list of the W3C semantics suite). Because the values are fields, every embedding of them is allowed, a larger class than the spec's, which only strengthens soundness. "I(aaa) is the datatype identified by aaa" (§7.1) is not expressed. The value spaces of `rdf:langString` and `rdf:dirLangString` are the tuples with lowercased tags, the only reading under which §8 and §9 agree.
+`DInterp` keeps `strVal`, `langVal` and `dirLangVal` as fields, not an XSD implementation, and `SimpleEntails` to `RDFSEntails` stay over D₀. Since [[changes#add-d-entailment]], `XsdInterp ds` and `DEntailsOver`, `RDFEntailsOver`, `RDFSEntailsOver ds` recognize any subset `ds` of `xsd:string`, `xsd:integer`, `xsd:decimal`, `xsd:boolean` and `xsd:dateTime` with the values of `LeanRDF.Xsd` ([[decisions#Recognized datatypes as a parameter of a separate interpretation]]). Still unrecognized, and interpreted only through `IL`: `rdf:JSON`, `xsd:double`, `xsd:float`, the derived integer types (`xsd:int`, `xsd:long`, …) and the other XSD types ([[decisions#rdf:JSON stays unrecognized]], [[decisions#Values only for the five recognized IRIs]]); the RDF 1.2 tests that need `rdf:JSON` stay in the expected-not-run list. Because the base values are fields, every embedding of them is allowed, a larger class than the spec's, which only strengthens soundness. "I(aaa) is the datatype identified by aaa" (§7.1) is not expressed. The value spaces of `rdf:langString` and `rdf:dirLangString` are the tuples with lowercased tags, the only reading under which §8 and §9 agree.
 
-The one D-clash over these datatypes, an `xsd:string` literal outside the lexical space, is the clash rule `dClashString` since [[changes#add-inconsistency-certificates]]. Since [[changes#tighten-lexical-checks]], `DInterp` defines `strVal` exactly on that lexical space, so the RDFS clash theorem needs no extra assumption ([[decisions#Ill-typed strings in every D-interpretation]]).
+The one D-clash over the base datatypes, an `xsd:string` literal outside the lexical space, is the clash rule `dClashString` since [[changes#add-inconsistency-certificates]]. Since [[changes#tighten-lexical-checks]], `DInterp` defines `strVal` exactly on that lexical space, so the RDFS clash theorem needs no extra assumption ([[decisions#Ill-typed strings in every D-interpretation]]).
 
 It also binds `OWLCondsFull` ([[simplifications#OWL 2 full conditions relative to LeanRDF's datatypes]]).
 
-Since `add-xsd-values`, `LeanRDF.Xsd` computes XSD values for queries and validation (`Literal.value?`, `XsdValue.compare?`), but entailment still does not use them: `"01"^^xsd:integer` and `"1"^^xsd:integer` are different terms to every rule and interpretation. The decision procedure's fragment condition D8 (the classes of the three datatypes hold only their literals) keeps the canonical countermodel within these value spaces ([[simplifications#Entailment decided only on a fragment]]).
+SinceNo rule, checker or countermodel uses the `Over` relations yet: to every rule and to the base relations, `"01"^^xsd:integer` and `"1"^^xsd:integer` are still different terms, until `add-datatype-rules`. The decision procedure's fragment condition D8 (the classes of the three datatypes hold only their literals) keeps the canonical countermodel within the base value spaces ([[simplifications#Entailment decided only on a fragment]]).
 
 - source:: RDF 1.2 Semantics §7 and §8
 - impact:: scope
 - deviates_from:: [[constraints#RDF 1.2 RDF interpretations]]
+- explained_by:: [[decisions#Recognized datatypes as a parameter of a separate interpretation]]
+- explained_by:: [[decisions#rdf:JSON stays unrecognized]]
 
 ## Lexical checks only at the syntax boundary
 

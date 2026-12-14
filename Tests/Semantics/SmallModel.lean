@@ -5,7 +5,9 @@ import LeanRDF
 
 One construction of concrete RDFS interpretations, used to show the semantics is not vacuous:
 the carrier is `Term`, every IRI denotes itself, literals denote themselves (with lowercased
-tags) except ill-typed `xsd:string` literals, which denote nothing, a triple term's denotation `IT` is the triple term of the denotations, which is injective
+tags) except ill-typed `xsd:string` literals, which denote nothing, and, for the recognized XSD
+datatypes `ds` of the parameters (none by default), well-typed literals denote their canonical
+literals `vcanon ds` and ill-typed ones nothing, a triple term's denotation `IT` is the triple term of the denotations, which is injective
 because `Term` is closed under `Term.triple` (the free triple-term extension of tg.md decision
 "Small models become free triple-term extensions"), every element is a resource and a property, and every class has every element as a
 member except the two datatypes and a chosen set of *custom* classes. `rdfs:subClassOf` is
@@ -32,6 +34,10 @@ structure Params where
   propExt : Term → Term → Term → Prop
   hClass : ∀ c ∈ universalClasses, isCustom (.iri c) = false
   hProp : isCustomProp (.iri rdfs.member) = false ∧ isCustomProp (.iri rdfs.seeAlso) = false
+  /-- The recognized XSD datatypes: a well-typed literal of `ds` denotes its canonical literal
+  `vcanon ds`, an ill-typed one nothing. With `ds = []`, the default, the model is the one of
+  the base semantics. -/
+  ds : List Xsd.DType := []
 
 variable (P : Params)
 
@@ -90,6 +96,27 @@ def litDen : Literal → Bool
   | .typed s dt => if dt = xsd.string then Xsd.isStringLexical s else true
   | _ => true
 
+/-- A literal that denotes when `ds` is recognized too: in addition, a literal of `ds` denotes
+exactly when it is well-typed. For `ds = []` it reduces to `litDen`. -/
+def litDenD (ds : List Xsd.DType) : Literal → Bool
+  | .typed s dt =>
+    if dt = xsd.string then Xsd.isStringLexical s
+    else if Xsd.DType.recognizes ds dt then (Literal.typed s dt).dvalue?.isSome else true
+  | _ => true
+
+/-- `IL` of the model recognizing `ds`: a denoting literal denotes its canonical literal, with
+language tags lowercased. -/
+def ilOf (ds : List Xsd.DType) (l : Literal) : Option Term :=
+  if litDenD ds l then some (.lit (litVal (l.vcanon ds))) else none
+
+theorem ilOf_lang (ds : List Xsd.DType) (s t : String) :
+    ilOf ds (.lang s t) = some (.lit (.lang s t.toLower)) := by
+  simp [ilOf, litDenD, Literal.vcanon_lang, litVal]
+
+theorem ilOf_dirLang (ds : List Xsd.DType) (s t : String) (d : Direction) :
+    ilOf ds (.dirLang s t d) = some (.lit (.dirLang s t.toLower d)) := by
+  simp [ilOf, litDenD, Literal.vcanon_dirLang, litVal]
+
 /-- The value of `xsd:string`: defined exactly on its lexical space. -/
 def strV (s : String) : Option Term :=
   if Xsd.isStringLexical s then some (.lit (.typed s xsd.string)) else none
@@ -109,7 +136,7 @@ abbrev interp : DInterp where
   IP := fun _ => True
   IEXT := IEXT P
   IS := Term.iri
-  IL := fun l => if litDen l then some (.lit (litVal l)) else none
+  IL := ilOf P.ds
   IR_nonempty := ⟨.iri default, trivial⟩
   IEXT_wt := fun _ _ _ _ => ⟨trivial, trivial, trivial⟩
   IS_wt := fun _ => .inl trivial
@@ -125,13 +152,13 @@ abbrev interp : DInterp where
     intro s t s' t' h
     simp only [Term.lit.injEq, Literal.lang.injEq] at h
     exact h
-  IL_lang := fun _ _ => rfl
+  IL_lang := ilOf_lang P.ds
   dirLangVal := fun s t d => .lit (.dirLang s t d)
   dirLangVal_inj := by
     intro s t d s' t' d' h
     simp only [Term.lit.injEq, Literal.dirLang.injEq] at h
     exact h
-  IL_dirLang := fun _ _ _ => rfl
+  IL_dirLang := ilOf_dirLang P.ds
   strVal := strV
   strVal_inj := by
     intro s s' v h h'
@@ -140,8 +167,9 @@ abbrev interp : DInterp where
     simp only [Term.lit.injEq, Literal.typed.injEq] at h'
     exact h'.1
   IL_str := fun s => by
-    show (if litDen (.typed s xsd.string) then _ else _) = strV s
-    by_cases hs : Xsd.isStringLexical s = true <;> simp [litDen, litVal, strV, hs]
+    show ilOf P.ds (.typed s xsd.string) = strV s
+    by_cases hs : Xsd.isStringLexical s = true <;>
+      simp [ilOf, litDenD, litVal, strV, hs, Literal.vcanon_string]
   strVal_lex := fun s hs => by simp [strV, hs]
   strVal_lex_some := fun s hs => by simp [strV, hs]
 
@@ -281,16 +309,15 @@ theorem rdfs : RDFSConditions (interp P) where
     show IEXT P (.iri rdf.type) x (.iri rdfs.Resource) ↔ True
     rw [IEXT_type]; exact iff_of_true (Ty_vocab P (by decide) x) trivial
   langString_ext x := by
-    show IEXT P (.iri rdf.type) x (.iri rdf.langString) ↔
-      ∃ s t, some (Term.lit (litVal (.lang s t))) = some x
+    show IEXT P (.iri rdf.type) x (.iri rdf.langString) ↔ ∃ s t, ilOf P.ds (.lang s t) = some x
     rw [IEXT_type, Ty_langString]
-    simp only [litVal, Option.some.injEq]
+    simp only [ilOf_lang, Option.some.injEq]
     exact ⟨fun ⟨s, t, h⟩ => ⟨s, t, h.symm⟩, fun ⟨s, t, h⟩ => ⟨s, t, h.symm⟩⟩
   dirLangString_ext x := by
     show IEXT P (.iri rdf.type) x (.iri rdf.dirLangString) ↔
-      ∃ s t d, some (Term.lit (litVal (.dirLang s t d))) = some x
+      ∃ s t d, ilOf P.ds (.dirLang s t d) = some x
     rw [IEXT_type, Ty_dirLangString]
-    simp only [litVal, Option.some.injEq]
+    simp only [ilOf_dirLang, Option.some.injEq]
     exact ⟨fun ⟨s, t, d, h⟩ => ⟨s, t, d, h.symm⟩, fun ⟨s, t, d, h⟩ => ⟨s, t, d, h.symm⟩⟩
   string_ext x := (rdf P).string_class x
   datatypes := by

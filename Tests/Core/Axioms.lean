@@ -57,3 +57,45 @@ the axioms of a theorem change. -/
 /-- info: 'LeanRDF.Bcp47.isWellFormed_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Bcp47.isWellFormed_iff
+
+-- add-d-entailment: entailment over recognized datatypes and value normalization.
+
+/-- info: 'LeanRDF.Literal.dvalue?_vcanon' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Literal.dvalue?_vcanon
+
+/-- info: 'LeanRDF.Literal.vcanon_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Literal.vcanon_eq_iff
+
+/-- info: 'LeanRDF.Xsd.DateTime.parse_canonical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Xsd.DateTime.parse_canonical
+
+/-- info: 'LeanRDF.XsdInterp.satisfies_vnorm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.XsdInterp.satisfies_vnorm
+
+/-- info: 'LeanRDF.Graph.DEntails.over' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.DEntails.over
+
+/-- info: 'LeanRDF.Graph.RDFEntails.over' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.RDFEntails.over
+
+/-- info: 'LeanRDF.Graph.RDFSEntails.over' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.RDFSEntails.over
+
+/-- info: 'LeanRDF.Graph.DEntailsOver.mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.DEntailsOver.mono
+
+/-- info: 'LeanRDF.Graph.RDFEntailsOver.mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.RDFEntailsOver.mono
+
+/-- info: 'LeanRDF.Graph.RDFSEntailsOver.mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Graph.RDFSEntailsOver.mono

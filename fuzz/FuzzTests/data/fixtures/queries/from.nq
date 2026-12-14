@@ -1,0 +1,4 @@
+<http://e/a> <http://e/p> <http://e/b> .
+<http://e/s> <http://e/p> "1"^^<http://www.w3.org/2001/XMLSchema#integer> <http://e/g1> .
+<http://e/t> <http://e/p> <http://e/u> <http://e/g1> .
+<http://e/v> <http://e/p> <http://e/w> <http://e/g2> .

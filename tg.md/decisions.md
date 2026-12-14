@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing]
 ---
 # Decisions
 
@@ -1897,3 +1897,103 @@ The in-scope `rdf:version` decides two RDF 1.2 productions: `its:dir` is read fr
 - motivated_by:: [[constraints#RFC 3986 reference resolution]]
 - motivated_by:: [[decisions#The dataset of a query is a pure function]]
 - introduced_by:: [[changes#complete-sparql-datasets]]
+
+## SplitMix64 with per-case seeds
+
+Every random choice of `leanrdf-fuzz` comes from SplitMix64, seeded per case from the run's seed, the case number and the format, so a case reruns by itself.
+
+**Context.** A fuzzing failure is useful only if it can be repeated on another machine, alone, without the cases before it.
+
+**Decision.** `LeanRDFFuzz/Rng.lean` implements SplitMix64 on `UInt64` (checked against the reference outputs for seed 0); case `k` starts from `mix(s + k·golden)`, the format salting the seed. The generator version is printed with every failure. Rejected: Lean's `IO.rand` (global state, not specified across versions) and one stream for the run (a case would depend on all before it).
+
+- motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## Canonical N-Quads as the comparison
+
+The document oracle compares LeanRDF and oxilite by the RDFC-1.0 canonical N-Quads of the two datasets, so blank-node labels never cause a difference.
+
+**Context.** oxilite returns its own blank-node labels, and both sides order quads differently.
+
+**Decision.** Both datasets go through `Canon.canonicalNQuads` and are compared as strings; acceptance is compared first. Rejected: graph isomorphism by search (slower, and the core already proves canonicalization never merges blank nodes).
+
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## oxilite through its command line
+
+`leanrdf-fuzz` runs `oxilite load` and `oxilite query` in a fresh temporary store per case and reads the quads back as SPARQL JSON results; it never links oxilite.
+
+**Context.** oxilite is the system LeanRDF is the proof layer for, and its command line is its contract.
+
+**Decision.** Per case: `load --location DB --no-system-graphs --file case.<ext>`, then `query --no-system-graphs --results-format json` with one `UNION` query over the default and named graphs. A load error is a rejection; query errors whose message starts with a parse-error prefix are rejections, other errors are not compared. JSON, not TSV, because TSV writes numbers in Turtle short form. Outcomes can be recorded and replayed (`--record`, `--replay-oxilite`), so the tests need no oxilite. Rejected: a Rust harness over Oxigraph's parsers (a Rust build, and not oxilite).
+
+- motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## What counts as a failure
+
+Each oracle has a fixed failure: a panic, a slow case or an unpositioned error; a self-consistency difference; an unclassified disagreement with oxilite; a certificate exit code outside its class.
+
+**Context.** Fuzzing finds differences, and a difference with oxilite is not by itself a LeanRDF bug.
+
+**Decision.** The table in `design.md` of the change is the contract. A disagreement with oxilite fails the run unless `fuzz/known-differences.tsv` classifies it (`leanrdf-bug`, `oxilite-difference`, `spec-ambiguity`, as in `sparql/diff-report.md`), keyed by the SHA-256 of the minimized case or by a text of one engine's outcome. A panic fails the run: the tool reruns itself with `LEAN_ABORT_ON_PANIC=1`.
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]]
+- introduced_by:: [[changes#add-differential-testing]]
+
+## Must-reject mutants by construction
+
+Structural certificate mutants are built so that each must be rejected: a fact not in the graph, a forward premise, an unknown rule, a goal that is not a node, a fresh conclusion, a changed digest.
+
+**Context.** A random byte change may leave a certificate valid, so it cannot demand exit 2.
+
+**Decision.** Six structural mutants of a generated, accepted certificate each break one checked property and must exit 2; byte mutants only must stay within exits 0, 2 and 3, 5 seconds and 64 KiB of output. The goal mutant found that `leanrdf-check` accepted a query certificate whose goal names no node; it is rejected now.
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## A strict JSON parser as the reader's oracle
+
+A byte mutant that `leanrdf-check` accepts must also be accepted by Python's `json.loads` with duplicate keys and non-finite numbers refused, and by the in-process check.
+
+**Context.** The certificate reader must not accept what is not JSON, and a lenient reader is a classic way for two tools to read one file differently.
+
+**Decision.** `python3 -I -c` with an `object_pairs_hook` that refuses duplicate keys and a `parse_constant` that refuses `NaN` and `Infinity` judges each accepted byte mutant; `Certificate.parse` and `checkRegime` run in process on the same bytes. Rejected: a second JSON parser in Lean (it would share the first one's blind spots).
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## oxilite weekly, the rest on every push
+
+The push job runs the corpus replay, 1,000 self-consistency cases per document format and 2,000 certificate cases in at most 15 minutes; the oxilite run is weekly, cached and limited to 60 minutes.
+
+**Context.** Building oxilite needs Rust and takes minutes; push CI must stay fast and deterministic.
+
+**Decision.** The `fuzz` job of `ci.yaml` runs `lake test` in `fuzz/` with seed `0x1EAF`; `fuzz-oxilite.yaml` builds oxilite at `fuzz/OXILITE_REV` (cached), runs `scripts/fuzz.sh` with the week as seed and uploads the report and corpus.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## Minimization
+
+A failing input is minimized by delta debugging over lines, then tokens, then characters, keeping the same oracle and the same kind of message on both sides.
+
+**Context.** Short cases are easier to classify, and the SHA-256 of a minimized case is a stable key.
+
+**Decision.** `LeanRDFFuzz/Minimize.lean` runs ddmin with a budget of 400 checks; a candidate is kept only if the same oracle still fails with the same outcome classes and message kinds (messages without digits and quoted text), so minimization does not wander to another difference.
+
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## A fuzz package
+
+The fuzzer is its own Lake package, `fuzz/` (`leanrdf-fuzz`), requiring `leanrdf`, `leanrdf-sparql` and `leanrdf-check` by path; no trusted tool carries fuzzing code.
+
+**Context.** The fuzzer needs the parsers, SPARQL and the certificate checker; `check/` must not require SPARQL.
+
+**Decision.** A new package beside the others; the SPARQL answer comparison it shares with `SparqlTests` moved into `sparql/LeanRDFSparql/Compare.lean` so that `sparql/` does not depend on `fuzz/`.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]

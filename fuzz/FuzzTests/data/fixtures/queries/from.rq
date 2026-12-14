@@ -1,0 +1,1 @@
+SELECT ?s ?o FROM <http://e/g1> WHERE { ?s <http://e/p> ?o }

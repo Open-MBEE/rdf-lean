@@ -75,6 +75,6 @@ example : Graph.Iso ((queryDataset store [(true, exI "g.ttl"), (true, exI "g.ttl
   let rsrc ← IO.FS.readFile (W3C.dataDir / "construct" / "constructwhere04result.ttl")
   let expected ← IO.ofExcept (W3C.readExpected "constructwhere04result.ttl"
     (dir ++ "constructwhere04result.ttl") rsrc)
-  unless W3C.answersMatch ans expected do throw (IO.userError "constructwhere04 differs")
+  unless Compare.answersMatch ans expected do throw (IO.userError "constructwhere04 differs")
 
 end LeanRDF.Sparql.DatasetTests

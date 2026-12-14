@@ -9,11 +9,12 @@ read by LeanRDF (Turtle, N-Triples, TriG or RDF/XML), with the graphs of its `FR
 `FROM NAMED` clauses added as named graphs, written as N-Quads and loaded into a fresh oxilite
 store; the query, with a `BASE` for its own IRI, runs on both engines over that store (LeanRDF
 with the command line's loader, `storeLoader`); the answers are compared as multisets up to
-blank-node renaming (as sequences under ORDER BY), and each against the W3C expected result.
+blank-node renaming (as sequences under ORDER BY) by `LeanRDF.Sparql.Compare`, the comparison the
+fuzzer's SPARQL oracle (`leanrdf-fuzz`) also uses, and each against the W3C expected result.
 Writes `diff-report.md`.
 -/
 
-open LeanRDF LeanRDF.Sparql LeanRDF.Sparql.W3C
+open LeanRDF LeanRDF.Sparql LeanRDF.Sparql.W3C LeanRDF.Sparql.Compare
 
 /-- One compared test: the key, and how the two engines did. -/
 structure Row where

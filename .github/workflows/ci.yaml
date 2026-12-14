@@ -137,6 +137,18 @@ jobs:
       - name: Examples (write gate)
         run: scripts/examples.sh gate
 
+  fuzz:
+    name: leanrdf-fuzz (self-consistency and certificate mutation, seed 0x1EAF)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: fuzz
+          build: true
+          test: true
+
   lean-4-36:
     name: every package on Lean 4.36.0
     runs-on: ubuntu-latest

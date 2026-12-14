@@ -217,12 +217,23 @@ def malformedInput : IO (List String) := do
   return if ok then [] else
     [s!"malformed input: {c1} {o1}\n{c2} {o2.take 300}\n{c3} {o3}\n{c4} {o4}"]
 
+-- A query certificate whose goals name no node is rejected; found by `leanrdf-fuzz`
+-- (add-differential-testing), whose structural mutant adds the goal `nodes.length`.
+-- @tg: verifies:: [[openspec:certificate-check#Certificate check command]] {level: e2e}
+def danglingGoal : IO (List String) := do
+  let src ← IO.FS.readFile (dataDir / "pets-mammal-owner-v1.json")
+  let cert ← scratch "dangling-goal.json" (src.replace "\"goals\": [1, 4, 5]" "\"goals\": [1, 4, 5, 6]")
+  let (code, out) ← Cli.run ["--data", (dataDir / "pets.nt").toString, "--query",
+    (dataDir / "query-mammal-owner.nt").toString, "--cert", cert.toString, "--json"]
+  let ok := code == 2 && jsonField out "reason" == some (.str "goal 6 is not a node")
+  return if ok then [] else [s!"dangling goal: exit {code}\n{out}"]
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
     (← boundAccepted) ++ (← otherDataRejected) ++ (← upgraded) ++ (← clashVerified) ++ (← clashTampered) ++
     (← countermodelAccepted) ++ (← countermodelForged) ++ (← countermodelOwl) ++
-    (← echoBounded) ++ (← malformedInput)
+    (← echoBounded) ++ (← malformedInput) ++ (← danglingGoal)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println s!"certificate corpus: {", ".intercalate (counts.map fun (r, n) => s!"{r} {n}")}"
   IO.println (if fails.isEmpty then "leanrdf-check tests: ok" else s!"leanrdf-check tests: {fails.length} failure(s)")

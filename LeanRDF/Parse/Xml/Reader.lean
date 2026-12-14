@@ -521,11 +521,53 @@ private partial def misc : P Unit := do
     expectStr "<?"; discard pi; misc
   else pure ()
 
-/-- The XML declaration (production [23]), if the document starts with it. -/
+/-- Skip white space; whether there was any. -/
+private def spaced : P Bool := do
+  let p ← here
+  skipS
+  pure ((← here) != p)
+
+/-- One pseudo-attribute of the XML declaration, after its white space and name: `Eq` and a
+quoted value whose characters satisfy `ok` (productions [25], [26], [81], [32]). -/
+private partial def declValue (what : String) (ok : String → Bool) : P Unit := do
+  skipS
+  expectStr "="
+  skipS
+  let q ← match ← peek? with
+    | some '"' => pure '"'
+    | some '\'' => pure '\''
+    | _ => fail s!"expected a quoted {what}"
+  bump
+  let start ← here
+  let rec go (acc : String) : P String := do
+    match ← peek? with
+    | none => fail s!"unterminated {what}"
+    | some c => if c == q then bump; return acc else bump; go (acc.push c)
+  let v ← go ""
+  unless ok v do throw (start, s!"invalid {what} '{v}'")
+
+/-- The XML declaration (production [23]), if the document starts with it:
+`'<?xml' VersionInfo EncodingDecl? SDDecl? S? '?>'`. It was skipped up to `?>` before
+`leanrdf-fuzz` (add-differential-testing) found `<?xml version="1.0"|?>` read as well formed. -/
 private def xmlDecl : P Unit := do
   if (← lookingAt "<?xml") && ((← peekAt? 5).any isSpace || (← peekAt? 5) == some '?') then
     expectStr "<?xml"
-    discard (until_ "?>" "XML declaration" "")
+    let versionNum (v : String) : Bool :=
+      v.startsWith "1." && v.length > 2 && (v.drop 2).toString.all Char.isDigit
+    let encName (v : String) : Bool := match v.toList with
+      | c :: more => c.isAlpha && more.all (fun c => c.isAlphanum || "._-".contains c)
+      | [] => false
+    let sd (v : String) : Bool := v == "yes" || v == "no"
+    let ws ← spaced
+    unless ws && (← accept "version") do fail "expected 'version' in the XML declaration"
+    declValue "version number" versionNum
+    let ws ← spaced
+    let ws ← if ws && (← accept "encoding") then do
+        declValue "encoding name" encName
+        spaced
+      else pure ws
+    if ws && (← accept "standalone") then declValue "standalone value" sd; skipS
+    unless ← accept "?>" do fail "expected '?>' to end the XML declaration"
 
 /-- `document` (production [1]). -/
 private def document : P Node := do

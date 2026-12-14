@@ -148,6 +148,29 @@ private def reified : Dataset := Dataset.ofGraph (Graph.ofList
   unless code == 3 && (out.splitOn "<http://example.org/remote>").length > 1 do
     throw (IO.userError s!"exit {code}: {out}")
 
+-- Found by `leanrdf-fuzz` (add-differential-testing): `LIMIT` or `OFFSET` without an integer
+-- panicked in `toNat!` and was read as 0; it is a parse error.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT x").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT -1").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } OFFSET").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT 2 OFFSET 1").toOption.any (·.limit == some 2)
+
+-- Found by `leanrdf-fuzz`: an IRI in a query is an RFC 3987 IRI, as in Turtle; `<http:]//e/b>`
+-- and `<1:>` were read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { <http:]//e/b> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <1:> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <a/b:c> ?p <http://[::1]/%C3%A9> }").toOption.isSome
+
+-- Found by `leanrdf-fuzz`: two triple patterns need a '.' between them (productions [55], [74]);
+-- `{ ?a <p:b> ?c ?d <p:b> ?e }` was read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * { ?a <p:b> ?c ?d <p:b> ?e }").toOption.isNone &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c ?d <p:b> ?e } WHERE { ?a <p:b> ?c }").toOption.isNone &&
+  (parseQuery "SELECT * { ?a <p:b> ?c . ?d <p:b> ?e FILTER(?c) ?f <p:b> ?g OPTIONAL { ?a <p:b> ?h } ?i <p:b> ?j }").toOption.isSome &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c . ?d <p:b> ?e . } WHERE { ?a <p:b> ?c }").toOption.isSome
+
 end LeanRDF.Sparql.SyntaxTests
 
 namespace LeanRDF.Sparql.SyntaxTests
@@ -193,7 +216,30 @@ namespace LeanRDF.Sparql.SyntaxTests
   let r2 := Mapping.empty.insert "x" (ex "b")
   let a : Answer := .solutions ["x"] [r1, r2]
   let b : Answer := .solutions ["x"] [r2, r1]
-  W3C.answersMatchOrdered true a a && !W3C.answersMatchOrdered true a b &&
-    W3C.answersMatchOrdered false a b
+  Compare.answersMatchOrdered true a a && !Compare.answersMatchOrdered true a b &&
+    Compare.answersMatchOrdered false a b
+
+-- Found by `leanrdf-fuzz` (add-differential-testing): `LIMIT` or `OFFSET` without an integer
+-- panicked in `toNat!` and was read as 0; it is a parse error.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT x").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT -1").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } OFFSET").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT 2 OFFSET 1").toOption.any (·.limit == some 2)
+
+-- Found by `leanrdf-fuzz`: an IRI in a query is an RFC 3987 IRI, as in Turtle; `<http:]//e/b>`
+-- and `<1:>` were read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { <http:]//e/b> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <1:> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <a/b:c> ?p <http://[::1]/%C3%A9> }").toOption.isSome
+
+-- Found by `leanrdf-fuzz`: two triple patterns need a '.' between them (productions [55], [74]);
+-- `{ ?a <p:b> ?c ?d <p:b> ?e }` was read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * { ?a <p:b> ?c ?d <p:b> ?e }").toOption.isNone &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c ?d <p:b> ?e } WHERE { ?a <p:b> ?c }").toOption.isNone &&
+  (parseQuery "SELECT * { ?a <p:b> ?c . ?d <p:b> ?e FILTER(?c) ?f <p:b> ?g OPTIONAL { ?a <p:b> ?h } ?i <p:b> ?j }").toOption.isSome &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c . ?d <p:b> ?e . } WHERE { ?a <p:b> ?c }").toOption.isSome
 
 end LeanRDF.Sparql.SyntaxTests

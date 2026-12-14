@@ -16,6 +16,7 @@ import LeanRDFSparql.Parser
 import LeanRDFSparql.Results
 import LeanRDFSparql.Dataset
 import LeanRDFSparql.Run
+import LeanRDFSparql.Compare
 
 /-!
 # LeanRDFSparql

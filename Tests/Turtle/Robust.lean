@@ -50,6 +50,12 @@ private def nested (n : Nat) : String := Id.run do
 -- @tg: verifies:: [[openspec:turtle#Lexical checks in Turtle and TriG#A resolved IRI is checked]] {level: unit}
 #guard (errorOf (Turtle.parse "@base <http://example/> . <a%zz> <p> <o> .")).map
   (·.endsWith "IRI <http://example/a%zz> is not an RFC 3987 IRI: invalid path") == some true
+-- a relative reference has no colon in its first segment; found by `leanrdf-fuzz`
+-- (add-differential-testing), resolution against the base used to hide it
+#guard (errorOf (Turtle.parse "@base <p:> . <s> <p> <1:> .")).map
+  (·.endsWith "<1:> is not an RFC 3987 IRI reference: invalid scheme") == some true
+#guard (errorOf (TriG.parse "@base <http://e/> . { <s> <p> <1http://e/> . }")).isSome
+#guard (errorOf (Turtle.parse "@base <http://e/> . <s> <p> <a/b:c> , <./b:c> , <?q:r> , <#f:g> .")).isNone
 -- prefixed names are checked after expansion too
 #guard (errorOf (Turtle.parse "@prefix e: <http://example/> . e:s e:p e:a%zz .")).isSome
 

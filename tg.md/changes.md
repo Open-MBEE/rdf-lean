@@ -357,9 +357,9 @@ Capabilities `trust-manifest`.
 
 V5: seeded differential fuzzing of the parsers against oxilite, and certificate mutation testing for `leanrdf-check`. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
-Capabilities `differential-testing`.
+Capabilities `differential-testing`; also changes `rdf-xml`, `turtle`, `sparql-syntax` and `certificate-check` for the seven LeanRDF bugs the fuzzer found. Depends on [[changes#add-rdf-xml]] and [[changes#complete-sparql-datasets]].
 
-- status:: proposed
+- status:: applied
 
 ## add-rdf-xml
 

@@ -1,6 +1,6 @@
 ## Context
 
-- Parse entry points: `NTriples.parse` (to `Graph`), `NQuads.parse`, `Turtle.parse` (`parseTriples`, `parseTriG`), `TriG.parse` (to `Dataset`), and `parseQuery` in `sparql/LeanRDFSparql/Parser.lean`. Each takes `maxDepth`, by default `NTriples.defaultMaxTermDepth = 1024` ([[decisions#Bounded input and bounded echo]]). None has a proof ([[decisions#Recursive-descent N-Triples parser]]).
+- Parse entry points: `NTriples.parse` (to `Graph`), `NQuads.parse`, `Turtle.parse` (`parseTriples`, `parseTriG`), `TriG.parse` (to `Dataset`), `RdfXml.parse` (`parseTriples`, from `add-rdf-xml`), and `parseQuery` in `sparql/LeanRDFSparql/Parser.lean`, which reads `FROM` and `FROM NAMED` (answered over `queryDataset` since `complete-sparql-datasets`). Each takes `maxDepth`, by default `NTriples.defaultMaxTermDepth = 1024` ([[decisions#Bounded input and bounded echo]]). None has a proof ([[decisions#Recursive-descent N-Triples parser]]).
 - Serializers: `Graph.toNTriples`, `Dataset.toNQuads`. Canonical form: `canonicalNQuads` (RDFC-1.0, `LeanRDF/Canon/Rdfc.lean`), with `canonical_iso` proving the output isomorphic to the input. Canonicity itself is tested, not proven ([[simplifications#Canonicity is tested, not proven]]).
 - `leanrdf-check` runs in process through `LeanRDF.Check.Cli.run : List String → IO (UInt32 × String)`. Its exit codes are 0 proven, 1 unknown, 2 rejected, 3 input error, 4 inconsistent, 5 refuted.
 - `check/CheckTests/Robust.lean` already uses a linear congruential generator with a fixed seed, for UTF-8 only.
@@ -18,7 +18,6 @@
 - Proving the parsers. That is a larger change.
 - Fuzzing the proven parts (the checkers, the SPARQL evaluator, the SHACL validator) for soundness. Their soundness is a theorem. The certificate mutation tests target the unproven parts: the JSON reader, the envelope, the command line.
 - Coverage-guided fuzzing (AFL, libFuzzer). Lean has no instrumentation for it.
-- RDF/XML, until `add-rdf-xml` (V6a) adds it, and `FROM` clauses, until `complete-sparql-datasets` (V6b) adds them.
 
 ## Decisions
 
@@ -32,7 +31,7 @@
 
 ### Canonical N-Quads as the comparison
 
-Two parses agree when the RDFC-1.0 canonical N-Quads of their datasets are equal strings. LeanRDF's dataset is canonicalized directly. oxilite's quads are read from its TSV output with `NTriples.parseTerm`, built into a `Dataset`, and canonicalized by the same code.
+Two parses agree when the RDFC-1.0 canonical N-Quads of their datasets are equal strings. LeanRDF's dataset is canonicalized directly. oxilite's quads are read from its SPARQL 1.2 JSON results with `Answer.ofJson` (triple terms and base directions included), built into a `Dataset`, and canonicalized by the same code. The first draft read TSV with `NTriples.parseTerm`; task 1.2 found that oxilite writes numeric literals in TSV in Turtle's short form (`01`, also inside triple terms), which no N-Triples term parser reads.
 
 - **Alternative rejected:** compare sorted N-Quads text. Blank-node labels differ between engines.
 - **Alternative rejected:** a graph isomorphism search. It is exponential in the worst case, and RDFC already exists.
@@ -43,7 +42,7 @@ Two parses agree when the RDFC-1.0 canonical N-Quads of their datasets are equal
 For each document case, the fuzzer:
 1. creates a fresh store in a temporary directory;
 2. runs `oxilite load --location DB --no-system-graphs --file case.<ext>`;
-3. runs `oxilite query --location DB --results-format tsv` with a query that returns every quad of the default graph and of every named graph, with its graph.
+3. runs `oxilite query --location DB --no-system-graphs --results-format json` with `SELECT ?s ?p ?o ?g WHERE { { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } }`, which returns every quad of the default graph and of every named graph, with its graph.
 
 A load error counts as a rejection. Generated documents use absolute IRIs or declare `@base`, because the base of a loaded file is not set from the command line. For SPARQL, `oxilite query` runs on an empty store; an error whose message comes from the parser counts as a rejection, any other error is reported as `oxilite-error` and not compared.
 
@@ -62,7 +61,7 @@ A load error counts as a rejection. Generated documents use absolute IRIs or dec
 | structural mutant | `leanrdf-check` does not exit 2, or exits 3 for a mutant that is well-formed JSON |
 | byte mutant of a query certificate | exit not in {0, 2, 3}; a case slower than 5 s; output over 64 KiB; exit 0 while the strict JSON oracle rejects the bytes; exit 0 while the in-process `checkQuery` on `Certificate.parse` of the bytes does not accept |
 
-A disagreement with oxilite fails the run unless the SHA-256 of its minimized case is in `fuzz/known-differences.tsv`, with a class: `leanrdf-bug` (to be fixed, and then removed), `oxilite-difference` or `spec-ambiguity`, and a note. These are the classes of `sparql/diff-report.md`.
+A disagreement with oxilite fails the run unless `fuzz/known-differences.tsv` classifies it: by the SHA-256 of its minimized case, or by a row `lean:TEXT` or `oxilite:TEXT` that matches every disagreement whose LeanRDF or oxilite outcome (message or canonical N-Quads) contains `TEXT` (see Amendments), with a class: `leanrdf-bug` (to be fixed, and then removed), `oxilite-difference` or `spec-ambiguity`, and a note. These are the classes of `sparql/diff-report.md`.
 
 - **Reason:** each row names a property LeanRDF claims somewhere: well-formed output, round-trip stability ([[openspec:ntriples#Round-trip stability]]), bounded input and echo, exit codes. A difference with oxilite is not by itself a LeanRDF bug, so it is classified, never ignored.
 
@@ -124,7 +123,30 @@ The fuzzer is a new Lake package, `fuzz/` (`leanrdf-fuzz`), requiring `leanrdf`,
 - **The SPARQL rejection test reads error text.** oxilite's parse errors are recognised by their message. → The recognised prefixes are in `LeanRDFFuzz/Oxilite.lean`, with a test on recorded messages; unrecognised errors are reported, not compared.
 - **Generators find what they can generate.** → Mutation of the W3C files adds inputs the grammar would not produce, and the weights are reviewed when a bug class is found.
 
+## Amendments made during implementation
+
+The change was written before V6a (RDF/XML) and V6b (`FROM`, `FROM NAMED`) and before O6's stricter RFC 3987 and BCP 47 checks; roadmap §8 asks V5 to cover them.
+
+- **RDF/XML and `FROM` generators.** `--format rdf` generates RDF/XML (typed nodes, nesting, `rdf:parseType` Resource, Literal, Collection and Triple, `rdf:ID`, `rdf:li`, `xml:lang`, `its:dir`, `rdf:version`) and runs the same oracles as the other document formats; generated queries may carry `FROM` and `FROM NAMED` naming graphs of the generated dataset. Generated documents keep to O6's checks except in the productions `iri-edge` and `lang-edge`.
+- **The SPARQL comparison is JSON, over one store.** Task 1.2 found that `oxilite query` writes numbers in TSV in Turtle short form, so the oracle reads `--results-format json`; and that `--no-system-graphs` must be passed to `query` as well as `load`. A query runs on a store loaded with the case's dataset, not an empty one.
+- **The answer comparison moved to `sparql/LeanRDFSparql/Compare.lean`**, not into `LeanRDFFuzz` (task 3.3): `SparqlTests` uses it too, and `sparql/` cannot require `fuzz/` without a cycle. `scripts/SparqlDiff.lean` and `LeanRDFFuzz` import it.
+- **Classes of differences.** One oxilite difference recurs in many minimized forms (for example quick-xml reading attributes without white space between them), so a row of `known-differences.tsv` may key a class of differences by a text of one engine's outcome (`lean:TEXT`, `oxilite:TEXT`) as well as by a SHA-256; format `*` matches every format. Minimization keeps the kind of both engines' messages, so that it does not wander to another difference.
+- **Recorded oxilite outcomes.** `--record FILE` saves every oxilite call keyed by the SHA-256 of its kind and input, and `--replay-oxilite FILE` answers from that table, so the oxilite scenarios run in `lake test` without oxilite. `leanrdf-fuzz record` records the fixtures under `FuzzTests/data/fixtures/`; `scripts/fuzz.sh OXILITE --record` runs it.
+- **Panics fail the run.** `leanrdf-fuzz` runs itself again with `LEAN_ABORT_ON_PANIC=1`, so that a panic in a parser (which Lean otherwise prints and goes on from) ends the run with a non-zero status; the last case printed names the input.
+- **LeanRDF bugs found and fixed** (each with a regression test and a corpus case):
+  1. RDF/XML: an IRI formed from a namespace name and a local name was not checked against RFC 3987 (`xmlns:rdf="p: "`), so `Dataset.toNQuads` wrote an unreadable IRI (self-consistency).
+  2. SPARQL: `LIMIT` and `OFFSET` without an integer panicked in `toNat!` and were read as 0.
+  3. Certificates: a query certificate whose goal names no node was accepted (exit 0); `leanrdf-check` now rejects it with exit 2 and the reason `goal N is not a node`. The spec gains the scenario *A goal that is not a node is rejected*.
+  4. Turtle, TriG, RDF/XML and SPARQL: a relative reference whose first segment has a colon (`<1:>`, `<1http://e/>`) was resolved against the base, which hid the colon; `Rfc3987.checkRefScheme` now rejects it (RFC 3987 `ipath-noscheme`).
+  5. SPARQL: an IRI in a query was not checked against RFC 3987 (`<http:]//e/b>`); it is now, as in Turtle.
+  6. XML reader: the XML declaration was skipped up to `?>`, so `<?xml version="1.0"|?>` was read; it now follows production [23].
+  7. SPARQL: two triple patterns without a `.` between them (`{ ?a <p:b> ?c ?d <p:b> ?e }`, also in a `CONSTRUCT` template) were read; productions [55] and [74] ask for the `.`.
+- **tg.md edges to unarchived requirements.** `tg check` does not resolve `[[openspec:differential-testing#...]]` from `tg.md/` until the change is archived, so the `constrains` edges of task 8.2 point at the decisions that realize those requirements, with a `note` naming the requirement.
+
 ## Open Questions
 
-- Does `oxilite query` return quads of named graphs from a pattern over `GRAPH ?g` and the default graph together, under its default dataset settings? Task 1.2 checks it on a recorded case before the oracle is written.
-- Which oxilite commit to pin first: the latest release tag, or the commit `scripts/oxilite-fixtures.sh` last recorded with (`elpi/BridgeTests/data/oxilite/OXILITE_VERSION`)?
+Answered during implementation:
+
+
+- Does `oxilite query` return quads of named graphs from a pattern over `GRAPH ?g` and the default graph together, under its default dataset settings? Yes, with `--no-system-graphs` on `query`: the `UNION` query of step 3 returns the default graph's triples unbound in `?g` and every named graph's quads with their graph.
+- Which oxilite commit to pin first? The latest release, oxilite 0.10.0 at `34138d395aa2019a59555f005d49dcf47a6f3180`, written to `fuzz/OXILITE_REV`.

@@ -137,6 +137,14 @@ def oversizedRef? (c : Certificate) : Option String :=
 /-- The checker that writes envelopes. -/
 def checkerName : String := "leanrdf-check " ++ release
 
+/-- A goal of a query certificate that names no node, as the reason of a rejection. The
+checker of a query certificate does not read the goals, so it accepts such a certificate, but
+the report repeats the goals as ids of nodes; found by `leanrdf-fuzz`'s structural mutants
+(add-differential-testing). A clash certificate's goals are not looked at either. -/
+def danglingGoal? (c : Certificate) : Option String :=
+  if c.clash.isSome then none
+  else (c.goals.find? (· ≥ c.nodes.length)).map fun g => s!"goal {numberText g} is not a node"
+
 -- @tg: implements:: [[openspec:certificate-check#Certificate check command]]
 -- @tg: implements:: [[openspec:certificate-check#Envelope verification]]
 /-- Check a certificate and build the report: read, digest, verify the envelope, check, and
@@ -178,9 +186,10 @@ def check (a : Args) : IO Report := do
         match e.verify g q a.regime.rules a.regime.name with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
-    let checked : Except String Unit := match oversizedRef? c with
-      | some why => .error why
-      | none => if isClash then checkRegimeClash a.regime g c else checkRegime a.regime g q c
+    let checked : Except String Unit := match oversizedRef? c, danglingGoal? c with
+      | some why, _ => .error why
+      | none, some why => .error why
+      | none, none => if isClash then checkRegimeClash a.regime g c else checkRegime a.regime g q c
     match checked with
     | .error e => return { base with verdict := .rejected, reason := some (clip e) }
     | .ok () =>

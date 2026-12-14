@@ -16,11 +16,11 @@ VERSION = "0.7.0"
 RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
             "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
-            "gate/lakefile.lean", "decide/lakefile.lean")
+            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean")
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
-          "actions/deploy-pages": 5}
+          "actions/deploy-pages": 5, "actions/upload-artifact": 5, "actions/cache": 5}
 
 def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
@@ -64,7 +64,8 @@ def check_ci_workflow():
                    "test: true", "scripts/examples.sh statements",
                    "lake-package-directory: gate", "scripts/examples.sh gate",
                    "lake-package-directory: decide", "! grep -q lean-elpi decide/lake-manifest.json",
-                   "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt"):
+                   "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt",
+                   "lake-package-directory: fuzz", "timeout-minutes: 15"):
         if needle not in s:
             errs.append(f"ci.yaml lacks `{needle}`")
     return errs
@@ -82,6 +83,20 @@ def check_toolchain_job():
     return errs
 
 # @tg: verifies:: [[openspec:release#Continuous integration#Pages actions off Node 20]] {level: integration}
+# The weekly oxilite run: cached, time-limited, pinned to fuzz/OXILITE_REV, uploading its report.
+# @tg: verifies:: [[openspec:differential-testing#Fuzzing CI budget#The weekly run uploads its report]] {level: integration}
+def check_fuzz_workflow():
+    s, errs = read(".github/workflows/fuzz-oxilite.yaml"), []
+    for needle in ("schedule:", "cron:", "workflow_dispatch:", "timeout-minutes: 60",
+                   "actions/cache@", "~/.cargo", "fuzz/OXILITE_REV", "oxilite-cli",
+                   "scripts/fuzz.sh", "actions/upload-artifact@", "fuzz/report.md", "fuzz/corpus"):
+        if needle not in s:
+            errs.append(f"fuzz-oxilite.yaml lacks `{needle}`")
+    for action, major in re.findall(r"uses: ([\w/-]+)@v(\d+)", s):
+        if action in NODE24 and int(major) < NODE24[action]:
+            errs.append(f"fuzz-oxilite.yaml: {action}@v{major} runs on Node 20; use v{NODE24[action]} or later")
+    return errs
+
 def check_pages_actions():
     errs = []
     for action, major in re.findall(r"uses: ([\w/-]+)@v(\d+)", read(".github/workflows/pages.yml")):
@@ -129,7 +144,7 @@ def check_online():
 
 def main():
     checks = [check_licence, check_metadata, check_ci_workflow, check_toolchain_job,
-              check_pages_actions]
+              check_pages_actions, check_fuzz_workflow]
     if "--online" in sys.argv:
         checks.append(check_online)
     errs = [e for c in checks for e in c()]

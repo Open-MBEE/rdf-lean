@@ -49,6 +49,15 @@ private def firstAttr (src : String) : Option String :=
   | .error e => e.msg.startsWith "reference to external entity"
   | .ok _ => false
 
+-- The XML declaration follows production [23]; found by `leanrdf-fuzz`
+-- (add-differential-testing): it was skipped up to `?>`, so `<?xml version="1.0"|?>` was read
+-- @tg: verifies:: [[openspec:rdf-xml#XML reader#Ill-formed XML is rejected]] {level: unit}
+#guard ["<?xml version=\"1.0\"|?><a/>", "<?xml?><a/>", "<?xml encoding=\"UTF-8\"?><a/>",
+  "<?xml version=\"2.0\"?><a/>", "<?xml version=\"1.0\"standalone=\"yes\"?><a/>",
+  "<?xml version=\"1.0\" standalone=\"maybe\"?><a/>"].all (Xml.parse · |>.toOption.isNone)
+#guard ["<?xml version=\"1.0\"?><a/>", "<?xml version='1.1' encoding='utf-8' standalone='no' ?><a/>",
+  "<?xml version = \"1.0\" encoding=\"UTF-8\"?>\n<a/>"].all (Xml.parse · |>.toOption.isSome)
+
 -- the reader rejects undeclared prefixes, external DTD subsets and recursive entities
 #guard (Xml.parse "<p:a/>").toOption.isNone
 #guard (Xml.parse "<!DOCTYPE a SYSTEM \"a.dtd\">\n<a/>").toOption.isNone
@@ -68,6 +77,16 @@ private def firstAttr (src : String) : Option String :=
 -- @tg: verifies:: [[openspec:rdf-xml#RDF XML parsing#Duplicate rdf:ID is rejected]] {level: unit}
 #guard rejects (doc "<rdf:Description rdf:ID=\"x\"/><rdf:Description rdf:ID=\"x\"/>") &&
   rejects (doc "<rdf:Description rdf:ID=\"x\"><ex:p rdf:ID=\"x\">v</ex:p></rdf:Description>")
+
+-- Found by `leanrdf-fuzz` (add-differential-testing): an IRI formed from a namespace name and a
+-- local name was not checked against RFC 3987, so a node element, property element or property
+-- attribute could put an IRI with a space or a backslash into the graph.
+-- @tg: verifies:: [[openspec:rdf-xml#RDF XML parsing]] {level: unit}
+#guard rejects "<rdf:RDF xmlns:rdf=\"p: \"></rdf:RDF>" &&
+  rejects (doc "<rdf:Description rdf:about=\"http://example.org/s\" xmlns:e=\"http://e/a b#\" e:p=\"v\"/>") &&
+  rejects (doc "<rdf:Description rdf:about=\"http://example.org/s\"><e:p xmlns:e=\"p:\\\\\">v</e:p></rdf:Description>") &&
+  rejects (doc "<e:C xmlns:e=\"http://e/{\" rdf:about=\"http://example.org/s\"/>") &&
+  !rejects (doc "<e:C xmlns:e=\"http://e/é#\" rdf:about=\"http://example.org/s\" e:p=\"v\"/>")
 
 -- @tg: verifies:: [[openspec:rdf-xml#RDF XML parsing#Generated blank nodes avoid document labels]] {level: unit}
 #guard (parse? (doc "<rdf:Description rdf:nodeID=\"genid1\" ex:p=\"a\"/><rdf:Description ex:p=\"b\"/>")).any fun g =>

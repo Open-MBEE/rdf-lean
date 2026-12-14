@@ -1,0 +1,16 @@
+{
+ "sha256": "9fa70f8cfd4b255b90ddad1ea99e53f718725faa9b94b753e433d4b57625fd95",
+ "format": "rdf",
+ "seed": "0x3179a",
+ "caseNumber": 336,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted",
+ "oxilite": "rejected",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: the XML reader skipped the XML declaration up to ?>, so a malformed declaration was read; it now follows XML 1.0 production [23]."
+}

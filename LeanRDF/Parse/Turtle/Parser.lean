@@ -111,6 +111,8 @@ private def checkIRI (iri : String) (start : Nat) : P IRI := do
 
 -- @tg: implements:: [[openspec:turtle#Lexical checks in Turtle and TriG]]
 private def resolveIRI (ref : String) (start : Nat) : P IRI := do
+  if let .error part := Rfc3987.checkRefScheme ref then
+    throw (start, s!"<{ref}> is not an RFC 3987 IRI reference: invalid {part}")
   let iri := resolve (← get).base ref
   if isAbsoluteIRI iri then checkIRI iri start
   else throw (start, s!"relative IRI <{ref}> with no absolute base")

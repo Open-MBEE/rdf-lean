@@ -459,6 +459,7 @@ It fixes first-degree hashes, N-degree hashing and the issuer order. Its test su
 - source:: https://www.w3.org/TR/rdf-canon/ and w3c/rdf-canon `tests/manifest.jsonld`
 - constrains:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]] {strength: must}
 - constrains:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {strength: must}
+- constrains:: [[decisions#Canonical N-Quads as the comparison]] {strength: must, note: "requirement differential-testing › Document differential against oxilite"}
 
 ## SHA-256 (FIPS 180-4)
 
@@ -506,3 +507,12 @@ RDF/XML documents are XML 1.0 documents with namespaces: well-formedness, refere
 
 - source:: XML 1.0 (Fifth Edition) §2 to §4; Namespaces in XML 1.0 (Third Edition)
 - constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "requirement rdf-xml › XML reader"}
+
+## oxilite command line
+
+The flags of `oxilite load` and `oxilite query` that `leanrdf-fuzz` relies on, as of the commit in `fuzz/OXILITE_REV` (oxilite 0.10.0).
+
+`load --location DB --file FILE [--format F] --no-system-graphs`, exit 1 with `error: Parser error ...` on a syntax error; `query --location DB --query Q --results-format json --no-system-graphs` (without the flag a store created by `query` gets system graphs); a query parse error starts `error: error at L:C:`.
+
+- source:: `crates/oxilite-cli/src/main.rs` at `fuzz/OXILITE_REV`
+- constrains:: [[decisions#oxilite through its command line]] {strength: must, note: "requirements differential-testing › Document differential against oxilite and SPARQL differential against oxilite"}

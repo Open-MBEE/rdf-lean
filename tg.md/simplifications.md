@@ -135,6 +135,8 @@ On datasets without triple terms this is RDFC-1.0 unchanged, and the W3C suite p
 
 That isomorphic datasets get the same canonical N-Quads depends on the hash ordering of RDFC-1.0. It is tested on the W3C rdf-canon suite and on relabeled and reordered copies, not proven. SHA-256 is likewise tested on the NIST vectors, not proven.
 
+`leanrdf-fuzz` also exercises canonicity on generated datasets: the document oracle compares LeanRDF's and oxilite's canonical N-Quads for every case both accept.
+
 What is proven is that canonicalization never merges or invents blank nodes (`canonical_iso`). A canonicity bug would make two copies of the same data get different digests, so a good certificate would be rejected. It could not make a wrong certificate pass.
 
 - source:: RDFC-1.0 §4.4

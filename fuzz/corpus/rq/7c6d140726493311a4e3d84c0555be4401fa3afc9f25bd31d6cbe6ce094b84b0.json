@@ -1,0 +1,16 @@
+{
+ "sha256": "7c6d140726493311a4e3d84c0555be4401fa3afc9f25bd31d6cbe6ce094b84b0",
+ "format": "rq",
+ "seed": "0x1eaf",
+ "caseNumber": 0,
+ "generator": "1",
+ "oracle": "panic",
+ "leanrdf": "accepted",
+ "oxilite": null,
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: parseQuery read LIMIT and OFFSET with toNat! on the digits that follow, so LIMIT without an integer panicked and was read as LIMIT 0. It is now a parse error. The case is reduced by hand from a panic in the rq cases of a 3,000-case self-consistency run with seed 0x1eaf; caseNumber is not recorded."
+}

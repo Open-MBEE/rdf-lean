@@ -1,0 +1,66 @@
+# Weekly differential fuzzing of LeanRDF against oxilite (openspec differential-testing,
+# "Fuzzing CI budget"). oxilite is built from the commit in fuzz/OXILITE_REV and cached; the
+# seed is the ISO year and week (YYYYWW), so a week's run can be repeated.
+name: fuzz-oxilite
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Seed (default: YYYYWW of today)"
+        required: false
+      cases:
+        description: "Cases per format"
+        required: false
+        default: "2000"
+
+permissions:
+  contents: read
+
+jobs:
+  oxilite:
+    name: leanrdf-fuzz against oxilite
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: oxilite revision
+        id: rev
+        run: echo "rev=$(cat fuzz/OXILITE_REV)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        id: cargo
+        with:
+          path: |
+            ~/.cargo/bin/oxilite
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: oxilite-${{ runner.os }}-${{ steps.rev.outputs.rev }}
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.cargo.outputs.cache-hit != 'true'
+      - name: Build oxilite at fuzz/OXILITE_REV
+        if: steps.cargo.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/Volland/oxilite --rev "$(cat fuzz/OXILITE_REV)" oxilite-cli
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: fuzz
+          build: true
+          test: false
+      - name: Fuzz
+        run: |
+          seed="${{ github.event.inputs.seed }}"
+          [ -n "$seed" ] || seed="$(date -u +%G%V)"
+          cases="${{ github.event.inputs.cases }}"
+          [ -n "$cases" ] || cases=2000
+          scripts/fuzz.sh "$HOME/.cargo/bin/oxilite" --seed "$seed" --cases "$cases" --quiet
+      - name: Upload the report and the new corpus cases
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: fuzz-report
+          path: |
+            fuzz/report.md
+            fuzz/report-certs.md
+            fuzz/corpus
+          if-no-files-found: warn

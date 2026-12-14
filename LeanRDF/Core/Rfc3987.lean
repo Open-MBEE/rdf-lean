@@ -204,6 +204,21 @@ def check (s : String) : Except String Unit := do
     unless charsOk true (fun c => isIpchar c || c == '/' || c == '?') f do throw "fragment"
   | _ => pure ()
 
+/-- Check the scheme of a reference (RFC 3987 §2.2, `IRI-reference`): when its first path
+segment has a colon, the reference is an IRI and the part before the colon is its scheme, since
+an `irelative-ref` has no colon there (`ipath-noscheme`); so `1:` or `1http://e/` is neither an
+IRI nor a relative reference. The rest of a reference is checked on the IRI it resolves to.
+Found by `leanrdf-fuzz` (add-differential-testing): resolution against a base hid the colon. -/
+def checkRefScheme (s : String) : Except String Unit :=
+  let (first, _) := splitAt (fun c => c == '/' || c == '?' || c == '#') s.toList
+  if first.contains ':' then
+    match splitAt (· == ':') first with
+    | (c :: more, _) =>
+      if isAlpha c && more.all (fun c => isAlpha c || isDigit c || "+-.".contains c) then .ok ()
+      else .error "scheme"
+    | ([], _) => .error "scheme"
+  else .ok ()
+
 /-- An absolute IRI by RFC 3987 §2.2. -/
 def isAbsoluteIri (s : String) : Bool := (check s).toBool
 

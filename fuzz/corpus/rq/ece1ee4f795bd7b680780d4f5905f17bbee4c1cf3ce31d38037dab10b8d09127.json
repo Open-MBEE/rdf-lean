@@ -1,0 +1,16 @@
+{
+ "sha256": "ece1ee4f795bd7b680780d4f5905f17bbee4c1cf3ce31d38037dab10b8d09127",
+ "format": "rq",
+ "seed": "0x3179a",
+ "caseNumber": 87,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted",
+ "oxilite": "rejected",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: an IRI in a SPARQL query was not checked against RFC 3987, so <http:]//e/b> was read; it is now checked as in Turtle."
+}

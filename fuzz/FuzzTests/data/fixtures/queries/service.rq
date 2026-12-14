@@ -1,0 +1,1 @@
+SELECT ?x WHERE { SERVICE <http://e/endpoint> { ?x ?y ?z } }

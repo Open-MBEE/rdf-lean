@@ -51,6 +51,35 @@ External engines are never run in CI. Their outputs are recorded and replayed:
 | `examples/owl-rl-family/recorded/` | `scripts/examples-record.sh` | `scripts/examples.sh` |
 | `sparql/diff-report.md` | `scripts/sparql-diff.sh` | read by people, committed |
 
+## Differential fuzzing
+
+The `fuzz/` package (`leanrdf-fuzz`) generates documents, queries and certificates from a seed, and checks them against oracles. Case `k` of seed `s` depends only on `s`, `k`, the format and the generator version (SplitMix64 per case), so every case reruns by itself.
+
+| Oracle | Failure |
+|---|---|
+| any LeanRDF parse | a panic; a case slower than 5 s; a parse error without a line and column |
+| self-consistency | `Dataset.toNQuads` then `NQuads.parse` gives a different dataset |
+| oxilite, documents (N-Triples, N-Quads, Turtle, TriG, RDF/XML) | one engine accepts and the other rejects; both accept with different RDFC-1.0 canonical N-Quads |
+| oxilite, SPARQL | acceptance differs; the answers of a `SELECT` differ (as multisets up to blank nodes, as sequences under `ORDER BY`) |
+| generated certificate | `leanrdf-check` does not exit 0 |
+| structural mutant (six kinds) | `leanrdf-check` does not exit 2 |
+| byte mutant of a certificate | exit not 0, 2 or 3; slower than 5 s; output over 64 KiB; accepted while Python's strict `json.loads` or the in-process check rejects it |
+
+```sh
+cd fuzz
+lake exe leanrdf-fuzz parsers --cases 1000                       # self-consistency only
+lake exe leanrdf-fuzz parsers --oxilite PATH --format rdf --cases 500
+lake exe leanrdf-fuzz certs --cases 2000
+lake exe leanrdf-fuzz replay                                     # the corpus
+scripts/fuzz.sh PATH --seed 202650 --cases 2000                  # what the weekly job runs
+```
+
+A failure prints the seed, the case number, the format and the generator version, and the minimized input. To rerun a case, give the same seed, format and number: `lake exe leanrdf-fuzz parsers --oxilite PATH --seed 202650 --format trig --case 17`. `--save` keeps each unclassified failure under `fuzz/corpus/<format>/<sha256>`, with its seed, oracle, outcomes and expected outcome, and `lake test` replays the corpus.
+
+To classify a difference with oxilite, add a row to `fuzz/known-differences.tsv`: the key (the SHA-256 of the minimized case, or `lean:TEXT` / `oxilite:TEXT` for every difference whose outcome contains `TEXT`), the format (or `*`), a class and a note. The classes are those of `sparql/diff-report.md`: `leanrdf-bug` (fix it under the requirement it breaks, with a regression test, then remove the row), `oxilite-difference` and `spec-ambiguity`. `--exclude PRODUCTION` leaves a construct out of generation; the report lists the exclusions. The tests replay recorded oxilite outcomes (`FuzzTests/data/oxilite.json`, from `scripts/fuzz.sh PATH --record`), so `lake test` needs no oxilite.
+
+The fuzzer found seven LeanRDF bugs, all fixed with regression tests: unchecked RDF/XML name IRIs, `LIMIT` without an integer, a certificate goal that is not a node, relative references with a colon in the first segment, unchecked IRIs in SPARQL queries, a skipped XML declaration, and triple patterns without a `.` between them.
+
 ## Examples
 
 `scripts/examples.sh` runs every example in `examples/` with the built tools and compares the output, including the exit code, with `examples/*/expected/*.txt`. `scripts/examples.sh --update` rewrites the expected files after an intended change. Review the diff before you commit it. Pass `sparql`, `shacl`, `elpi` or `statements` to run one group.
@@ -67,5 +96,8 @@ External engines are never run in CI. Their outputs are recorded and replayed:
 | shacl | `lake build`, `lake test`, `scripts/examples.sh shacl` |
 | elpi | `lake build`, `lake test`, the demo, the EL classification, `scripts/examples.sh elpi` |
 | statements | `lake build`, `lake test`, `scripts/examples.sh statements` |
+| fuzz | `lake build`, `lake test`: corpus replay, 1,000 self-consistency cases per document format and 2,000 certificate cases, seed `0x1EAF`, 15 minutes at most |
+
+`.github/workflows/fuzz-oxilite.yaml` runs weekly (and by hand): it builds oxilite at `fuzz/OXILITE_REV`, caches it, runs `scripts/fuzz.sh` with the week as seed (`YYYYWW`) for at most 60 minutes, and uploads `fuzz/report.md`, `fuzz/report-certs.md` and the new corpus cases.
 
 `.github/workflows/pages.yml` builds this site with `python3 site/build.py` and publishes it on pushes that change `site/`.

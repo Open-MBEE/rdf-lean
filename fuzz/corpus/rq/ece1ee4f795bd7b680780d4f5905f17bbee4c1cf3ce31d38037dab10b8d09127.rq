@@ -1,0 +1,1 @@
+SELECT * WHERE { <http:]//e/b> ?p ?o }

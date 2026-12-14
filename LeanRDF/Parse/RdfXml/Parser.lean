@@ -97,16 +97,22 @@ private def isPropertyAttrIRI (i : String) : Bool :=
 
 /-- Resolve a reference against the base and check that the result is an RFC 3987 IRI. -/
 private def resolveIRI (ctx : Ctx) (ref : String) (pos : Nat) : P IRI := do
+  if let .error part := Rfc3987.checkRefScheme ref then
+    failAt pos s!"<{ref}> is not an RFC 3987 IRI reference: invalid {part}"
   let iri := Turtle.resolve ctx.base ref
   unless isAbsoluteIRI iri do failAt pos s!"relative IRI <{ref}> with no absolute base"
   match Rfc3987.check iri with
   | .ok () => return ⟨iri⟩
   | .error part => failAt pos s!"IRI <{iri}> is not an RFC 3987 IRI: invalid {part}"
 
-/-- An IRI formed from an element or attribute name; it must be absolute. -/
+/-- An IRI formed from an element or attribute name: the namespace name and the local name.
+It must be absolute and an RFC 3987 IRI, as an IRI written in an attribute must be; a namespace
+name is any string to XML, so the concatenation is checked here. -/
 private def nameIRI (i : String) (pos : Nat) : P IRI := do
   unless isAbsoluteIRI i do failAt pos s!"name '{i}' is not in a namespace"
-  return ⟨i⟩
+  match Rfc3987.check i with
+  | .ok () => return ⟨i⟩
+  | .error part => failAt pos s!"name IRI <{i}> is not an RFC 3987 IRI: invalid {part}"
 
 /-- The value of `rdf:nodeID` and `rdf:annotationNodeID` (production `rdf-id`) as a blank node. -/
 private def nodeIdTerm (v : String) (pos : Nat) : P Term := do
@@ -308,7 +314,7 @@ private partial def nodeElement (ctx : Ctx) (n : Node) : P Term := do
     if iri.val != rdfI "Description" then emit s (.iri rdf.type) (.iri iri)
     for (i, a) in props do
       if i == rdf.type.val then emit s (.iri rdf.type) (.iri (← resolveIRI ctx a.value a.pos))
-      else emit s (.iri ⟨i⟩) (← plainLit ctx a.value a.pos)
+      else emit s (.iri (← nameIRI i a.pos)) (← plainLit ctx a.value a.pos)
     propertyEltList ctx s children
     return s
   | .text _ pos => failAt pos "text where a node element is expected"
@@ -415,7 +421,7 @@ private partial def propertyElt (ctx : Ctx) (s : Term) (n : Node) (li : Nat) : P
             | none, none => freshNode
           for (i, a) in r.props do
             if i == rdf.type.val then emit o (.iri rdf.type) (.iri (← resolveIRI ctx a.value a.pos))
-            else emit o (.iri ⟨i⟩) (← plainLit ctx a.value a.pos)
+            else emit o (.iri (← nameIRI i a.pos)) (← plainLit ctx a.value a.pos)
           statement ctx r s p o
       else
         -- resourcePropertyElt (§6.2.15)

@@ -1,0 +1,8 @@
+LeanRDF check: 7 statement records, view asof:5: 20 exported triples, 1 query triples
+Certificate: 3 nodes, goals [2]
+Citations: 2; strict, so its impact is exact
+Export digest: sha256:fa890afe2b41559c2188bd2ee7d9839d8073620242a1d01e95fc4d214a972e1c
+Query digest: sha256:0e3d1698f7c6ca01f780f0f4ed4f350d12af2963722312628535ed1682077458
+Envelope: verified (export, query, rules and regime match)
+Verdict: PROVEN. The verified checker accepted the certificate and its citations under rdfs: by checkMem_sound, the export of the view asof:5 RDFSEntails the query.
+# exit 0

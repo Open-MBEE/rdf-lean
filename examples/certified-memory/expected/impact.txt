@@ -1,0 +1,5 @@
+Impact from asof:5 to now over 7 statement records, under rdfs:
+holds    ada-person.json
+impacted dist-665.json (eid 4 live in asof:5, not in now)
+holds    claim-665.json
+# exit 0

@@ -1,0 +1,7 @@
+{"eid": 1, "s": "<http://example.org/memberOf>", "p": "<http://www.w3.org/2000/01/rdf-schema#domain>", "o": "<http://example.org/Person>", "txAdded": 1}
+{"eid": 2, "s": "<http://example.org/FRA>", "p": "<http://example.org/route>", "o": "<http://example.org/LHR>", "txAdded": 2}
+{"eid": 3, "s": "<http://example.org/ada>", "p": "<http://example.org/memberOf>", "o": "<http://example.org/staff>", "txAdded": 3}
+{"eid": 4, "s": "<http://example.org/dist>", "p": "<http://example.org/km>", "o": "\"665\"^^<http://www.w3.org/2001/XMLSchema#integer>", "txAdded": 4, "txRetracted": 6}
+{"eid": 5, "s": "<http://example.org/bob>", "p": "<http://example.org/memberOf>", "o": "<http://example.org/staff>", "txAdded": 5}
+{"eid": 6, "s": {"eid": 7}, "p": "<http://example.org/source>", "o": "<http://example.org/airlineDB>", "txAdded": 6}
+{"eid": 7, "s": "<http://example.org/dist>", "p": "<http://example.org/km>", "o": "\"655\"^^<http://www.w3.org/2001/XMLSchema#integer>", "txAdded": 6}

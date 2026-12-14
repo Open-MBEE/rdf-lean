@@ -2,3 +2,4 @@ import StatementsTests.Scenarios
 import StatementsTests.Golden
 import StatementsTests.Guide
 import StatementsTests.Article
+import StatementsTests.Memory

@@ -93,6 +93,17 @@ if [ "$WHICH" = all ] || [ "$WHICH" = check ]; then
   check countermodels check-json "$CHECK" --data pets.nt --query query-tom-dog.nt --countermodel tom-dog.json --json
   check countermodels forged "$CHECK" --data pets.nt --query query-tom-dog.nt --countermodel tom-dog-forged.json
   check inconsistency check-clash-json "$CHECK" --data cats.nt --rules owl --cert cats-clash.json --json
+  # @tg: implements:: [[openspec:certified-memory#Certified memory example]]
+  # @tg: verifies:: [[openspec:certified-memory#Certified memory example#The example is checked in CI]] {level: e2e}
+  MEM="--statements store.jsonl --query query-ada-person.nt --cert ada-person.json"
+  # shellcheck disable=SC2086
+  check certified-memory check-asof-5 "$CHECK" $MEM --view asof:5
+  # shellcheck disable=SC2086
+  check certified-memory check-now "$CHECK" $MEM --view now
+  check certified-memory impact "$CHECK" impact --statements store.jsonl --from asof:5 --to now \
+    ada-person.json dist-665.json claim-665.json
+  check certified-memory impact-json "$CHECK" impact --statements store.jsonl --from asof:5 --to now \
+    ada-person.json dist-665.json claim-665.json --json
 fi
 
 if [ "$WHICH" = all ] || [ "$WHICH" = statements ]; then

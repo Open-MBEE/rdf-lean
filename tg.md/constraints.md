@@ -16,6 +16,7 @@ A simple interpretation has a non-empty set IR, a set IP that may overlap IR, IE
 - source:: RDF 1.1 Semantics §5 (Simple Interpretations)
 - constrains:: [[decisions#Single-carrier interpretations]] {strength: must}
 - constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Memory checks run on the export]] {strength: must, note: "binds openspec:certified-memory#Memory soundness; the requirement resolves once add-proof-carrying-memory is archived"}
 
 ## Entailed blank nodes are existential
 
@@ -409,6 +410,7 @@ Views combine `now`, `asOf t` or `history` with an optional valid-time point. Th
 - constrains:: [[decisions#Admit tiramemsu's sets]] {strength: must}
 - constrains:: [[decisions#Provenance as statements about statements]] {strength: must}
 - constrains:: [[decisions#Removals retract by exact match]] {strength: must}
+- constrains:: [[decisions#Citations live beside the certificate]] {strength: must, note: "binds openspec:certified-memory#Citations (eid meaning, liveness, clocks); the requirement resolves once add-proof-carrying-memory is archived"}
 
 ## RDF 1.2 RDF interpretations
 

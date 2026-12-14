@@ -44,7 +44,7 @@ A memory certificate SHALL be strict in a view `v` when every `fact` node either
 - **THEN** `isStrict` returns false and the command line reports `impact: unknown` for it
 
 ### Requirement: Retraction impact
-`impact v₁ v₂ cs` SHALL return the certificates of `cs` that have a citation whose record is live in `v₁` and not live in `v₂`. `unimpacted_checks` SHALL prove that a certificate that is strict in `v₁`, accepted by `checkMem` in `v₁`, and not returned by `impact v₁ v₂ [c]` is accepted by `checkMem` in `v₂`.
+`impact v₁ v₂ cs` SHALL return the certificates of `cs` that have a citation whose record is live in `v₁` and not live in `v₂`. `unimpacted_checks` SHALL prove that a certificate that is strict in `v₁`, accepted by `checkMem` in `v₁`, and not returned by `impact v₁ v₂ [c]` is accepted by `checkMem` in `v₂`. `impacted_rejected` SHALL prove the converse: a certificate returned by `impact v₁ v₂ [c]` is rejected by `checkMem` in `v₂`.
 
 #### Scenario: A correction impacts exactly the certificates that cite it
 - **WHEN** record 4 (`ex:dist ex:km "665"`) is retracted in transaction 6 and replaced by record 7 (`"655"`), and three certificates are checked, one citing 4 and two citing neither
@@ -52,7 +52,7 @@ A memory certificate SHALL be strict in a view `v` when every `fact` node either
 
 #### Scenario: Impact agrees with re-checking on all small stores
 - **WHEN** every store of at most three records over the test alphabet, every pair of views, and every strict certificate of at most four nodes is enumerated by the compiled test driver
-- **THEN** a certificate is outside `impact v₁ v₂` exactly when it was accepted in `v₁` and is accepted in `v₂`, or it was not accepted in `v₁`
+- **THEN** a certificate accepted in `v₁` is outside `impact v₁ v₂` exactly when it is accepted in `v₂`
 
 ### Requirement: Memory envelope fields
 The version-2 certificate envelope SHALL accept the optional fields `view`, `export` and `citations`. `export` SHALL be `sha256:` of the RDFC-1.0 canonical N-Quads of `sg.toRDF v`. A memory check SHALL recompute `export` and reject a mismatch, and when the envelope also has a `graph` digest, it SHALL equal `export`.
@@ -62,7 +62,7 @@ The version-2 certificate envelope SHALL accept the optional fields `view`, `exp
 - **THEN** the check exits 2 and reports that the export digest does not match
 
 ### Requirement: Memory command line
-`leanrdf-check` SHALL accept `--statements FILE.jsonl` with `--view now|asof:T|history` and an optional `--valid-at MS` in place of `--data`, run the memory check, and use the common exit codes: 0 proven, 1 not derived, 2 rejected, 3 input error. `leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW CERT…` SHALL print, for each certificate, `impacted`, `holds` or `unknown` (when the certificate is not strict), and with `--json` SHALL write them as JSON. A `history` view SHALL print a warning that retracted records are live in it.
+`leanrdf-check` SHALL accept `--statements FILE.jsonl` with `--view now|asof:T|history` and `--valid-at MS` in place of `--data`, and run the memory check (exit 0 proven, 2 rejected, 3 input error). `leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW CERT…` SHALL print per certificate `impacted`, `holds`, `unknown` (not strict) or `rejected` (not accepted in the first view; exit 2), as JSON with `--json`. A `history` view SHALL print a warning.
 
 #### Scenario: Impact on the command line
 - **WHEN** `leanrdf-check impact --statements examples/certified-memory/store.jsonl --from asof:5 --to now` is run on the example's three certificates

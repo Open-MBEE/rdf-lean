@@ -149,6 +149,8 @@ Exit codes: `0` success, and for `check` well formed, possibly with warnings; `1
 
 ```
 leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--json] [--emit-envelope OUT.json]
+leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]
+leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…
 ```
 
 Package `check/`. Checks a certificate that someone else wrote, with the verified checker and nothing else: the package does not depend on lean-elpi, and the tool never searches. `--rules` picks the regime (`rdfs` by default), and with it the rule list and the theorem an acceptance stands for:
@@ -200,6 +202,10 @@ Before the proof is checked, the envelope of a version-2 certificate is verified
 
 See [`examples/certificate-check/`](https://github.com/Volland/rdf-lean/tree/main/examples/certificate-check).
 
+**Memory certificates.** With `--statements FILE.jsonl` in place of `--data`, the data is the export of tiramemsu statement records in a view: `--view now` (the default), `asof:T` or `history`, then `@MS` or `--valid-at MS` for a valid-time point. The certificate's envelope may carry `view`, `export` (the digest of the export) and `citations` (`[nodeId, eid]` pairs). The tool recomputes the export digest and rejects a mismatch (`envelope: export digest mismatch`), checks each citation (the record exists, is live in the view, and its base triple is the cited `fact` node), then the certificate over the export. An acceptance stands for `checkMem_sound` (`rdfs`), `checkMem_sound_rdf`, `checkMem_sound_simple` or `checkMemRegime_sound` (`owl`, `el`). The verdict adds `view`, `records`, `citations` and `strict`, and a `warning` in a `history` view, where retracted records are live too.
+
+`impact` says, for each memory certificate, what a change of view from `--from` to `--to` does to it: `impacted` (a cited record is live in the first view and not in the second; the certificate is rejected there, `impacted_rejected`), `holds` (it is strict and accepted in the second view, `unimpacted_checks`), `unknown` (it is not strict: a fact is neither cited nor a reifying or clock triple, so impact would be a guess), or `rejected` (it is not accepted in the first view; exit 2). See [`examples/certified-memory/`](https://github.com/Volland/rdf-lean/tree/main/examples/certified-memory).
+
 ## leanrdf-gate
 
 ```
@@ -212,7 +218,7 @@ Package `gate/`. Admits an agent's write to a statement-graph memory only when t
 
 | Script | Purpose |
 |---|---|
-| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi` or `statements`; `--update` records them |
+| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi`, `statements`, `check` or `gate`; `--update` records them |
 | `scripts/examples-record.sh OXILITE` | record oxilite's outputs for the oxilite examples |
 | `scripts/statements-tm-record.sh TIRAMEMSU` | record tiramemsu's `tm export --format sg-nt12` outputs for the statement-graph tests |
 | `scripts/oxilite-fixtures.sh OXILITE` | record oxilite's outputs for the bridge tests |

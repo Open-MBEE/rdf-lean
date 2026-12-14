@@ -55,6 +55,14 @@ def theoremName : Regime → String
   | .owl => "Derives.owl_sound_graph"
   | .el => "Derives.el_sound_graph"
 
+/-- The theorem of the library that proves `Entails` of a view's export from an accepted memory
+check (`LeanRDF.Check.checkMemRegime`). -/
+def memTheoremName : Regime → String
+  | .simple => "checkMem_sound_simple"
+  | .rdf => "checkMem_sound_rdf"
+  | .rdfs => "checkMem_sound"
+  | .owl | .el => "checkMemRegime_sound"
+
 /-- The entailment as a sentence, for reports. -/
 def entailsName : Regime → String
   | .simple => "SimpleEntails" | .rdf => "RDFEntails" | .rdfs => "RDFSEntails"

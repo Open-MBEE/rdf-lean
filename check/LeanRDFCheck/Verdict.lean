@@ -98,12 +98,19 @@ structure Report where
   sorts : Option Nat := none
   /-- The recognized datatypes of a check with `--datatypes`. -/
   datatypes : Option (List Xsd.DType) := none
+  /-- For a memory check: the view, the number of records, the number of citations, whether
+  the certificate is strict (so that its impact is exact), and a warning. -/
+  view : Option String := none
+  records : Option Nat := none
+  citations : Option Nat := none
+  strict : Option Bool := none
+  warning : Option String := none
   deriving Inhabited
 
 /-- The theorem the verdict stands for, if any. -/
 def Report.theoremName (r : Report) : Option String :=
   match r.verdict, r.regime, r.datatypes with
-  | .proven, some rg, none => some rg.theoremName
+  | .proven, some rg, none => some (if r.view.isSome then rg.memTheoremName else rg.theoremName)
   | .proven, some rg, some _ => some rg.theoremNameOver
   | .inconsistent, some rg, none => some rg.clashTheoremName
   | .inconsistent, some rg, some _ => some rg.clashTheoremNameOver
@@ -124,6 +131,9 @@ def Report.toJson (r : Report) : Json :=
         else [])
     ++ opt "sorts" (r.sorts.map Lean.toJson)
     ++ opt "clash" (r.clash.map Json.str)
+    ++ opt "warning" (r.warning.map Json.str)
+    ++ opt "view" (r.view.map Json.str)
+    ++ opt "records" (r.records.map Lean.toJson)
     ++ opt "dataTriples" (r.dataTriples.map Lean.toJson)
     ++ opt "queryTriples" (r.queryTriples.map Lean.toJson)
     ++ opt "nodes" (r.nodes.map Lean.toJson)
@@ -131,6 +141,8 @@ def Report.toJson (r : Report) : Json :=
     ++ (if r.mapping.isEmpty then [] else
         [("mapping", Json.mkObj (r.mapping.map fun (b, t) =>
           ((Term.bnode b).toNTriples, Json.str t.toNTriples)))])
+    ++ opt "citations" (r.citations.map Lean.toJson)
+    ++ opt "strict" (r.strict.map Json.bool)
     ++ opt "graph" (r.graphDigest.map Json.str)
     ++ opt "query" (r.queryDigest.map Json.str)
     ++ opt "bound" (r.bound.map Json.bool)
@@ -140,19 +152,31 @@ def Report.toJson (r : Report) : Json :=
 /-- The report as text. -/
 def Report.toText (r : Report) : String := Id.run do
   let mut out := ""
-  match r.dataTriples, r.queryTriples, r.clash with
-  | some d, some q, _ =>
+  if let some w := r.warning then out := out ++ s!"Warning: {w}\n"
+  match r.dataTriples, r.queryTriples, r.clash, r.view with
+  | some d, some q, _, some v =>
+    out := out ++ s!"LeanRDF check: {r.records.getD 0} statement records, view {v}: {d} exported triples, {q} query triples\n"
+  | some d, some q, _, none =>
     out := out ++ s!"LeanRDF check: {d} data triples, {q} query triples\n"
-  | some d, none, some _ => out := out ++ s!"LeanRDF check: {d} data triples, a clash certificate\n"
-  | _, _, _ => pure ()
+  | some d, none, some _, _ => out := out ++ s!"LeanRDF check: {d} data triples, a clash certificate\n"
+  | _, _, _, _ => pure ()
   if let some n := r.sorts then out := out ++ s!"Countermodel: {n} sorts\n"
   if let some n := r.nodes then
     out := out ++ (if r.clash.isSome then s!"Certificate: {n} nodes\n"
       else s!"Certificate: {n} nodes, goals {goalsText r.goals}\n")
-  if let some d := r.graphDigest then out := out ++ s!"Data digest: {d}\n"
+  if let some n := r.citations then
+    let strict := match r.strict with
+      | some true => "strict, so its impact is exact"
+      | some false => "not strict, impact: unknown"
+      | none => ""
+    out := out ++ s!"Citations: {n}; {strict}\n"
+  if let some d := r.graphDigest then
+    out := out ++ (if r.view.isSome then s!"Export digest: {d}\n" else s!"Data digest: {d}\n")
   if let some d := r.queryDigest then out := out ++ s!"Query digest: {d}\n"
   match r.bound with
-  | some true => out := out ++ "Envelope: verified (data, query, rules and regime match)\n"
+  | some true =>
+    out := out ++ (if r.view.isSome then "Envelope: verified (export, query, rules and regime match)\n"
+      else "Envelope: verified (data, query, rules and regime match)\n")
   | some false => out := out ++ "Envelope: none; a version-1 certificate is unbound to its data\n"
   | none => pure ()
   for (b, t) in r.mapping do
@@ -160,11 +184,13 @@ def Report.toText (r : Report) : String := Id.run do
   if let some p := r.emitted then out := out ++ s!"Wrote the version-2 certificate to {p}\n"
   match r.verdict, r.regime with
   | .proven, some rg =>
-    match r.datatypes with
-    | none =>
-      out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name}: by {rg.theoremName}, the data {rg.entailsName} the query."
-    | some ds =>
+    match r.datatypes, r.view with
+    | some ds, _ =>
       out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name} modulo the values of {datatypesText ds}, with {datatypesNoteOver ds}: by {rg.theoremNameOver}, the data {rg.entailsNameOver} [{datatypesText ds}] the query."
+    | none, some v =>
+      out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate and its citations under {rg.name}: by {rg.memTheoremName}, the export of the view {v} {rg.entailsName} the query."
+    | none, none =>
+      out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name}: by {rg.theoremName}, the data {rg.entailsName} the query."
   | .inconsistent, some rg =>
     if let some ds := r.datatypes then
       out := out ++ s!"Clash: {r.clash.getD ""}\n"

@@ -107,7 +107,19 @@ A selection of what is asserted: a transaction selector (`now`, `asOf t` or `his
 
 The reifier export reifies every record and asserts only the live ones, so the same statement graph has one export per view. All of them decode back to the same records.
 
+A view is also what a memory certificate is certified in: an accepted `checkMem` in `v` is a theorem about `sg.toRDF v`, and the envelope's `view` and `export` digest record which one. On the command line a view is written `now`, `asof:T` or `history`, then `@MS`.
+
 - defines:: [[decisions#Assertion is derived from a view]]
+- defines:: [[decisions#Memory checks run on the export]]
+
+## Citation
+
+A pair `(node id, eid)` attached to a certificate: the node's fact is the base triple of that statement record. A citation is accepted in a view when the record exists, is live there, and the node is that `fact`.
+
+Citations make a certificate's support explicit, so a change of view can be traced to the certificates it touches. A certificate whose every fact is cited, or is a reifying or clock triple, is strict.
+
+- defines:: [[decisions#Citations live beside the certificate]]
+- defines:: [[decisions#Strict citations make impact exact]]
 
 ## Export kernel
 

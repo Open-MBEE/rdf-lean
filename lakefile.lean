@@ -7,9 +7,10 @@ bridge lives in the `leanrdf-elpi` package under `elpi/`, so users of the model 
 checker never build lean-elpi. -/
 -- @tg: implements:: [[openspec:release#Licence]]
 -- @tg: implements:: [[openspec:release#Release version]]
+-- @tg: implements:: [[openspec:release#Proof-carrying memory release]] {note: "version 0.8.0; tagged after the change is archived"}
 package leanrdf where
   testDriver := "Tests"
-  version := v!"0.7.0"
+  version := v!"0.8.0"
   description := "Native RDF 1.2 model with formal entailment semantics and a verified certificate checker."
   keywords := #["rdf", "rdfs", "semantic-web", "knowledge-graph", "certificates"]
   homepage := "https://volland.github.io/rdf-lean/"

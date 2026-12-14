@@ -69,11 +69,23 @@ Reading SHALL accept versions 1 and 2 and reject every other version. The checke
 - **THEN** `g.SimpleEntails q` and `g.RDFEntails q` are obtained from them, and the regime theorems are axiom-clean
 
 ### Requirement: CertifyingDatalog export
-`toDatalog` SHALL write a certificate, its rules and its graph as a CertifyingDatalog `GraphProblemInput`: triples as `triple(s, p, o)` atoms over N-Triples constants, rules over `triple/3` with `?`-prefixed variables, graph triples as rules with an empty body, and one edge per node with its premises as predecessors.
+`toDatalog` SHALL write a certificate, its rules and its graph as a CertifyingDatalog `GraphProblemInput`: `triple(s, p, o)` atoms over N-Triples constants, every rule, graph triples as rules with the body `graph()`, and one edge per node with its premises as predecessors (`graph()` for a fact). Guards and triple-term patterns SHALL become body atoms over one predicate per guard kind and over `tt/4`, backed by facts.
 
 #### Scenario: Export has the GraphProblemInput shape
 - **WHEN** a five-node certificate is exported under `rdfsRules`
-- **THEN** the JSON has five edges, the last with two predecessors, and a program of the six rules and three facts over the symbol `triple`
+- **THEN** the JSON has five edges, the last with two predecessors, and a program of every rule of `rdfsRules` and three facts over the symbol `triple`, each with the body `graph()`
+
+#### Scenario: Proposition rules are exported
+- **WHEN** a certificate that uses `Grdfs14-o` on `ex:r rdf:reifies <<( ex:a ex:p ex:b )>>` is exported
+- **THEN** the program contains `Grdfs14-o` with a `tt` body atom, the fact `tt(c, <http://example.org/a>, <http://example.org/p>, <http://example.org/b>)` for the triple term `c`, and that fact among the predecessors of the node
+
+#### Scenario: A guard is exported as a fact
+- **WHEN** a certificate that uses a rule with a `stringLiteral` guard on `"x"^^xsd:string` is exported
+- **THEN** the rule has a `stringLiteral` body atom, and the program has the fact `stringLiteral("x")`, over the N-Triples constant of `"x"^^xsd:string`
+
+#### Scenario: No rule is left out
+- **WHEN** `rdfsRules`, `owlRules` and `owlELRules` are exported
+- **THEN** every rule of each list appears in the program
 
 ### Requirement: Certificates from Elpi
 The bridge SHALL turn a closure and a query graph into a certificate: an instance mapping for the query's blank nodes, the closure entries the goals need and no others, numbered so that premises precede conclusions. A query with no derived instance SHALL give an error.
@@ -96,3 +108,18 @@ The pipeline from N-Triples text through Elpi saturation and certification to th
 #### Scenario: Parse, derive, check, obtain entailment
 - **WHEN** the five-triple graph and the `_:pet` query are parsed, saturated, certified and checked
 - **THEN** a Lean theorem `g.RDFSEntails q` is obtained
+
+### Requirement: Checking modulo values
+`checkQueryOver ds rules g q c` SHALL be `checkQuery rules (g.vnorm ds) (q.vnorm ds) c`. `checkQueryOver_sound` SHALL prove that acceptance under `rdfsRulesOver ds` gives `g.RDFSEntailsOver ds q`, `checkQueryOver_sound_rdf` the same for `rdfRulesOver ds` and `RDFEntailsOver`, and `checkQueryOver_sound_d` for `simpleRules` and a well-formed `q`, `DEntailsOver`. `checkQuery` and `Derives` SHALL not change.
+
+#### Scenario: Different lexical forms of one value
+- **WHEN** a certificate of fact nodes for `ex:a ex:age "42"^^xsd:integer` is checked by `checkQueryOver [integer] simpleRules` against `ex:a ex:age "042"^^xsd:integer`
+- **THEN** it is accepted, and `g.DEntailsOver [integer] q` is obtained
+
+#### Scenario: Without the datatype the forms differ
+- **WHEN** the same certificate is checked by `checkQuery simpleRules`
+- **THEN** it is rejected, because the fact is not in the graph
+
+#### Scenario: Value checking theorems are axiom-clean
+- **WHEN** the axioms of `checkQueryOver_sound`, `checkQueryOver_sound_rdf` and `checkQueryOver_sound_d` are printed
+- **THEN** they are among `propext`, `Classical.choice` and `Quot.sound`

@@ -235,7 +235,7 @@ F7: certificates whose facts cite statement records, checked in a view of a stat
 
 Capabilities `certified-memory` and `release`. Depends on [[changes#add-write-gate]]. Built on the commit after `add-rdfs-decision-procedure`, so the version bump covers `leanrdf-decide` too. See [[decisions#Citations live beside the certificate]], [[decisions#Memory checks run on the export]], [[decisions#Strict citations make impact exact]] and [[decisions#Memory in the statements package, its command in check]].
 
-- status:: applied
+- status:: archived
 
 ## add-policy-decisions
 
@@ -243,7 +243,7 @@ F9: a minimal policy vocabulary and certified PERMIT, DENY and NOT DECIDED decis
 
 Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]], [[changes#add-value-comparison-guards]] and `add-rdfs-decision-procedure` (V1). Implemented on `feat/add-policy-decisions`: the package `policy/` (`leanrdf-policy`), value classes, decisions within V1's fragment, a pruned query search in `LeanRDF/Model/Check.lean`, and `examples/policy-guard/`. See [[decisions#Applicability is entailment of a match pattern]], [[decisions#Value classes as computed facts]], [[decisions#Decisions within the fragment]] and [[concepts#Policy decision]].
 
-- status:: applied
+- status:: archived
 
 ## add-d-entailment
 
@@ -253,7 +253,7 @@ Ill-typed `xsd:string` literals have no value, so XSD interpretations over `xsd:
 
 Capabilities `xsd-values` and `rdf-semantics`. Implemented on `feat/add-d-entailment`: `LeanRDF/Xsd/Recognized.lean`, `LeanRDF/Semantics/Xsd.lean`, `DateTime.parse_canonical` (the canonical `dateTime` now keeps its timezone), the small-model field `ds` and `Tests/Semantics/XsdModel.lean`.
 
-- status:: proposed
+- status:: archived
 
 ## add-datatype-rules
 
@@ -263,7 +263,7 @@ O1b: datatype rules over recognized datatypes, GrdfD1 in every position inside `
 
 Capabilities `rdfs-entailment`, `certificates`, `inconsistency`, `certificate-check` and `rdf-semantics`. Depends on [[changes#add-d-entailment]]. Implemented on `feat/add-datatype-rules`: the guards `valueIn` and `containsIllTyped`, `rdfRulesOver`, `rdfsRulesOver`, `checkQueryOver`, `dClashRulesOver`, `leanrdf-check --datatypes`, and the W3C tests `opaque-literal` and `malformed-literal`.
 
-- status:: proposed
+- status:: archived
 
 ## add-value-comparison-guards
 
@@ -271,7 +271,7 @@ O1d: comparison guards over exact XSD values in rules, for the numeric and tempo
 
 Capabilities `xsd-values` and `rdfs-entailment`. Depends on [[changes#add-datatype-rules]]. Implemented on `feat/add-value-comparison-guards`: `DateTime.Lt` and `DateTime.compare?_spec`, `DValue.Lt`, `DValue.compare?` and `DValue.compare?_spec`, the guard `valueCompare` with `CmpOp` and `GArg`, its rendering, the Elpi tables `rdf.cmp-<op>`, `Guard.valueCompare_denote` and `checkQueryOver_sound_with`.
 
-- status:: proposed
+- status:: archived
 
 ## add-datatype-countermodels
 
@@ -281,7 +281,7 @@ Capabilities `countermodels` and `certificate-check`. Depends on [[changes#add-d
 
 Implemented on `feat/add-datatype-countermodels`: the value kinds and `kindOfLitOver`, `WellFormedOver ds` (with `WellFormed := WellFormedOver []`), `dinterpOver`, `checkCountermodelOver` with its soundness and consistency theorems, `findCountermodelOver` on normalized graphs, the `datatypes` field of the countermodel JSON, countermodels with `leanrdf-check --datatypes`, and the suite runner over each test's `ds`.
 
-- status:: proposed
+- status:: archived
 
 ## add-list-rule-expansion
 
@@ -289,7 +289,7 @@ O2: OWL 2 RL and EL rules with `rdf:List` premises expanded per list length occu
 
 Capabilities `owl-rl`, `owl-el`, `certificate-check` and `elpi-bridge`.
 
-- status:: proposed
+- status:: archived
 
 ## complete-owl-conditions
 
@@ -297,7 +297,7 @@ O3: the OWL 2 RDF-Based conditions transcribed in full as `OWLCondsFull`, with b
 
 Capabilities `owl-rl` and `certificate-check`.
 
-- status:: proposed
+- status:: archived
 
 ## add-shacl-recursion
 
@@ -305,7 +305,7 @@ O4: recursive shapes graphs validated under a well-founded fixpoint semantics, w
 
 Capabilities `shacl-core` and `write-gate`. `readSchema`, `Typing` and `validateSchema` with `validateSchema_conforms`, `validateSchema_sound` and `validateSchema_undetermined`; the gate validates against a `Schema`. See [[decisions#Recursive shapes by the well-founded violation fixpoint]].
 
-- status:: applied
+- status:: archived
 
 ## add-triple-term-sorts
 
@@ -313,7 +313,7 @@ O5: countermodel presentations key triple-term sorts by the sorts of their compo
 
 Capabilities `countermodels`.
 
-- status:: proposed
+- status:: archived
 
 ## tighten-lexical-checks
 
@@ -321,7 +321,7 @@ O6: well-typed strings become part of `DInterp`, so the RDFS clash theorem loses
 
 Capabilities `rdf-semantics`, `inconsistency`, `countermodels`, `rdf-core`, `ntriples` and `turtle`.
 
-- status:: proposed
+- status:: archived
 
 ## add-rdfs-decision-procedure
 
@@ -329,7 +329,7 @@ V1: `leanrdf-decide`, a decision procedure for simple, RDF and RDFS entailment t
 
 Capabilities `entailment-decision`.
 
-- status:: proposed
+- status:: archived
 
 ## shrink-trusted-base
 
@@ -337,7 +337,7 @@ V2: a kernel-checkable path for small certificates and the CertifyingDatalog cro
 
 Capabilities `kernel-check`, `certificates` and `certificate-check`. Implemented on `feat/shrink-trusted-base`: `LeanRDF.Cert.Kernel`, `checkRegimeK`, `--emit-lean` with nine kernel replays in `check/CheckTests/Kernel/`, `scripts/native_decide.py`, the full Datalog export and the `datalog` CI job. It closes the simplification *Proposition rules are not exported to Datalog*.
 
-- status:: proposed
+- status:: archived
 
 ## prove-rdfc-canonicity
 
@@ -345,7 +345,7 @@ V3: RDFC-1.0 canonicity proven for datasets whose first-degree hashes are distin
 
 Capabilities `rdf-canonicalization`. Steps 2 to 4 of §4.4.3 became pure functions with byte-identical output; `canonicalNQuadsWith_iso`, `Dataset.digest_iso` and `Graph.digest_iso` hold for isomorphic datasets in the fragment, which `firstDegreeDistinct` decides (33 of 64 W3C evaluation tests).
 
-- status:: proposed
+- status:: archived
 
 ## add-trust-manifest
 
@@ -353,7 +353,7 @@ V4 (part of roadmap F12): a machine-readable trust-base manifest generated in CI
 
 Capabilities `trust-manifest`. Implemented on `feat/add-trust-manifest`: the package `trust/` (`leanrdf-trust manifest` and `comparator`), `trust/theorems.json` with 78 main theorems, the committed `trust/manifest.lock.json`, the library axiom check, the pin check and the `trust` CI job.
 
-- status:: proposed
+- status:: archived
 
 ## add-differential-testing
 
@@ -369,7 +369,7 @@ V6a: an RDF/XML reader in the core on its own XML reader, checked on the W3C RDF
 
 Capabilities `rdf-xml` and `sparql-syntax`.
 
-- status:: proposed
+- status:: archived
 
 ## complete-sparql-datasets
 
@@ -377,7 +377,7 @@ V6b: SPARQL `FROM` and `FROM NAMED` with a proven query dataset, loaded from the
 
 Capabilities `sparql-algebra` and `sparql-syntax`. Depends on [[changes#add-rdf-xml]].
 
-- status:: proposed
+- status:: archived
 
 ## perf-10x
 

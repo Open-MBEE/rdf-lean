@@ -41,3 +41,7 @@
 #### Scenario: Ordered results are compared as sequences
 - **WHEN** a compared query has ORDER BY
 - **THEN** the two results are compared as sequences, not multisets
+
+#### Scenario: RDF/XML tests are compared
+- **WHEN** the report is regenerated
+- **THEN** `subquery/subquery01` to `subquery/subquery10` each have an outcome other than "not compared"

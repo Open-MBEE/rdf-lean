@@ -31,6 +31,12 @@ done
 EXES="check:leanrdf-check decide:leanrdf-decide shacl:leanrdf-shacl sparql:leanrdf-sparql
 gate:leanrdf-gate policy:leanrdf-policy statements:leanrdf-sg mcp:leanrdf-mcp"
 
+# Fail before the build, not after it, when a tool the packing needs is missing.
+for t in tar; do command -v "$t" >/dev/null || { echo "dist: $t is required" >&2; exit 1; }; done
+if [ "$STRIP" = 1 ]; then
+  command -v strip >/dev/null || { echo "dist: strip is required (binutils), or pass --no-strip" >&2; exit 1; }
+fi
+
 VERSION=$(sed -n 's/^def release : String := "\(.*\)"$/\1/p' "$ROOT/LeanRDF/Cert/Envelope.lean")
 [ -n "$VERSION" ] || { echo "dist: no LeanRDF.release in LeanRDF/Cert/Envelope.lean" >&2; exit 1; }
 for p in $EXES; do

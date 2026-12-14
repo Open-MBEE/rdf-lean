@@ -361,7 +361,7 @@ V5: seeded differential fuzzing of the parsers against oxilite, and certificate 
 
 Capabilities `differential-testing`; also changes `rdf-xml`, `turtle`, `sparql-syntax` and `certificate-check` for the seven LeanRDF bugs the fuzzer found. Depends on [[changes#add-rdf-xml]] and [[changes#complete-sparql-datasets]].
 
-- status:: applied
+- status:: archived
 
 ## add-rdf-xml
 

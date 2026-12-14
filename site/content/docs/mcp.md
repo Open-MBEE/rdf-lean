@@ -33,14 +33,14 @@ or `"command": "lake", "args": ["exe", "leanrdf-mcp"], "cwd": "/path/to/rdf-lean
 
 | Tool | Command line | Arguments (flag) |
 |---|---|---|
-| `check` | `leanrdf-check` | `data` (`--data`), `statements` (`--statements`), `view` (`--view`), `valid_at` (`--valid-at`), `query` (`--query`), `cert` (`--cert`, required), `regime` (`--rules`: simple, rdf, rdfs, owl, el), `datatypes` (`--datatypes`, an array joined by commas) |
-| `check_countermodel` | `leanrdf-check --countermodel` | `data`, `query`, `countermodel` (required), `regime` (simple, rdf, rdfs), `datatypes` |
+| `check` | `leanrdf-check` | `data` (`--data`), `statements` (`--statements`), `view` (`--view`), `valid_at` (`--valid-at`), `query` (`--query`), `cert` (`--cert`, required), `regime` (`--rules`: simple, rdf, rdfs, owl, el), `datatypes` (`--datatypes`, an array joined by commas), `axioms` (`--axioms`: domain rules) |
+| `check_countermodel` | `leanrdf-check --countermodel` | `data`, `query`, `countermodel` (required), `regime` (simple, rdf, rdfs), `datatypes`, `axioms` |
 | `impact` | `leanrdf-check impact` | `statements`, `from`, `to` (required), `regime`, `certificates` (an array, positional) |
-| `entail` | `leanrdf-decide` | `data`, `query` (required), `regime` (simple, rdf, rdfs), `evidence` (`--evidence`: write the certificate or countermodel), `max_triples`, `max_assignments` |
+| `entail` | `leanrdf-decide` | `data`, `query` (required), `regime` (simple, rdf, rdfs), `evidence` (`--evidence`: write the certificate or countermodel), `max_triples`, `max_assignments`, `axioms` |
 | `validate` | `leanrdf-shacl validate` | `data`, `shapes` (required) |
 | `query` | `leanrdf-sparql query` | `location` (a file), `query` (the text) |
 | `gate` | `leanrdf-gate admit` | `store`, `add`, `shapes`, `tx`, `first_eid` (required), `remove`, `manifest`, `policy` (default, require-model), `clash` (an array, `--clash` each), `clash_rules` (rdfs, owl, el), `model` |
-| `policy_decide` | `leanrdf-policy decide` | `policies`, `data`, `agent`, `action`, `target`, `purpose` (required), `permit`, `absence`, `deny`, `clash`, `prefixes` (an array of `p=IRI`, `--prefix` each) |
+| `policy_decide` | `leanrdf-policy decide` | `policies`, `data`, `agent`, `action`, `target`, `purpose` (required), `permit`, `absence`, `deny`, `clash`, `prefixes` (an array of `p=IRI`, `--prefix` each), `axioms` |
 
 Each tool has a JSON Schema `inputSchema` built from the same parameter list as the mapping, so the schema and the flags cannot drift apart, and its description names what each verdict proves and by which theorem. The flags that only write files for humans (`--emit-envelope`, `--emit-lean`, the gate's `--out`) are not tools' arguments: the gate returns its records in the result. `entail`'s `evidence` is the exception, because its file is the input of `check`.
 

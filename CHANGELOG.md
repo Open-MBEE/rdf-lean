@@ -2,6 +2,19 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+Domain rules as declared axioms (F14, `add-domain-rules`). Without `--axioms` nothing changes: every rules digest is unchanged, and 0.10.0 certificates are accepted as before.
+
+### Added
+
+- **Domain rules** in an N3 subset (`LeanRDF/Parse/Rules/N3.lean`): `@prefix`, the terms of Turtle, a `# name:` comment per rule, `?v` variables, one head triple, and `math:lessThan`, `notGreaterThan`, `equalTo`, `notEqualTo`, `notLessThan` and `greaterThan` as value guards. Unsafe rules, blank nodes and duplicate or regime rule names are errors with a line and a column.
+- **Entailment under domain rules**: `SatisfiesRules`, `SimpleEntailsUnder`, `RDFEntailsUnder`, `RDFSEntailsUnder` and `OWLEntailsUnder`, with the theorems `checkQuery_sound_under` (and `_simple_under`, `_rdf_under`, `Derives.owlFor_sound_graph_under`, `Derives.elFor_sound_graph_under`, combined in `checkRegimeUnder_sound`), `checkClash_sound_rdfs_under`, `checkCountermodelUnder_sound_simple/rdf/rdfs` and `checkCountermodelUnder_consistent`; with no rules each is the regime's (`rdfsEntailsUnder_nil`, `checkQuery_under_nil`, `checkRegimeUnder_nil`). Axiom-clean and pinned; in `trust/theorems.json` and the lock.
+- **Envelope `axioms`**: the rule names and the digest of their canonical text; the `rules` digest is that of the regime extended by them. `Envelope.verifyUnder` rejects a certificate with axioms checked without them or under other rules.
+- **`--axioms RULES.n3`** for `leanrdf-check` (verdicts name the `_under` theorems and list the rules as trusted input), `leanrdf-decide` (`decideUnderWithin`; a countermodel must satisfy every rule, or the verdict is unknown), `leanrdf-policy decide` (`decideOnUnder`, `decide_permit_sound_under` and the others) and `leanrdf-datalog` (the export includes the rules; the CertifyingDatalog cross-check takes a fifth `axioms` column).
+- The `axioms` argument for the MCP tools `check`, `check_countermodel`, `entail` and `policy_decide`, and for the Python and TypeScript wrappers.
+- `examples/domain-rules/`: the NDA rule as a plain check and as a policy guard, run by `scripts/examples.sh domain-rules` and in CI. Docs page [Domain rules](site/content/docs/domain-rules.md).
+
 ## 0.10.0 — 2026-12-14
 
 The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Context Protocol tools. Distribution (F13, `add-distribution`): the checkers and the MCP server without a Lean toolchain. Every package is at version 0.10.0. No Lean API changes, and every rules digest is unchanged, so 0.9.0 certificates are accepted as before.

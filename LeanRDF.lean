@@ -32,6 +32,10 @@ public import LeanRDF.Cert.Clash
 public import LeanRDF.Cert.Kernel
 public import LeanRDF.Model.Json
 public import LeanRDF.Model.Canonical
+public import LeanRDF.Entailment.DomainRules
+public import LeanRDF.Cert.DomainRules
+public import LeanRDF.Model.DomainRules
+public import LeanRDF.Parse.Rules.N3
 
 @[expose] public section
 

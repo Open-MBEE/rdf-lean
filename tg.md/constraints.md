@@ -607,3 +607,10 @@ The roadmap's F13 states it for releases on macOS and Linux, a container image, 
 - constrains:: [[decisions#Statically linked executables in a tarball]] {strength: must}
 - constrains:: [[decisions#Release the checkers, not the Elpi tools]] {strength: should}
 - constrains:: [[openspec:distribution#No Lean toolchain needed]] {strength: must}
+
+## Notation3 rules
+
+Notation3 writes rules as implications between formulas, `{ body } => { head } .`, over the terms of Turtle, with `?v` universal variables and built-ins such as `math:lessThan`.
+
+- source:: Notation3 Language, W3C Community Group Report (2023), §2.5 and §4; Notation3 Builtin Functions (`math:` namespace)
+- constrains:: [[decisions#N3 subset for domain rules]] {strength: should}

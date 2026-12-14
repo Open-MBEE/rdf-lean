@@ -1,0 +1,11 @@
+Guard: ex:dave asks to call: echo tool: read ex:spec42
+Finder: no prohibition applies (countermodel)
+Finder: no permission applies (countermodel)
+LeanRDF policy: agent <http://example.org/dave>, action <http://example.org/read>, target <http://example.org/spec42>, purpose <http://example.org/review>
+Decision graph: 21 triples, 0 value facts; the policy base conforms to the policy shapes
+Axioms: 2 domain rules (nda-holder, nda-holder-reads-design-docs), digest sha256:932f16930f9b24f07cb5de7d4c368214ec1fad2b06e278cd8478dfa912fae3ce; trusted input: the verdict rests on these domain rules, which are assumed, not proven
+Absence countermodel: accepted (71 sorts, bound to the decision graph by its envelope)
+  Reason: no certificate for the permission pattern
+Decision: NOT DECIDED. The evidence proves neither a permit nor a deny under the domain rules; a guard refuses the call.
+Guard: not permitted (exit 1); the tool is not run
+# exit 1

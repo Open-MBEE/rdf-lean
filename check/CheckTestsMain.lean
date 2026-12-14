@@ -513,6 +513,72 @@ def memoryEdges : IO (List String) := do
   return if ok && ok2 && code3 == 3 && ok4 then [] else
     [s!"memory edges: {out}\n{out2}\nexit {code3}\n{out4}"]
 
+private def ax (name : String) : String := (dataDir / s!"axioms-{name}").toString
+
+-- @tg: verifies:: [[openspec:domain-rules#Checking under domain rules#A certificate under domain rules is accepted]] {level: e2e}
+-- @tg: verifies:: [[openspec:domain-rules#Axioms in the envelope#The verdict lists the axioms]] {level: e2e}
+/-- A certificate that names a domain rule is PROVEN under `--axioms`, by
+`checkQuery_sound_under`, and its JSON verdict lists the rules, their digest and their trust. -/
+def axiomsProven : IO (List String) := do
+  let (code, out) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--cert",
+    ax "alice.json", "--axioms", ax "rules.n3", "--json"]
+  let axj := jsonField out "axioms"
+  let ok := code == 0 && jsonField out "theorem" == some (.str "checkQuery_sound_under") &&
+    jsonField out "bound" == some (.bool true) &&
+    (axj.bind (·.getObjVal? "count" |>.toOption)) == some (toJson 2) &&
+    (axj.bind (·.getObjVal? "trust" |>.toOption)).isSome &&
+    (axj.bind (·.getObjVal? "rules" |>.toOption)) ==
+      some (toJson ["nda-holder", "nda-holder-reads-design-docs"])
+  return if ok then [] else [s!"proven under axioms: {out}"]
+
+-- @tg: verifies:: [[openspec:domain-rules#Axioms in the envelope#A certificate under domain rules needs them]] {level: e2e}
+-- @tg: verifies:: [[openspec:domain-rules#Axioms in the envelope#Other rules are rejected]] {level: e2e}
+/-- The same certificate without `--axioms`, or under rules with another digest, is rejected. -/
+def axiomsMismatch : IO (List String) := do
+  let (c1, o1) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--cert",
+    ax "alice.json", "--json"]
+  let (c2, o2) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--cert",
+    ax "alice.json", "--axioms", ax "rules-any-nda.n3", "--json"]
+  -- a certificate with no axioms in its envelope, checked under axioms
+  let (c3, o3) ← Cli.run ["--data", (dataDir / "pets.nt").toString, "--query",
+    (dataDir / "query-mammal-owner.nt").toString, "--cert", (dataDir / "pets-mammal-owner.json").toString,
+    "--axioms", ax "rules.n3", "--json"]
+  let ok := c1 == 2 && c2 == 2 && c3 == 2 &&
+    jsonField o2 "reason" == some (.str "envelope: axioms digest mismatch")
+  return if ok then [] else [s!"axioms mismatch: {o1}\n{o2}\n{o3}"]
+
+-- @tg: verifies:: [[openspec:domain-rules#Countermodels under domain rules#A countermodel that satisfies the rules is accepted]] {level: e2e}
+-- @tg: verifies:: [[openspec:domain-rules#Countermodels under domain rules#A countermodel that violates a rule is rejected]] {level: e2e}
+/-- A countermodel under domain rules is REFUTED when it satisfies every rule, and rejected when
+it violates one. -/
+def axiomsCountermodel : IO (List String) := do
+  let (c1, o1) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-dave.nt", "--countermodel",
+    ax "dave-model.json", "--axioms", ax "rules.n3", "--json"]
+  let (c2, o2) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--countermodel",
+    ax "alice-model-plain.json", "--axioms", ax "rules.n3", "--json"]
+  let (c3, _) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--countermodel",
+    ax "alice-model-plain.json"]
+  let ok := c1 == 5 && jsonField o1 "theorem" == some (.str "checkCountermodelUnder_sound_rdfs") &&
+    c2 == 2 && c3 == 5
+  return if ok then [] else [s!"countermodel under axioms: {o1}\n{o2}"]
+
+-- @tg: verifies:: [[openspec:domain-rules#Rule syntax#Unsafe rules are rejected]] {level: integration}
+-- @tg: verifies:: [[openspec:domain-rules#Domain rules option#Unsupported combinations are input errors]] {level: integration}
+/-- Unsafe rules, a rule named like a regime rule, and `--axioms` with `--datatypes` are input
+errors (exit 3). -/
+def axiomsInputErrors : IO (List String) := do
+  let unsafeF ← scratch "unsafe.n3" "@prefix ex: <http://example.org/> .\n# name: u\n{ ?x a ex:A . } => { ?x ex:p ?y . } .\n"
+  let clash ← scratch "clash.n3" "@prefix ex: <http://example.org/> .\n# name: rdfs9\n{ ?x a ex:A . } => { ?x a ex:B . } .\n"
+  let bnode ← scratch "bnode.n3" "@prefix ex: <http://example.org/> .\n# name: b\n{ ?x a ex:A . } => { ?x ex:p _:y . } .\n"
+  let base := ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--cert", ax "alice.json"]
+  let mut fails := []
+  for (extra, needle) in [(["--axioms", unsafeF.toString], "unsafe rule u"),
+      (["--axioms", clash.toString], "rdfs9"), (["--axioms", bnode.toString], "blank node"),
+      (["--axioms", ax "rules.n3", "--datatypes", "xsd:integer"], "datatypes")] do
+    let (code, out) ← Cli.run (base ++ extra)
+    if code != 3 || (out.splitOn needle).length < 2 then fails := fails ++ [s!"{extra}: exit {code}\n{out}"]
+  return fails
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
@@ -522,7 +588,8 @@ def main : IO UInt32 := do
     (← echoBounded) ++ (← malformedInput) ++ (← danglingGoal) ++ (← overBounds) ++
     (← valueCertificate) ++ (← malformedInconsistent) ++ (← envelopesApart) ++ (← datatypesInputError) ++
     (← countermodelOver) ++ (← memoryProvenAndImpact) ++ (← memoryOtherView) ++
-    (← memoryUnknown) ++ (← memoryEdges)
+    (← memoryUnknown) ++ (← memoryEdges) ++ (← axiomsProven) ++ (← axiomsMismatch) ++
+    (← axiomsCountermodel) ++ (← axiomsInputErrors)
   let (kfails, kn) ← kernelAgrees
   let fails := fails ++ kfails
   for f in fails do IO.eprintln s!"FAIL {f}"

@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import LeanRDFCheck.Regime
+import LeanRDFCheck.DomainRules
 
 /-!
 # Verdicts
@@ -112,10 +112,30 @@ structure Report where
   citations : Option Nat := none
   strict : Option Bool := none
   warning : Option String := none
+  /-- With `--axioms`: the names of the domain rules the verdict rests on, and their digest
+  (`axiomsDigest`). -/
+  axioms : Option (List String × String) := none
   deriving Inhabited
+
+/-- What a verdict under domain rules says of them: they are assumed, not proven. -/
+def axiomsTrust : String :=
+  "trusted input: the verdict rests on these domain rules, which are assumed, not proven"
+
+/-- The domain rules of a report as text, bounded. -/
+def axiomsText (names : List String) : String :=
+  let shown := names.take maxGoals |>.map clipWord
+  let more := if names.length > maxGoals then s!", …({names.length - maxGoals} more)" else ""
+  ", ".intercalate shown ++ more
 
 /-- The theorem the verdict stands for, if any. -/
 def Report.theoremName (r : Report) : Option String :=
+  if r.axioms.isSome then
+    match r.verdict, r.regime with
+    | .proven, some rg => some rg.theoremNameUnder
+    | .inconsistent, some rg => some rg.clashTheoremNameUnder
+    | .refuted, some rg => rg.countermodelTheoremNameUnder
+    | _, _ => none
+  else
   match r.verdict, r.regime, r.datatypes with
   | .proven, some rg, none => some (if r.view.isSome then rg.memTheoremName else rg.theoremName)
   | .proven, some rg, some _ => some rg.theoremNameOver
@@ -134,6 +154,9 @@ def Report.toJson (r : Report) : Json :=
     [("verdict", Json.str r.verdict.name), ("exit", Lean.toJson r.verdict.exitCode.toNat)]
     ++ opt "regime" (r.regime.map (Json.str ·.name))
     ++ opt "theorem" (r.theoremName.map Json.str)
+    ++ opt "axioms" (r.axioms.map fun (ns, d) => Json.mkObj [
+        ("rules", Json.arr ((ns.take maxGoals).toArray.map (Json.str ∘ clipWord))),
+        ("count", Lean.toJson ns.length), ("digest", Json.str d), ("trust", Json.str axiomsTrust)])
     ++ (if r.verdict == .refuted then
           [("datatypes", Json.str (match r.datatypes with
             | some ds => datatypesNoteOver ds | none => datatypesNote))] else [])
@@ -199,6 +222,17 @@ def Report.toText (r : Report) : String := Id.run do
   if r.small == some false then
     out := out ++ "Kernel replay: none; the certificate is not small (Certificate.isSmallK)\n"
   if let some k := r.skipped then out := out ++ s!"List rules: {k}\n"
+  if let some (ns, d) := r.axioms then
+    out := out ++ s!"Axioms: {ns.length} domain {if ns.length == 1 then "rule" else "rules"} ({axiomsText ns}), digest {d}; {axiomsTrust}\n"
+    match r.verdict, r.regime with
+    | .proven, some rg =>
+      return out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name} extended by the domain rules: by {rg.theoremNameUnder}, the data with the domain rules {rg.entailsName} the query (g ∪ R ⊨ q)."
+    | .inconsistent, some rg =>
+      let model := if rg == .rdfs then "RDFS model" else "OWL model"
+      return out ++ s!"Clash: {r.clash.getD ""}\nVerdict: INCONSISTENT. The verified checker accepted the clash certificate under {rg.name} extended by the domain rules: by {rg.clashTheoremNameUnder}, the data has no {model} that satisfies the domain rules."
+    | .refuted, some rg =>
+      return out ++ s!"Verdict: REFUTED. The verified model checker accepted the countermodel under {rg.name}, and it satisfies every domain rule, with {datatypesNote}: by {(rg.countermodelTheoremNameUnder).getD ""}, the data with the domain rules does not entail the query: ¬ (g ∪ R ⊨ q)."
+    | _, _ => pure ()
   match r.verdict, r.regime with
   | .proven, some rg =>
     match r.datatypes, r.view with

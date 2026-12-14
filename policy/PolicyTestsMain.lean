@@ -138,10 +138,29 @@ def usageErrors : IO (List String) := do
   let (c2, o2) ← Policy.Cli.run (["patterns", "--json"] ++ request "zz:ada" "ex:read" "ex:spec42" "ex:review")
   return expect "usage errors" (c1 == 3 && c2 == 3 && has o2 "unknown prefix zz") o2
 
+def nda (name : String) : String := ("../examples/domain-rules" / name : System.FilePath).toString
+
+-- @tg: verifies:: [[openspec:domain-rules#Policy decisions under domain rules#A domain rule grants a permission]] {level: e2e}
+-- @tg: verifies:: [[openspec:domain-rules#Policy decisions under domain rules#Evidence under domain rules needs them]] {level: e2e}
+/-- Alice is an NDA holder by the domain rule `nda-holder`: under `--axioms` her read of
+`ex:spec42` is PERMIT, by `decide_permit_sound_under`, and the decision lists the rules. Without
+`--axioms` the same evidence is rejected. -/
+def axiomsPermit : IO (List String) := do
+  let base := ["decide", "--policies", nda "policies.ttl", "--data", nda "data.nt",
+    "--permit", nda "alice-permit.json", "--absence", nda "alice-absence.json", "--json"] ++
+    request "ex:alice" "ex:read" "ex:spec42" "ex:review"
+  let (c1, o1) ← Policy.Cli.run (base ++ ["--axioms", nda "rules.n3"])
+  let (c2, o2) ← Policy.Cli.run base
+  let (c3, o3) ← Policy.Cli.run (base ++ ["--axioms", nda "rules-any-nda.n3"])
+  let ok := c1 == 0 && field o1 "theorem" == some (.str "decide_permit_sound_under") &&
+    ((field o1 "axioms").bind (·.getObjVal? "count" |>.toOption)) == some (toJson 2) &&
+    c2 == 2 && field o2 "decision" == some (.str "notDecided") && c3 == 2
+  return expect "permit under axioms" ok s!"{o1}\n{o2}\n{o3}"
+
 def main : IO UInt32 := do
   let fails := (← twoTargets) ++ (← unknownOperator) ++ (← valuelessConstant) ++
     (← dataCannotGrant) ++ (← denyJson) ++ (← permitAndEnvelope) ++ (← patternsForFinders) ++
-    (← graphForFinders) ++ (← mappingTable) ++ (← usageErrors)
+    (← graphForFinders) ++ (← mappingTable) ++ (← usageErrors) ++ (← axiomsPermit)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println (if fails.isEmpty then "leanrdf-policy tests: ok" else s!"leanrdf-policy tests: {fails.length} failure(s)")
   return if fails.isEmpty then 0 else 1

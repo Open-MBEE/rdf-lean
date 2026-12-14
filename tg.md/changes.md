@@ -467,3 +467,11 @@ F13: LeanRDF's checkers and MCP server without a Lean toolchain: release tarball
 Capability `distribution`. Depends on [[changes#add-mcp-server]]. Implemented on `feat/add-distribution`: `scripts/dist.sh`, `scripts/dist-smoke.sh`, `.github/workflows/release.yaml`, `Dockerfile`, `wrappers/python/`, `wrappers/typescript/`, and the CI job `dist`. See [[decisions#Release the checkers, not the Elpi tools]], [[decisions#Statically linked executables in a tarball]], [[decisions#Publish only on a tag push]], [[decisions#A container image without an entrypoint]], [[decisions#Wrappers spawn the command lines]] and [[simplifications#No Windows builds]].
 
 - status:: archived
+
+## add-domain-rules
+
+F14: domain rules as declared axioms. Users write Horn rules in an N3 subset, and every verdict that uses them is a theorem `g ∪ R ⊨ q` with `R` named in the envelope.
+
+Capability `domain-rules`, with changes to `certificate-check`, `entailment-decision`, `policy-decisions`, `mcp-server` and `distribution`. Depends on [[changes#add-policy-decisions]], [[changes#add-mcp-server]] and [[changes#add-distribution]]. Implemented on `feat/add-domain-rules`: entailment under domain rules and its checkers in `LeanRDF/` and `check/`, `--axioms` for `leanrdf-check`, `leanrdf-decide`, `leanrdf-policy decide` and `leanrdf-datalog`, the `axioms` argument of the MCP tools and the wrappers, and `examples/domain-rules/`. See [[decisions#Domain rules are trusted axioms]], [[decisions#N3 subset for domain rules]], [[decisions#Countermodels check domain rules over sorts]] and [[simplifications#An N3 subset for domain rules]].
+
+- status:: proposed

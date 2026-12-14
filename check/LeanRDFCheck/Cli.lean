@@ -47,10 +47,12 @@ structure Args where
   statements : Option System.FilePath := none
   view : Option String := none
   validAt : Option Int := none
+  /-- `--axioms`: a file of domain rules (`LeanRDF.DomainRules.parse`). -/
+  axioms : Option System.FilePath := none
 
 /-- The usage text. -/
 def usage : String :=
-  "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes xsd:integer,...] [--json] [--emit-envelope OUT.json] [--emit-lean OUT.lean]\n" ++
+  "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--axioms RULES.n3] [--datatypes xsd:integer,...] [--json] [--emit-envelope OUT.json] [--emit-lean OUT.lean]\n" ++
   "       leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]\n" ++
   "       leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…\n" ++
   "Checks a LeanRDF certificate with the verified checker. DATA and QUERY are N-Triples, or\n" ++
@@ -59,6 +61,8 @@ def usage : String :=
   "--datatypes checks under simple, rdf or rdfs over recognized XSD datatypes (xsd:string,\n" ++
   "xsd:integer, xsd:decimal, xsd:boolean, xsd:dateTime), modulo their values; a countermodel\n" ++
   "with --datatypes refutes over them.\n" ++
+  "--axioms checks under the regime extended by the domain rules of RULES.n3 (an N3 subset):\n" ++
+  "the verdict is g ∪ R ⊨ q, and it rests on those rules, which are trusted input.\n" ++
   "With --statements the data is the export of the statement records in the view, and the\n" ++
   "certificate's citations are checked. A VIEW is now, asof:T or history, then @MS for a\n" ++
   "valid-time point. impact prints impacted, holds, unknown (not strict) or rejected per certificate.\n" ++
@@ -89,6 +93,7 @@ where
     | "--emit-lean-tag" :: t :: rest => go { a with emitLeanTag := some t } rest
     | "--statements" :: p :: rest => go { a with statements := some p } rest
     | "--view" :: v :: rest => go { a with view := some v } rest
+    | "--axioms" :: p :: rest => go { a with axioms := some p } rest
     | "--valid-at" :: d :: rest =>
       match d.toInt? with
       | some d => go { a with validAt := some d } rest
@@ -152,6 +157,29 @@ def readGraph (what : String) (path : System.FilePath) : ExceptT String IO Graph
     match NTriples.parse src with
     | .ok g => return g
     | .error e => throw s!"{what} {path}:{e}"
+
+-- @tg: implements:: [[openspec:domain-rules#Domain rules option]]
+/-- Read a file of domain rules (`LeanRDF.DomainRules.parse`); errors carry the line and
+column. -/
+def readAxioms (path : System.FilePath) : ExceptT String IO (List Rule) := do
+  let src ← readText "axioms" path
+  match DomainRules.parse src with
+  | .ok R => return R
+  | .error e => throw s!"axioms {path}:{e}"
+
+/-- Read the domain rules of `--axioms`, if given, and check their names against the rules of
+the regime. -/
+def readAxiomsFor (regime : List Rule) : Option System.FilePath → ExceptT String IO (List Rule)
+  | none => pure []
+  | some p => do
+    let R ← readAxioms p
+    match DomainRules.checkNames regime R with
+    | .ok () => return R
+    | .error e => throw s!"axioms {p}: {e}"
+
+/-- The report fields of the domain rules of a check. -/
+def axiomsOf (supplied : Bool) (R : List Rule) : Option (List String × String) :=
+  if supplied then some (R.map (·.name), axiomsDigest R) else none
 
 private def need {α : Type} (what : String) : Option α → ExceptT String IO α
   | some x => pure x
@@ -223,6 +251,11 @@ def check (a : Args) : IO Report := do
       | none, _ => readGraph "query" (← need "query" a.query)
     if a.datatypes.isSome && !a.regime.hasOver then
       throw s!"--datatypes is checked under simple, rdf or rdfs, not {a.regime.name}"
+    if a.axioms.isSome && a.datatypes.isSome then
+      throw "--axioms is not checked with --datatypes"
+    if a.axioms.isSome && a.emitLean.isSome then
+      throw "--emit-lean replays certificates of the regimes, not under --axioms"
+    let R ← readAxiomsFor (a.regime.rulesFor g) a.axioms
     if c.clash.isSome && a.datatypes.isNone && a.regime.clashRules?.isNone then
       throw s!"clash certificates are checked under rdfs, owl or el, not {a.regime.name}"
     let gd ← match g.digest with
@@ -231,14 +264,14 @@ def check (a : Args) : IO Report := do
     let qd ← match q.digest with
       | .ok d => pure d
       | .error e => throw s!"query: {e}"
-    return (g, q, c, gd, qd) : ExceptT String IO (Graph × Graph × Certificate × String × String)).run
+    return (g, q, c, gd, qd, R) : ExceptT String IO (Graph × Graph × Certificate × String × String × List Rule)).run
   match r with
   | .error e => return { verdict := .inputError, regime := some a.regime, reason := some e }
-  | .ok (g, q, c, gd, qd) =>
+  | .ok (g, q, c, gd, qd, R) =>
     let isClash := c.clash.isSome
     -- the rule list and the regime name the envelope binds
     let (digest, regimeName) := match a.datatypes with
-      | none => (a.regime.digest, a.regime.name)
+      | none => (a.regime.digestUnder R, a.regime.name)
       | some ds => (rulesDigest (a.regime.rulesOver ds), a.regime.overName ds)
     let base : Report := { verdict := .proven, regime := some a.regime, dataTriples := some g.size,
                            datatypes := a.datatypes,
@@ -247,18 +280,23 @@ def check (a : Args) : IO Report := do
                            graphDigest := some gd, queryDigest := if isClash then none else some qd,
                            bound := if c.envelope.isSome then none else some false,
                            clash := c.clash.map (·.rule),
+                           axioms := axiomsOf a.axioms.isSome R,
                            skipped := let k := a.regime.skippedText g
                              if k.isEmpty then none else some k }
     let base ← match c.envelope with
       | none => pure base
       | some e =>
-        match e.verifyDigest g q digest regimeName with
+        match e.verifyUnder g q digest regimeName R with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
     let checked : Except String Unit := match oversizedRef? c, danglingGoal? c with
       | some why, _ => .error why
       | none, some why => .error why
       | none, none =>
+        if a.axioms.isSome then
+          if isClash then checkRegimeClashUnder a.regime R g c
+          else checkRegimeUnder a.regime R g q c
+        else
         match a.datatypes, isClash with
         | none, true => checkRegimeClash a.regime g c
         | none, false => checkRegime a.regime g q c
@@ -276,7 +314,10 @@ def check (a : Args) : IO Report := do
       let some out := a.emitEnvelope | return accepted
       let thm := (accepted.theoremName).getD ""
       let rulesRef : RulesRef := ⟨regimeName, digest⟩
-      let env : Envelope := ⟨gd, qd, rulesRef, regimeName, checkerName, LeanRDF.toolchain, thm⟩
+      let env : Envelope :=
+        { graph := gd, query := qd, rules := rulesRef, regime := regimeName,
+          checker := checkerName, toolchain := LeanRDF.toolchain, thm := thm,
+          axioms := if a.axioms.isSome then some (AxiomsRef.ofRules R) else none }
       let c2 := { c with version := 2, envelope := some env }
       match ← (IO.FS.writeFile out (c2.render ++ "\n")).toBaseIO with
       | .ok () => return { accepted with emitted := some out.toString }
@@ -298,6 +339,9 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
       | .error e => throw s!"countermodel {path}: {clip e}"
     unless m.regime == cr do
       throw s!"the countermodel is for {m.regime.name}, not {cr.name}"
+    if a.axioms.isSome && a.datatypes.isSome then
+      throw "--axioms is not checked with --datatypes"
+    let R ← readAxiomsFor (a.regime.rulesFor g) a.axioms
     -- a countermodel that names its datatypes is checked over exactly those
     match a.datatypes with
     | none =>
@@ -308,25 +352,28 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
         throw s!"the countermodel is over {datatypesText (Xsd.DType.canon m.datatypes)}, not {datatypesText ds}"
     let gd ← match g.digest with | .ok d => pure d | .error e => throw s!"data: {e}"
     let qd ← match q.digest with | .ok d => pure d | .error e => throw s!"query: {e}"
-    return (g, q, m, cr, gd, qd) : ExceptT String IO _).run
+    return (g, q, m, cr, gd, qd, R) : ExceptT String IO _).run
   match r with
   | .error e => return { verdict := .inputError, regime := some a.regime, reason := some e }
-  | .ok (g, q, m, cr, gd, qd) =>
+  | .ok (g, q, m, cr, gd, qd, R) =>
     let base : Report := { verdict := .refuted, regime := some a.regime, dataTriples := some g.size,
                            queryTriples := some q.size, graphDigest := some gd, queryDigest := some qd,
                            sorts := some m.model.n, datatypes := a.datatypes,
+                           axioms := axiomsOf a.axioms.isSome R,
                            bound := if m.envelope.isSome then none else some false }
     let (digest, regimeName) := match a.datatypes with
-      | none => (a.regime.digest, a.regime.name)
+      | none => (a.regime.digestUnder R, a.regime.name)
       | some ds => (rulesDigest (a.regime.rulesOver ds), a.regime.overName ds)
     let base ← match m.envelope with
       | none => pure base
       | some e =>
-        match e.verifyDigest g q digest regimeName with
+        match e.verifyUnder g q digest regimeName R with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
     let checked := match a.datatypes with
-      | none => Model.checkCountermodel cr g q m.model
+      | none =>
+        if a.axioms.isSome then Model.checkCountermodelUnder cr R g q m.model
+        else Model.checkCountermodel cr g q m.model
       | some ds => Model.checkCountermodelOver ds cr g q m.model
     match checked with
     | .ok () => return base
@@ -368,6 +415,7 @@ def checkMemory (a : Args) (path : System.FilePath) : IO Report := do
   let r ← (do
     if a.data.isSome then throw "--statements is given in place of --data, not with it"
     if a.datatypes.isSome then throw "--datatypes is not checked against statement records"
+    if a.axioms.isSome then throw "--axioms is not checked against statement records"
     let sg ← readStatements path
     let v ← readView "--view" (a.view.getD "now")
     let v := match a.validAt with | some d => { v with valid := .at d } | none => v
@@ -413,8 +461,9 @@ def checkMemory (a : Args) (path : System.FilePath) : IO Report := do
       let accepted := { base with mapping := mc.cert.mapping }
       let some out := a.emitEnvelope | return accepted
       let rules : RulesRef := ⟨a.regime.name, a.regime.digest⟩
-      let env : Envelope := ⟨ed, qd, rules, a.regime.name, checkerName, LeanRDF.toolchain,
-        a.regime.memTheoremName⟩
+      let env : Envelope :=
+        { graph := ed, query := qd, rules := rules, regime := a.regime.name,
+          checker := checkerName, toolchain := LeanRDF.toolchain, thm := a.regime.memTheoremName }
       let mc2 := { mc with cert := { mc.cert with version := 2, envelope := some env } }
       match ← (IO.FS.writeFile out (mc2.render { view := some v, exportDigest := some ed } ++ "\n")).toBaseIO with
       | .ok () => return { accepted with emitted := some out.toString }

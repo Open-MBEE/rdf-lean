@@ -91,18 +91,18 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
   check: { exe: "leanrdf-check", command: [], params: [
     p("data", "--data", "path"), p("statements", "--statements", "path"), p("view", "--view", "text"),
     p("valid_at", "--valid-at", "int"), p("query", "--query", "path"), p("cert", "--cert", "path", true),
-    p("regime", "--rules", RULES5), p("datatypes", "--datatypes", "joined")] },
+    p("regime", "--rules", RULES5), p("datatypes", "--datatypes", "joined"), p("axioms", "--axioms", "path")] },
   check_countermodel: { exe: "leanrdf-check", command: [], params: [
     p("data", "--data", "path", true), p("query", "--query", "path", true),
     p("countermodel", "--countermodel", "path", true), p("regime", "--rules", RULES3),
-    p("datatypes", "--datatypes", "joined")] },
+    p("datatypes", "--datatypes", "joined"), p("axioms", "--axioms", "path")] },
   impact: { exe: "leanrdf-check", command: ["impact"], params: [
     p("statements", "--statements", "path", true), p("from", "--from", "text", true), p("to", "--to", "text", true),
     p("regime", "--rules", RULES5), p("certificates", null, "repeated", true)] },
   entail: { exe: "leanrdf-decide", command: [], params: [
     p("data", "--data", "path", true), p("query", "--query", "path", true), p("regime", "--rules", RULES3),
     p("evidence", "--evidence", "path"), p("max_triples", "--max-triples", "nat"),
-    p("max_assignments", "--max-assignments", "nat")] },
+    p("max_assignments", "--max-assignments", "nat"), p("axioms", "--axioms", "path")] },
   validate: { exe: "leanrdf-shacl", command: ["validate"], params: [
     p("data", "--data", "path", true), p("shapes", "--shapes", "path", true)] },
   query: { exe: "leanrdf-sparql", command: ["query"], params: [
@@ -117,7 +117,8 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
     p("policies", "--policies", "path", true), p("data", "--data", "path", true), p("agent", "--agent", "text", true),
     p("action", "--action", "text", true), p("target", "--target", "text", true),
     p("purpose", "--purpose", "text", true), p("permit", "--permit", "path"), p("absence", "--absence", "path"),
-    p("deny", "--deny", "path"), p("clash", "--clash", "path"), p("prefixes", "--prefix", "repeated")] },
+    p("deny", "--deny", "path"), p("clash", "--clash", "path"), p("prefixes", "--prefix", "repeated"),
+    p("axioms", "--axioms", "path")] },
 };
 
 function strings(key: string, v: unknown): string[] {
@@ -251,6 +252,8 @@ export interface CheckArgs {
   query?: string;
   regime?: (typeof RULES5)[number];
   datatypes?: string[];
+  /** Domain rules (an N3 rules file), trusted input: the verdict is about the data with them. */
+  axioms?: string;
 }
 
 /**
@@ -267,6 +270,8 @@ export interface CountermodelArgs {
   countermodel: string;
   regime?: (typeof RULES3)[number];
   datatypes?: string[];
+  /** Domain rules (an N3 rules file), trusted input: the verdict is about the data with them. */
+  axioms?: string;
 }
 
 /**
@@ -300,6 +305,8 @@ export interface EntailArgs {
   evidence?: string;
   max_triples?: number;
   max_assignments?: number;
+  /** Domain rules (an N3 rules file), trusted input: the verdict is about the data with them. */
+  axioms?: string;
 }
 
 /**
@@ -370,6 +377,8 @@ export interface PolicyDecideArgs {
   deny?: string;
   clash?: string;
   prefixes?: string[];
+  /** Domain rules (an N3 rules file), trusted input: the verdict is about the data with them. */
+  axioms?: string;
 }
 
 /**

@@ -3137,3 +3137,45 @@ The Python and TypeScript wrappers build each command line from the MCP server's
 - motivated_by:: [[decisions#Only input errors are tool errors]] {weight: primary}
 - motivated_by:: [[decisions#One verdict vocabulary for every tool]] {weight: secondary}
 - introduced_by:: [[changes#add-distribution]]
+
+## Domain rules are trusted axioms
+
+User rules are axioms of the interpretations: entailment under them is `∀ I, regime I → SatisfiesRules R → I ⊨ g → I ⊨ q`, and every verdict names them as trusted input.
+
+**Context.** Business rules ("a contractor with an active NDA may read design documents") are outside every W3C semantics. Baking them into the data hides what a verdict rests on; proving them is not possible, because they are definitions.
+
+**Decision.** `SatisfiesRule`, `SatisfiesRules` and `SimpleEntailsUnder`, `RDFEntailsUnder`, `RDFSEntailsUnder`, `OWLEntailsUnder`. A rule of `R` is sound in the class "regime and `R`" by definition (`Rule.soundIn_satisfies`), so the existing checkers, run with `regimeRules ++ R`, prove `g ∪ R ⊨ q` (`checkQuery_sound_under` and the others). The envelope carries `axioms` (names and the digest of the canonical rule text) and the digest of the regime extended by `R`; `Envelope.verifyUnder` rejects any mismatch. Text and JSON verdicts list the rules with "trusted input: the verdict rests on these domain rules, which are assumed, not proven". With `R = []` everything is the regime's (`rdfsEntailsUnder_nil`, `checkQuery_under_nil`, `rulesDigestUnder_nil`). Rejected: encoding rules as OWL axioms, which cannot express most of them and would still be trusted; materializing them into the data.
+
+**Consequences.** Trust moves to the rules, and the verdict says so. A certificate cannot be checked under other rules than the ones it was found with. Every existing certificate and digest is unchanged.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
+- motivated_by:: [[decisions#Rules digest from a canonical rendering]] {weight: primary}
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]] {weight: secondary}
+- introduced_by:: [[changes#add-domain-rules]]
+
+## N3 subset for domain rules
+
+Domain rules are written as N3 rules, `{ body } => { head } .` with a `# name:` comment, read with the Turtle parser.
+
+**Context.** Users need one syntax for rules over RDF terms: IRIs, prefixed names, literals with datatypes. A rule must have a name for the certificate's nodes and the envelope.
+
+**Decision.** `LeanRDF/Parse/Rules/N3.lean`: `@prefix` and `@base`, `?v` variables (mapped to a reserved IRI namespace so the Turtle parser reads each block), exactly one head triple, and the six `math:` comparisons as `Guard.valueCompare`. Unsafe rules, blank nodes, missing or duplicate names and names of regime rules are refused, with line and column. Input is bounded (10,000 rules, 64 body patterns, the N-Triples term depth). Rejected: a Datalog syntax, which needs its own terms for IRIs and literals; SWRL or SHACL rules, which are heavier and have no small Horn subset that maps one to one to `Rule`.
+
+**Consequences.** Rules files are readable by N3 reasoners (EYE) and by LeanRDF alike; the parser reuses the Turtle term grammar and its errors.
+
+- motivated_by:: [[constraints#Notation3 rules]] {weight: primary}
+- motivated_by:: [[constraints#Turtle grammar]] {weight: secondary}
+- introduced_by:: [[changes#add-domain-rules]]
+
+## Countermodels check domain rules over sorts
+
+A countermodel under domain rules is accepted when `checkCountermodel` accepts it and every rule holds over its sorts, for every assignment of the rule's variables, with guards ignored.
+
+**Context.** A REFUTED verdict under `R` needs a model of the regime that also satisfies `R`. Presentations interpret terms by sorts; comparisons need literal values, which a sort does not carry.
+
+**Decision.** `checkRulesModel` (`ruleOK_sound`): a rule holds if, for every assignment over the sorts, a body that holds implies a head that holds, with guards dropped. Dropping a guard only weakens the body, so acceptance is sound; a model that satisfies a rule only because a comparison fails is rejected. The rule check has its own budget. `leanrdf-decide` answers UNKNOWN (`incomplete under domain rules`) when no candidate passes. Rejected: evaluating guards over sorts, which needs the value of each literal sort for a small gain.
+
+**Consequences.** REFUTED under domain rules is sound (`checkCountermodelUnder_sound_rdfs`); some non-entailments with comparisons are UNKNOWN.
+
+- motivated_by:: [[decisions#Domain rules are trusted axioms]] {weight: primary}
+- introduced_by:: [[changes#add-domain-rules]]

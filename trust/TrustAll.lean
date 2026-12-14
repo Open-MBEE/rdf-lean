@@ -8,6 +8,7 @@ import LeanRDF.Canon.Sha256
 import LeanRDF.Cert.Check
 import LeanRDF.Cert.Clash
 import LeanRDF.Cert.Datalog
+import LeanRDF.Cert.DomainRules
 import LeanRDF.Cert.Envelope
 import LeanRDF.Cert.Json
 import LeanRDF.Cert.Kernel
@@ -25,11 +26,13 @@ import LeanRDF.Core.Triple
 import LeanRDF.Core.Vocab
 import LeanRDF.Entailment.Clash
 import LeanRDF.Entailment.Derivation
+import LeanRDF.Entailment.DomainRules
 import LeanRDF.Entailment.Rule
 import LeanRDF.Entailment.Rules
 import LeanRDF.Entailment.Soundness
 import LeanRDF.Model.Canonical
 import LeanRDF.Model.Check
+import LeanRDF.Model.DomainRules
 import LeanRDF.Model.Index
 import LeanRDF.Model.Interp
 import LeanRDF.Model.Json
@@ -40,6 +43,7 @@ import LeanRDF.Parse.NQuads.Serializer
 import LeanRDF.Parse.NTriples.Chars
 import LeanRDF.Parse.NTriples.Parser
 import LeanRDF.Parse.NTriples.Serializer
+import LeanRDF.Parse.Rules.N3
 import LeanRDF.Parse.TriG.Parser
 import LeanRDF.Parse.Turtle.Iri
 import LeanRDF.Parse.Turtle.Parser
@@ -61,6 +65,7 @@ import Tests.Canon.W3C
 import Tests.Cert.Axioms
 import Tests.Cert.Check
 import Tests.Cert.Clash
+import Tests.Cert.DomainRules
 import Tests.Cert.Envelope
 import Tests.Cert.Kernel
 import Tests.Core.Axioms
@@ -200,6 +205,7 @@ import StatementsTests.Scenarios
 -- LeanRDFCheck (check)
 import LeanRDFCheck
 import LeanRDFCheck.Cli
+import LeanRDFCheck.DomainRules
 import LeanRDFCheck.Emit
 import LeanRDFCheck.Kernel
 import LeanRDFCheck.Regime
@@ -240,6 +246,7 @@ import LeanRDFDecide.CheckOk
 import LeanRDFDecide.Clash
 import LeanRDFDecide.Cli
 import LeanRDFDecide.Complete
+import LeanRDFDecide.DomainRules
 import LeanRDFDecide.Decide
 import LeanRDFDecide.Fragment
 import LeanRDFDecide.Instance

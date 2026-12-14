@@ -30,4 +30,14 @@ namespace LeanRDF.Policy.Tests
 /-- info: 'LeanRDF.Model.countermodelFailure_eq_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Model.countermodelFailure_eq_spec
 
+-- @tg: verifies:: [[openspec:domain-rules#Policy decisions under domain rules#Decision theorems under domain rules are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Policy.decide_permit_sound_under' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decide_permit_sound_under
+/-- info: 'LeanRDF.Policy.decide_deny_sound_under' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decide_deny_sound_under
+/-- info: 'LeanRDF.Policy.permit_consistent_under' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms permit_consistent_under
+/-- info: 'LeanRDF.Policy.decide_inconsistent_sound_under' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decide_inconsistent_sound_under
+
 end LeanRDF.Policy.Tests

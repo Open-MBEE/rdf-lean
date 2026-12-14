@@ -4,6 +4,7 @@ import LeanRDFDecide.Clash
 import LeanRDFDecide.Certify
 import LeanRDFDecide.Seeds
 import LeanRDFDecide.Decide
+import LeanRDFDecide.DomainRules
 import LeanRDFDecide.Fragment
 import LeanRDFDecide.Cli
 import LeanRDFDecide.CheckOk

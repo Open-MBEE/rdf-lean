@@ -1,0 +1,2 @@
+axioms unsafe.n3:4:1: unsafe rule everyone-reads-everything: the head variable ?d does not occur in a body pattern
+# exit 3

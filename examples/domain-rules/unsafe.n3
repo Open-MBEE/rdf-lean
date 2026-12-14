@@ -1,0 +1,4 @@
+# An unsafe rule: ?d occurs in the head but in no body pattern, so it is rejected.
+@prefix ex: <http://example.org/> .
+# name: everyone-reads-everything
+{ ?x a ex:Contractor . } => { ?x ex:mayRead ?d . } .

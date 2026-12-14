@@ -69,9 +69,11 @@ In the test suite:
 ## The command line
 
 ```text
-leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--json]
+leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--axioms RULES.n3] [--json]
                [--evidence OUT.json] [--max-triples N] [--max-assignments N]
 ```
+
+With `--axioms RULES.n3` it decides `g ∪ R ⊨ q` for the domain rules `R` (see [Domain rules](/docs/domain-rules/)): it saturates under the regime's rules followed by `R` (`decideUnderWithin`), and a countermodel must also satisfy every rule of `R`, or the answer is UNKNOWN with the reason kind `incomplete under domain rules`. There is no fragment and no completeness theorem under domain rules; PROVEN, REFUTED and INCONSISTENT keep their soundness theorems (`decideUnderWithin_proven`, `_refuted`, `_inconsistent`), relative to `R`.
 
 The exit codes are those of `leanrdf-check`: 0 proven, 1 unknown, 3 input error, 4 inconsistent, 5 refuted. The report names the theorem and says whether the input is in the fragment. When the input is outside the fragment, it also names the first condition that fails.
 

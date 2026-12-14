@@ -46,4 +46,12 @@ open Cert
 /-- info: 'LeanRDF.Decide.checkCountermodel_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms checkCountermodel_ok
 
+-- @tg: verifies:: [[openspec:domain-rules#Deciding under domain rules#Decision theorems under domain rules are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Decide.decideUnderWithin_proven' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decideUnderWithin_proven
+/-- info: 'LeanRDF.Decide.decideUnderWithin_refuted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decideUnderWithin_refuted
+/-- info: 'LeanRDF.Decide.decideUnderWithin_inconsistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decideUnderWithin_inconsistent
+
 end LeanRDF.Decide.Tests

@@ -80,12 +80,13 @@ TOOLS: Dict[str, Tuple[str, Tuple[str, ...], Tuple[_P, ...], Dict[str, Tuple[str
         ("data", "--data", "path", False), ("statements", "--statements", "path", False),
         ("view", "--view", "text", False), ("valid_at", "--valid-at", "int", False),
         ("query", "--query", "path", False), ("cert", "--cert", "path", True),
-        ("regime", "--rules", "enum", False), ("datatypes", "--datatypes", "joined", False)),
+        ("regime", "--rules", "enum", False), ("datatypes", "--datatypes", "joined", False),
+        ("axioms", "--axioms", "path", False)),
         {"regime": _RULES5}),
     "check_countermodel": ("leanrdf-check", (), (
         ("data", "--data", "path", True), ("query", "--query", "path", True),
         ("countermodel", "--countermodel", "path", True), ("regime", "--rules", "enum", False),
-        ("datatypes", "--datatypes", "joined", False)),
+        ("datatypes", "--datatypes", "joined", False), ("axioms", "--axioms", "path", False)),
         {"regime": _RULES3}),
     "impact": ("leanrdf-check", ("impact",), (
         ("statements", "--statements", "path", True), ("from", "--from", "text", True),
@@ -96,7 +97,8 @@ TOOLS: Dict[str, Tuple[str, Tuple[str, ...], Tuple[_P, ...], Dict[str, Tuple[str
         ("data", "--data", "path", True), ("query", "--query", "path", True),
         ("regime", "--rules", "enum", False), ("evidence", "--evidence", "path", False),
         ("max_triples", "--max-triples", "nat", False),
-        ("max_assignments", "--max-assignments", "nat", False)),
+        ("max_assignments", "--max-assignments", "nat", False),
+        ("axioms", "--axioms", "path", False)),
         {"regime": _RULES3}),
     "validate": ("leanrdf-shacl", ("validate",), (
         ("data", "--data", "path", True), ("shapes", "--shapes", "path", True)), {}),
@@ -116,7 +118,7 @@ TOOLS: Dict[str, Tuple[str, Tuple[str, ...], Tuple[_P, ...], Dict[str, Tuple[str
         ("target", "--target", "text", True), ("purpose", "--purpose", "text", True),
         ("permit", "--permit", "path", False), ("absence", "--absence", "path", False),
         ("deny", "--deny", "path", False), ("clash", "--clash", "path", False),
-        ("prefixes", "--prefix", "repeated", False)),
+        ("prefixes", "--prefix", "repeated", False), ("axioms", "--axioms", "path", False)),
         {}),
 }
 
@@ -226,28 +228,31 @@ def call(tool: str, *, bin_dir: Optional[PathLike] = None, cwd: Optional[PathLik
 
 def check(*, cert: PathLike, data: Optional[PathLike] = None, statements: Optional[PathLike] = None,
           view: Optional[str] = None, valid_at: Optional[int] = None, query: Optional[PathLike] = None,
-          regime: Optional[str] = None, datatypes: Optional[Sequence[str]] = None, **opts: Any) -> Verdict:
+          regime: Optional[str] = None, datatypes: Optional[Sequence[str]] = None,
+          axioms: Optional[PathLike] = None, **opts: Any) -> Verdict:
     """Check a certificate with ``leanrdf-check``, which never searches.
 
     ``proven`` (0): the data entails the query under ``regime`` (simple, rdf, rdfs, owl, el), by
     ``theorem``. ``inconsistent`` (4): a clash certificate was accepted, the data has no model.
     ``rejected`` (2): the certificate was not accepted, which proves nothing either way.
     With ``statements`` (and ``view``, ``valid_at``) in place of ``data``, a memory certificate.
+    ``axioms``: an N3 file of domain rules, trusted input; the verdict is then about the data with
+    them (``g ∪ R ⊨ q``), and ``raw["axioms"]`` lists them.
     ``unknown`` never means ``refuted``. Raises :class:`LeanRDFInputError` on exit 3 only."""
     return call("check", cert=cert, data=data, statements=statements, view=view, valid_at=valid_at,
-                query=query, regime=regime, datatypes=datatypes, **opts)
+                query=query, regime=regime, datatypes=datatypes, axioms=axioms, **opts)
 
 
 def check_countermodel(*, data: PathLike, query: PathLike, countermodel: PathLike,
                        regime: Optional[str] = None, datatypes: Optional[Sequence[str]] = None,
-                       **opts: Any) -> Verdict:
+                       axioms: Optional[PathLike] = None, **opts: Any) -> Verdict:
     """Check a countermodel with ``leanrdf-check --countermodel``.
 
     ``refuted`` (5): the data does NOT entail the query (simple, rdf or rdfs). ``rejected`` (2):
     the countermodel was not accepted, which proves nothing. ``unknown`` never means ``refuted``.
     Raises :class:`LeanRDFInputError` on exit 3 only."""
     return call("check_countermodel", data=data, query=query, countermodel=countermodel,
-                regime=regime, datatypes=datatypes, **opts)
+                regime=regime, datatypes=datatypes, axioms=axioms, **opts)
 
 
 def impact(*, statements: PathLike, from_: str, to: str, certificates: Sequence[PathLike],
@@ -264,15 +269,17 @@ def impact(*, statements: PathLike, from_: str, to: str, certificates: Sequence[
 
 def entail(*, data: PathLike, query: PathLike, regime: Optional[str] = None,
            evidence: Optional[PathLike] = None, max_triples: Optional[int] = None,
-           max_assignments: Optional[int] = None, **opts: Any) -> Verdict:
+           max_assignments: Optional[int] = None, axioms: Optional[PathLike] = None,
+           **opts: Any) -> Verdict:
     """Decide simple, RDF or RDFS entailment with ``leanrdf-decide``.
 
     ``proven`` (0) with an accepted certificate, ``refuted`` (5) with an accepted countermodel,
     ``inconsistent`` (4), or ``unknown`` (1): a limit was hit or the input is outside the
     complete fragment. ``unknown`` never means ``refuted``: it is not a no. ``evidence`` writes
-    the certificate or countermodel to that path. Raises :class:`LeanRDFInputError` on exit 3 only."""
+    the certificate or countermodel to that path. ``axioms``: domain rules (N3, trusted input)
+    the decision is relative to. Raises :class:`LeanRDFInputError` on exit 3 only."""
     return call("entail", data=data, query=query, regime=regime, evidence=evidence,
-                max_triples=max_triples, max_assignments=max_assignments, **opts)
+                max_triples=max_triples, max_assignments=max_assignments, axioms=axioms, **opts)
 
 
 def validate(*, data: PathLike, shapes: PathLike, **opts: Any) -> Verdict:
@@ -311,13 +318,15 @@ def gate(*, store: PathLike, add: PathLike, shapes: PathLike, tx: int, first_eid
 def policy_decide(*, policies: PathLike, data: PathLike, agent: str, action: str, target: str,
                   purpose: str, permit: Optional[PathLike] = None, absence: Optional[PathLike] = None,
                   deny: Optional[PathLike] = None, clash: Optional[PathLike] = None,
-                  prefixes: Optional[Sequence[str]] = None, **opts: Any) -> Verdict:
+                  prefixes: Optional[Sequence[str]] = None, axioms: Optional[PathLike] = None,
+                  **opts: Any) -> Verdict:
     """Decide an agent's tool call against a policy base with ``leanrdf-policy decide``.
 
     ``raw["decision"]``: ``permit`` (verdict ``proven``, 0), ``deny`` (``refuted``, 5) or
     ``not-decided`` (``unknown``, 1: refuse the call, but it is neither a permit nor a deny;
     ``unknown`` never means ``refuted``); ``inconsistent`` (4); ``rejected`` (2) evidence.
+    ``axioms``: domain rules (N3, trusted input) the decision is relative to.
     Raises :class:`LeanRDFInputError` on exit 3 only."""
     return call("policy_decide", policies=policies, data=data, agent=agent, action=action,
                 target=target, purpose=purpose, permit=permit, absence=absence, deny=deny,
-                clash=clash, prefixes=prefixes, **opts)
+                clash=clash, prefixes=prefixes, axioms=axioms, **opts)

@@ -1,6 +1,7 @@
 import LeanRDFCheck.Cli
 import LeanRDFPolicy.Shapes
 import LeanRDFPolicy.Auto
+import LeanRDFPolicy.DomainRules
 
 /-!
 # The `leanrdf-policy` command line
@@ -41,15 +42,18 @@ structure Args where
   prefixes : List (String × String) := []
   out : Option System.FilePath := none
   json : Bool := false
+  /-- `--axioms`: domain rules the decision is made under. -/
+  axioms : Option System.FilePath := none
 
 /-- The usage text. -/
 def usage : String :=
-  "usage: leanrdf-policy decide --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--permit C.json] [--absence M.json] [--deny C.json] [--clash C.json] [--prefix p=IRI]... [--json]\n" ++
+  "usage: leanrdf-policy decide --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--axioms RULES.n3] [--permit C.json] [--absence M.json] [--deny C.json] [--clash C.json] [--prefix p=IRI]... [--json]\n" ++
   "       leanrdf-policy patterns --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out DIR]\n" ++
   "       leanrdf-policy graph --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out FILE]\n" ++
   "Decides a tool call against a policy base with the verified checkers: PERMIT needs a certificate\n" ++
   "for the permission pattern and a countermodel for the prohibition pattern; DENY a certificate\n" ++
   "for the prohibition pattern. patterns and graph write the patterns and the decision graph for finders.\n" ++
+  "--axioms decides over the decision graph and the domain rules of RULES.n3, which are trusted input.\n" ++
   "Exit codes: 0 permit, 1 not decided, 2 evidence rejected, 3 input error, 4 inconsistent, 5 deny."
 
 /-- Read the arguments; `.error` carries the message. -/
@@ -77,6 +81,7 @@ where
       | _ => .error s!"--prefix expects p=IRI, not {v}"
     | "--out" :: p :: rest => go { a with out := some p } rest
     | "--json" :: rest => go { a with json := true } rest
+    | "--axioms" :: p :: rest => go { a with axioms := some p } rest
     | arg :: _ => .error s!"unexpected argument {arg}"
 
 /-- The prefixes every command knows. -/
@@ -218,6 +223,8 @@ structure Outcome where
   evidence : List (String × String)
   triples : Nat
   facts : Nat
+  /-- The domain rules of a decision under `--axioms`: their names and digest. -/
+  axioms : Option (List String × String) := none
 
 def Outcome.exitCode (o : Outcome) : UInt32 :=
   match o.decision with
@@ -242,6 +249,13 @@ def decisionText : Decision → String
   | .inconsistent => "Decision: INCONSISTENT. By decide_inconsistent_sound, the decision graph has no RDFS model, so nothing about the request is meaningful."
   | .notDecided _ => "Decision: NOT DECIDED. The evidence proves neither a permit nor a deny; a guard refuses the call."
 
+/-- The decision under domain rules as text: every theorem is relative to the rules. -/
+def decisionTextUnder : Decision → String
+  | .permit => "Decision: PERMIT. By decide_permit_sound_under, the decision graph with the domain rules RDFS-entails the permission pattern and not the prohibition pattern; by permit_consistent_under, it has an RDFS model that satisfies the rules."
+  | .deny => "Decision: DENY. By decide_deny_sound_under, the decision graph with the domain rules RDFS-entails the prohibition pattern: a prohibition applies, and it overrides every permission."
+  | .inconsistent => "Decision: INCONSISTENT. By decide_inconsistent_sound_under, no RDFS model of the decision graph satisfies the domain rules, so nothing about the request is meaningful."
+  | .notDecided _ => "Decision: NOT DECIDED. The evidence proves neither a permit nor a deny under the domain rules; a guard refuses the call."
+
 -- @tg: implements:: [[openspec:policy-decisions#Policy command line]]
 /-- Decide over the checked input with the evidence the flags name. -/
 def runDecide (a : Args) (i : Input) : IO (Except String Outcome) := do
@@ -250,15 +264,20 @@ def runDecide (a : Args) (i : Input) : IO (Except String Outcome) := do
     let absence ← ExceptT.mk (readModel absenceWhat a.absence)
     let deny ← ExceptT.mk (readCert denyWhat a.deny)
     let clash ← ExceptT.mk (readCert clashWhat a.clash)
-    return (permit, absence, deny, clash) : ExceptT String IO _).run
+    let Ax ← Check.Cli.readAxiomsFor RDFS.rdfsRules a.axioms
+    return (permit, absence, deny, clash, Ax) : ExceptT String IO _).run
   match r with
   | .error e => return .error e
-  | .ok (permit, absence, deny, clash) =>
+  | .ok (permit, absence, deny, clash, Ax) =>
   let R := i.request
   let G := decisionGraph i.policies i.data R
   let ev : Evidence := { permit := permit.value, absence := absence.value, deny := deny.value,
                          clash := clash.value }
-  let d := decideOn G R ev
+  let under := a.axioms.isSome
+  let acceptC := if under then acceptCertUnder Ax G else acceptCert G
+  let acceptA := if under then acceptAbsenceUnder Ax G else acceptAbsence G
+  let acceptK := if under then acceptClashUnder Ax G else acceptClash G
+  let d := if under then decideOnUnder Ax G R ev else decideOn G R ev
   let screened := [clash.screened, deny.screened, permit.screened, absence.screened].filterMap id
   let reasons := match d with | .notDecided rs => screened ++ rs | _ => screened
   let status (r : Option (Except String Unit)) (screen : Option Reason) (detail : String) :
@@ -286,13 +305,14 @@ def runDecide (a : Args) (i : Input) : IO (Except String Outcome) := do
   let pp := pattern .permission R
   let pn := pattern .prohibition R
   let evidence := [
-    ("permit", status (ev.permit.map (acceptCert G pp)) permit.screened (certDetail ev.permit)),
-    ("absence", status (ev.absence.map (acceptAbsence G pn none)) absence.screened (modelDetail ev.absence)),
-    ("deny", status (ev.deny.map (acceptCert G pn)) deny.screened (certDetail ev.deny)),
-    ("clash", status (ev.clash.map (acceptClash G)) clash.screened (certDetail ev.clash))].filterMap
+    ("permit", status (ev.permit.map (acceptC pp)) permit.screened (certDetail ev.permit)),
+    ("absence", status (ev.absence.map (acceptA pn none)) absence.screened (modelDetail ev.absence)),
+    ("deny", status (ev.deny.map (acceptC pn)) deny.screened (certDetail ev.deny)),
+    ("clash", status (ev.clash.map acceptK) clash.screened (certDetail ev.clash))].filterMap
       fun (k, v) => v.map (k, ·)
   return .ok { decision := d, reasons, evidence, triples := G.size,
-               facts := (valueFacts (baseGraph i.policies i.data R)).length }
+               facts := (valueFacts (baseGraph i.policies i.data R)).length,
+               axioms := Check.Cli.axiomsOf under Ax }
 
 def evidenceName : String → String
   | "permit" => "Permission certificate"
@@ -352,9 +372,14 @@ def run (args : List String) : IO (UInt32 × String) := do
     | .ok o =>
     let code := o.exitCode
     if a.json then
-      return (code, (Json.mkObj [("decision", Json.str o.decision.name),
+      let thm := if o.axioms.isSome then theoremOfUnder o.decision else theoremOf o.decision
+      return (code, (Json.mkObj <| [("decision", Json.str o.decision.name),
         ("verdict", Json.str (verdictName code)), ("exit", code.toNat),
-        ("theorem", match theoremOf o.decision with | some t => Json.str t | none => Json.null),
+        ("theorem", match thm with | some t => Json.str t | none => Json.null)] ++
+        (match o.axioms with
+         | some (ns, d) => [("axioms", Json.mkObj [("rules", Json.arr (ns.toArray.map (Json.str ∘ clipWord))),
+             ("count", ns.length), ("digest", Json.str d), ("trust", Json.str axiomsTrust)])]
+         | none => []) ++ [
         ("reasons", Json.arr (o.reasons.map (Json.str ·.text)).toArray),
         ("evidence", Json.mkObj (o.evidence.map fun (k, v) => (k, Json.str v))),
         ("triples", o.triples), ("valueFacts", o.facts)]).compress)
@@ -362,6 +387,10 @@ def run (args : List String) : IO (UInt32 × String) := do
       s!"Decision graph: {o.triples} triples, {o.facts} value {if o.facts == 1 then "fact" else "facts"}; the policy base conforms to the policy shapes"]
     let evLines := o.evidence.map fun (k, v) => s!"{evidenceName k}: {v}"
     let reasonLines := o.reasons.map (s!"  Reason: " ++ ·.text)
-    return (code, "\n".intercalate (head ++ evLines ++ reasonLines ++ [decisionText o.decision]))
+    let axLines := match o.axioms with
+      | some (ns, d) => [s!"Axioms: {ns.length} domain {if ns.length == 1 then "rule" else "rules"} ({axiomsText ns}), digest {d}; {axiomsTrust}"]
+      | none => []
+    let final := if o.axioms.isSome then decisionTextUnder o.decision else decisionText o.decision
+    return (code, "\n".intercalate (head ++ axLines ++ evLines ++ reasonLines ++ [final]))
 
 end LeanRDF.Policy.Cli

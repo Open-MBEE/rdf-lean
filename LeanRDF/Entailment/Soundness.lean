@@ -535,6 +535,29 @@ theorem Derives.sound_graph_simple {g q : Graph} (μ : BlankNode → Term)
   exact ⟨s', p', o', denote_safe I A μ (isObject_of_isSubject hws) hs hrs, hp',
     denote_safe I A μ hwo ho hro, hP, he⟩
 
+/-- Soundness for well-formed graph queries in any class of interpretations, with no condition
+that properties be resources: if every triple of a well-formed query `q`, with its blank nodes
+replaced by `μ`, is derivable from `g` by rules sound in `C`, then every interpretation of `C`
+that satisfies `g` satisfies `q`. The simple regime with domain rules uses it. -/
+theorem Derives.satisfies_graph_wf {C : SimpleInterp → Prop} {rules : List Rule}
+    (hr : ∀ r ∈ rules, r.SoundIn C) {g q : Graph} (μ : BlankNode → Term)
+    (hq : ∀ t ∈ q, t.WellFormed) (h : ∀ t ∈ q, Derives rules g (t.instantiate μ))
+    (I : SimpleInterp) (hC : C I) (hg : I.Satisfies g) : I.Satisfies q := by
+  obtain ⟨A, _, hg⟩ := hg
+  refine ⟨safeAssign I A μ, safeAssign_IR I A μ, fun t ht => ?_⟩
+  obtain ⟨s', p', o', hs, hp, ho, hP, he⟩ := Derives.holdsIn hr I hC A hg (h t ht)
+  have hw := hq t ht
+  simp only [Triple.WellFormed, Bool.and_eq_true] at hw
+  obtain ⟨⟨hws, hwp⟩, hwo⟩ := hw
+  obtain ⟨-, hrs, hro⟩ := I.IEXT_wt _ _ _ he
+  have hp' : I.denote (safeAssign I A μ) t.p = some p' := by
+    obtain ⟨_, p, _⟩ := t
+    cases p with
+    | iri i => exact hp
+    | _ => simp [Term.isPredicate] at hwp
+  exact ⟨s', p', o', denote_safe I A μ (isObject_of_isSubject hws) hs hrs, hp',
+    denote_safe I A μ hwo ho hro, hP, he⟩
+
 /-- A derivation from no rules is membership. -/
 theorem Derives.mem_of_nil {g : Graph} {t : Triple} (h : Derives [] g t) : t ∈ g := by
   cases h with

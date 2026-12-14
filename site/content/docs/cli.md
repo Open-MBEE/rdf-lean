@@ -160,7 +160,7 @@ Exit codes: `0` success, and for `check` well formed, possibly with warnings; `1
 ## leanrdf-check
 
 ```
-leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--json] [--emit-envelope OUT.json]
+leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--axioms RULES.n3] [--json] [--emit-envelope OUT.json]
 leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]
 leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…
 ```
@@ -201,6 +201,8 @@ The envelope binds the regime `<regime>+<ds>`, with the datatypes in a fixed ord
 {"verdict":"proven","exit":0,"regime":"simple","theorem":"checkQueryOver_sound_d","datatypes":"D = {xsd:string, rdf:langString, rdf:dirLangString, xsd:integer}","nodes":1,"goals":[0],"dataTriples":1,"queryTriples":1,"graph":"sha256:b4913b4c…","query":"sha256:b4c8dc34…","bound":false}
 ```
 
+**Domain rules.** `--axioms RULES.n3` checks under the regime's rules followed by the user's domain rules `R` (see [Domain rules](/docs/domain-rules/)): the verdict is `g ∪ R ⊨ q`, by `checkQuery_sound_under` (`_simple_under`, `_rdf_under`, `Derives.owlFor_sound_graph_under`, `Derives.elFor_sound_graph_under`), a clash by `checkClash_sound_rdfs_under` (or the `owlFor`/`elFor` ones), and a countermodel by `checkCountermodelUnder_sound_simple`, `_rdf` or `_rdfs`, which also checks that the model satisfies every rule. The envelope must carry the same rules (`axioms`: their names and digest); a certificate with axioms checked without `--axioms`, or under other rules, is rejected (`envelope: axioms digest mismatch`). The rules are trusted input: the text and JSON verdicts list them (`axioms`: `rules`, `count`, `digest`, `trust`). `--axioms` with `--datatypes`, `--statements` or `--emit-lean` is an input error, and so is an unsafe rule or a rule named like a regime rule. Without the option nothing changes.
+
 Before the proof is checked, the envelope of a version-2 certificate is verified. The tool recomputes the digests of the data and the query it read and of the regime's rule system (`Regime.digest`: the static rules, the list templates and the caps, not their instances, so it does not depend on the data), and requires the envelope's regime to be the one in use. A mismatch is a rejection that names the field: `envelope: graph digest mismatch`, `envelope: query digest mismatch`, `envelope: rules digest mismatch` or `envelope: regime mismatch`. A version-1 certificate is checked as before, and the verdict says it is unbound. `--emit-envelope OUT.json` writes the accepted certificate as version 2, with the envelope filled from the check.
 
 `--json` writes one object with these fields:
@@ -231,12 +233,12 @@ Package `gate/`. Admits an agent's write to a statement-graph memory only when t
 ## leanrdf-policy
 
 ```
-leanrdf-policy decide --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--permit C.json] [--absence M.json] [--deny C.json] [--clash C.json] [--prefix p=IRI]... [--json]
+leanrdf-policy decide --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--axioms RULES.n3] [--permit C.json] [--absence M.json] [--deny C.json] [--clash C.json] [--prefix p=IRI]... [--json]
 leanrdf-policy patterns --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out DIR]
 leanrdf-policy graph --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out FILE]
 ```
 
-Package `policy/`. `decide` validates the policy base against the policy shapes, rejects data that mentions the policy vocabulary, and decides the request on the decision graph with the evidence given: PERMIT needs a certificate for the permission pattern and a countermodel for the prohibition pattern (`decide_permit_sound`), DENY a certificate for the prohibition pattern (`decide_deny_sound`), INCONSISTENT a clash certificate (`decide_inconsistent_sound`). Exit codes: `0` permit, `1` not decided, `2` evidence rejected, `3` input error, `4` inconsistent, `5` deny. `--json` prints `decision`, `verdict`, `exit`, `theorem` and `reasons`. `patterns` and `graph` write the two patterns and the decision graph as N-Triples for a finder. It never searches. See [Policy decisions](/docs/policy/) and [`examples/policy-guard/`](https://github.com/Volland/rdf-lean/tree/main/examples/policy-guard).
+Package `policy/`. `decide` validates the policy base against the policy shapes, rejects data that mentions the policy vocabulary, and decides the request on the decision graph with the evidence given: PERMIT needs a certificate for the permission pattern and a countermodel for the prohibition pattern (`decide_permit_sound`), DENY a certificate for the prohibition pattern (`decide_deny_sound`), INCONSISTENT a clash certificate (`decide_inconsistent_sound`). Exit codes: `0` permit, `1` not decided, `2` evidence rejected, `3` input error, `4` inconsistent, `5` deny. `--json` prints `decision`, `verdict`, `exit`, `theorem` and `reasons`. `patterns` and `graph` write the two patterns and the decision graph as N-Triples for a finder. With `--axioms RULES.n3` the decision is made over the decision graph and the domain rules, by `decide_permit_sound_under`, `decide_deny_sound_under` and `decide_inconsistent_sound_under`; the evidence must have been found with the same rules (`leanrdf-decide --axioms`). It never searches. See [Policy decisions](/docs/policy/) and [`examples/policy-guard/`](https://github.com/Volland/rdf-lean/tree/main/examples/policy-guard).
 
 ## Scripts
 

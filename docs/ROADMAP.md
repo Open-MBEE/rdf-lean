@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 implemented, unreleased (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -147,6 +147,8 @@ Per release: a machine-readable trust-base manifest (each main theorem, its axio
 ### F14 · Domain rules as declared axioms (3.25)
 
 Agents run on business rules ("a contractor with an active NDA may read design docs") that no W3C semantics covers. Let users declare Horn rules, in Datalog or N3 syntax, as *named axioms*. The certificate theorem is then `g ∪ R ⊨ q`, with `R` listed in the envelope. This also covers oxilite's Datalog programs, an item already on the "Later" list. It is honest about where trust moves: to the rules the user wrote.
+
+**Status.** Implemented, unreleased (`add-domain-rules`): rules in an N3 subset (one head triple, `math:` comparisons as value guards), entailment under them (`RDFSEntailsUnder` and the others) with `checkQuery_sound_under`, `checkClash_sound_rdfs_under` and `checkCountermodelUnder_sound_rdfs`, an `axioms` field in the envelope, and `--axioms` for `leanrdf-check`, `leanrdf-decide`, `leanrdf-policy decide` and `leanrdf-datalog`, the MCP tools and the wrappers. Not done: a Datalog syntax and oxilite's programs, domain rules with `--datatypes` or memory certificates, and completeness under domain rules (see `tg.md/simplifications.md`).
 
 ### F8 · D-entailment over XSD values (3.10)
 

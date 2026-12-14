@@ -46,15 +46,31 @@ def datalogAnchor : Json := atomOf "graph" #[]
 
 def tripleAtom (t : Triple) : Json := atomOf "triple" #[constant t.s, constant t.p, constant t.o]
 
-/-- The predicate of a guard kind. -/
+/-- The name of a comparison operator in a predicate. -/
+def _root_.LeanRDF.CmpOp.datalogName : CmpOp → String
+  | .lt => "lt" | .le => "le" | .eq => "eq" | .ne => "ne" | .ge => "ge" | .gt => "gt"
+
+/-- The predicate of a guard kind. A guard with parameters gets one predicate per parameter:
+`valueIn_integer`, `containsIllTyped_integer_decimal`, `valueCompare_lt`. -/
 def _root_.LeanRDF.Guard.datalogSymbol : Guard → String
   | .containerMembership _ => "containerMembership"
   | .stringLiteral _ => "stringLiteral"
   | .langLiteral _ => "langLiteral"
   | .dirLangLiteral _ => "dirLangLiteral"
   | .illTypedString _ => "illTypedString"
+  | .valueIn _ d => "valueIn_" ++ d.name
+  | .containsIllTyped ds _ => "containsIllTyped_" ++ "_".intercalate (ds.map (·.name))
+  | .valueCompare op _ _ => "valueCompare_" ++ op.datalogName
 
-/-- Every guard kind, with a variable name. -/
+/-- The arguments of a guard, under a substitution of its variables by Datalog terms. -/
+def _root_.LeanRDF.Guard.datalogArgs (f : String → Json) : Guard → Array Json
+  | .containerMembership v | .stringLiteral v | .langLiteral v | .dirLangLiteral v
+  | .illTypedString v | .valueIn v _ | .containsIllTyped _ v => #[f v]
+  | .valueCompare _ a b =>
+    let arg : GArg → Json := fun | .var n => f n | .lit l => constant (.lit l)
+    #[arg a, arg b]
+
+/-- The guard kinds of the base rule lists, with a variable name. -/
 def _root_.LeanRDF.Guard.kinds : List Guard :=
   [.containerMembership "x", .stringLiteral "x", .langLiteral "x", .dirLangLiteral "x",
    .illTypedString "x"]
@@ -128,7 +144,7 @@ pattern the body lacks. -/
   let (atoms, seen) := (r.body.mapM tpatAtom).run []
   let tts := (seen.mapM fun (p, v) => ttAtom p v).run' seen
   let head := (tpatAtom r.head).run' seen
-  let guards := r.guards.map fun g => atomOf g.datalogSymbol #[varTerm g.var]
+  let guards := r.guards.map fun g => atomOf g.datalogSymbol (g.datalogArgs varTerm)
   let body := atoms ++ tts ++ guards
   let body := if body.isEmpty then [datalogAnchor] else body
   some (Json.mkObj [("head", head), ("body", Json.arr body.toArray)])
@@ -138,9 +154,22 @@ def _root_.LeanRDF.Term.subterms : Term → List Term
   | t@(.triple s p o) => t :: (s.subterms ++ p.subterms ++ o.subterms)
   | t => [t]
 
+/-- The guard fact of a guard under a substitution, when the guard holds. -/
+def guardFactUnder? (g : Guard) (σ : Subst) : Option Json :=
+  if g.check σ then some (atomOf g.datalogSymbol (g.datalogArgs (fun v => constant (σ v)))) else none
+
 /-- The guard fact of a term, when the guard kind accepts it. -/
-def guardFact? (g : Guard) (t : Term) : Option Json :=
-  if g.check (fun _ => t) then some (atomOf g.datalogSymbol #[constant t]) else none
+def guardFact? (g : Guard) (t : Term) : Option Json := guardFactUnder? g (fun _ => t)
+
+/-- The substitutions of the variables `vs` by terms of `ts`. -/
+def assignments (ts : List Term) : List String → List Subst
+  | [] => [fun _ => .lit (.typed "" ⟨""⟩)]
+  | v :: vs => (assignments ts vs).flatMap fun σ => ts.map fun t w => if w = v then t else σ w
+
+/-- The guard facts of a guard kind over the terms `ts`: one per assignment of its variables
+to terms that makes it hold. -/
+def guardFacts (ts : List Term) (g : Guard) : List Json :=
+  (assignments ts g.vars.eraseDups).filterMap (guardFactUnder? g)
 
 /-- The `tt` fact of a triple term. -/
 def ttFact? : Term → Option Json
@@ -160,7 +189,7 @@ def predecessors (rules : List Rule) (byId : List (Nat × Triple)) (n : Node) : 
     | none => prem.map tripleAtom
     | some σ =>
       let tts := r.datalogTriplePats.filterMap fun p => ttFact? (p.apply σ.toSubst)
-      let guards := r.guards.filterMap fun g => guardFact? g (σ.toSubst g.var)
+      let guards := r.guards.filterMap fun g => guardFactUnder? g σ.toSubst
       let all := prem.map tripleAtom ++ tts ++ guards
       if all.isEmpty then [datalogAnchor] else all
 
@@ -171,7 +200,9 @@ def predecessors (rules : List Rule) (byId : List (Nat × Triple)) (n : Node) : 
     Json.mkObj [("head", tripleAtom t), ("body", Json.arr #[datalogAnchor])]
   let terms := ((g.toList ++ c.nodes.map (·.conclusion)).flatMap fun t =>
     t.s.subterms ++ t.p.subterms ++ t.o.subterms).eraseDups
-  let facts := terms.filterMap ttFact? ++ Guard.kinds.flatMap fun k => terms.filterMap (guardFact? k)
+  -- the base guard kinds, and every other guard of the rules (value guards), once per kind
+  let kinds := (Guard.kinds ++ rules.flatMap (·.guards)).eraseDups
+  let facts := (terms.filterMap ttFact? ++ kinds.flatMap (guardFacts terms)).eraseDups
   let factRules := facts.map fun a => Json.mkObj [("head", a), ("body", Json.arr #[])]
   let byId := c.nodes.map fun n => (n.id, n.conclusion)
   let edges := c.nodes.map fun n =>

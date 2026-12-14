@@ -16,7 +16,8 @@ strings.
 
 It accepts only rules whose guards are kernel-safe (`Guard.kernelSafe`): the guards whose check
 only matches a term and compares an IRI. `containerMembership` and `illTypedString` call
-`String.drop`, `String.toNat?` and `Xsd.isStringLexical`, which the kernel does not reduce.
+`String.drop`, `String.toNat?` and `Xsd.isStringLexical`, and the value guards (`valueIn`,
+`containsIllTyped`, `valueCompare`) read lexical forms; the kernel reduces none of them.
 
 The kernel checker has no soundness proof of its own: `checkK_ok`, `checkQueryK_ok` and
 `checkClashK_ok` prove that it accepts only what the compiled checker accepts, and the soundness
@@ -29,7 +30,8 @@ namespace LeanRDF.Cert
 `xsd:string`. -/
 def _root_.LeanRDF.Guard.kernelSafe : Guard → Bool
   | .stringLiteral _ | .langLiteral _ | .dirLangLiteral _ => true
-  | .containerMembership _ | .illTypedString _ => false
+  | .containerMembership _ | .illTypedString _ | .valueIn _ _ | .containsIllTyped _ _
+  | .valueCompare _ _ _ => false
 
 /-- The conclusions of the premise ids, over a list of accepted conclusions. -/
 def premiseTriplesK (done : List Triple) : List Nat → Option (List Triple)

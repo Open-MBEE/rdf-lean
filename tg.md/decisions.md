@@ -2024,7 +2024,7 @@ The kernel checker has no soundness proof of its own: `checkK_ok`, `checkQueryK_
 
 **Context.** The soundness theorems an auditor reads are `check_sound`, `checkQuery_sound` and their regime forms. A second proof of the same semantics would double what has to be read and let the two checkers drift.
 
-**Decision.** `checkK_sound`, `checkQueryK_sound` (`_rdf`, `_simple`) and `checkRegimeK_sound` are corollaries of the existing theorems through the refinement lemmas, proven node by node. Rejected: a direct proof to `Derives`, and an equivalence; the converse is tested on the corpus instead (`check/CheckTestsMain.lean`).
+**Decision.** `checkK_sound`, `checkQueryK_sound` (`_rdf`, `_simple`) and `checkRegimeK_sound` are corollaries of the existing theorems through the refinement lemmas, proven node by node. Under `owl` and `el` the kernel checks with the fixed rule list, not with `Regime.rulesFor` (`add-list-rule-expansion`), whose list detection runs over hash sets; `checkRegimeK_sound` uses `Derives.owl_sound_graph` and `el_sound_graph` there, and a certificate with a list rule is not small. Rejected: a direct proof to `Derives`, and an equivalence; the converse is tested on the corpus instead (`check/CheckTestsMain.lean`).
 
 **Consequences.** The existing theorems keep their statements and axioms; the new ones use only `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -2093,6 +2093,8 @@ Tests prove facts about literal certificates with `checkQueryK_sound (by decide 
 **Context.** Datalog has no function terms and CertifyingDatalog has no guards, so the export dropped every guard and the six Grdfs14 rules. Its `-g` validation also accepts any vertex without predecessors (universal database).
 
 **Decision.** One unary predicate per guard kind, with a fact for every term the guard accepts; `tt(c, s, p, o)` for every triple term, a fresh variable for each triple-term pattern over variables, reused in the head. Every graph triple is `triple(s, p, o) :- graph()`, and fact and axiom nodes have the predecessor `graph()`, so a fake fact matches no rule. The facts are computed by exporter code, which is acceptable because the export is not part of the trusted base.
+
+A guard with parameters gets one predicate per parameter (`valueIn_integer/1`, `containsIllTyped_integer/1`, `valueCompare_lt/2`); the facts of a guard kind that only the exported rules use are computed for those rules, over every assignment of the guard's variables to the terms of the graph and the certificate.
 
 **Consequences.** CertifyingDatalog checks the same rules as LeanRDF's checker, Grdfs14 included; no rule of `rdfsRules`, `owlRules` or `owlELRules` is left out.
 
@@ -2663,11 +2665,11 @@ GrdfD1 for each `d ∈ ds` types a well-typed literal of `d` in object and subje
 
 ## New guards in the rendering, in Elpi and in Datalog
 
-`Guard.render` writes `valueIn(?v, <iri>)` and `containsIllTyped(<iri>, …, ?v)`; in Elpi `valueIn` is the lookup `rdf.is-val X K` and `containsIllTyped` is `fail`; the Datalog export drops guards, as before.
+`Guard.render` writes `valueIn(?v, <iri>)` and `containsIllTyped(<iri>, …, ?v)`; in Elpi `valueIn` is the lookup `rdf.is-val X K` and `containsIllTyped` is `fail`; in Datalog each is one predicate per datatype.
 
 **Context.** Rules are generated into Elpi from Lean, and guards are table lookups over flags of interned terms. `toDatalog` drops every guard while `shrink-trusted-base` (V2) has not landed.
 
-**Decision.** The rendering stays injective on guards, so `rulesDigest` distinguishes every rule list. The `valueIn` flags of a literal, one bit per recognized datatype, are computed by `Guard.check` when the literal is interned; rule heads reuse body terms, so no new literal appears during saturation. Clash rules are matched in Lean, so `containsIllTyped` is never an Elpi goal. Once V2 exports guards, `valueIn v d` becomes a predicate `valueIn_<d>/1` and `containsIllTyped ds v` a predicate `containsIllTyped_<ds>/1`, with facts for the terms `Guard.check` accepts.
+**Decision.** The rendering stays injective on guards, so `rulesDigest` distinguishes every rule list. The `valueIn` flags of a literal, one bit per recognized datatype, are computed by `Guard.check` when the literal is interned; rule heads reuse body terms, so no new literal appears during saturation. Clash rules are matched in Lean, so `containsIllTyped` is never an Elpi goal. With V2's guard export, `valueIn v d` is a predicate `valueIn_<d>/1` and `containsIllTyped ds v` a predicate `containsIllTyped_<ds>/1`, with facts for the terms `Guard.check` accepts (`Guard.datalogSymbol`).
 
 **Consequences.** The facts are computed by untrusted code; the checker re-decides every guard.
 

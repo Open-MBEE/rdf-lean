@@ -337,7 +337,8 @@ def kernelAgrees : IO (List String × Nat) := do
       let safe := cert.nodes.all fun nd => nd.rule == "fact" ||
         match rg.rules.find? (·.name == nd.rule) with
         | some rule => rule.guards.all Guard.kernelSafe
-        | none => true
+        -- a list rule of the data (`Regime.rulesFor`) is not in the kernel's fixed list
+        | none => !(rg.rulesFor g).any (·.name == nd.rule)
       if !safe then continue
       n := n + 1
       let k := checkRegimeK rg g.toList qg.toList cert

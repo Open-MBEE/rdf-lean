@@ -77,7 +77,7 @@ With `--json`, `leanrdf-check` SHALL write exactly one JSON object to standard o
 - **THEN** every corpus entry gives its recorded exit code, and the count of entries per regime is printed
 
 ### Requirement: Envelope verification
-With an envelope, `leanrdf-check` SHALL recompute the data and query digests and `Regime.digest` before checking, and require the envelope's `regime` to equal the regime in use. A mismatch SHALL be exit `2` with `envelope: graph digest mismatch`, `query digest mismatch`, `rules digest mismatch` or `regime mismatch`. `--emit-envelope OUT` SHALL write the accepted certificate as version 2. Version 1 SHALL be checked and reported unbound.
+With an envelope, `leanrdf-check` SHALL recompute the data and query digests and `Regime.digest` before checking, and require the envelope's `regime` to equal the regime in use. A mismatch SHALL be exit `2` with `envelope: graph digest mismatch`, `query digest mismatch`, `rules digest mismatch` or `regime mismatch`. Envelope `axioms` SHALL match the `--axioms` rules. `--emit-envelope OUT` SHALL write the accepted certificate as version 2. Version 1 SHALL be checked and reported unbound.
 
 #### Scenario: A bound certificate is accepted
 - **WHEN** a version-2 certificate written by `leanrdf-demo` is checked against the same data with the triples reordered and blank nodes renamed
@@ -94,6 +94,10 @@ With an envelope, `leanrdf-check` SHALL recompute the data and query digests and
 #### Scenario: A 0.7.0 OWL certificate is re-bound
 - **WHEN** a version-2 `owl` certificate written by 0.7.0 is checked
 - **THEN** it is rejected with `envelope: rules digest mismatch`, its nodes alone are accepted, and `--emit-envelope` writes a certificate that passes
+
+#### Scenario: Axioms must match
+- **WHEN** a certificate whose envelope carries axioms is checked without `--axioms`, or with rules of another digest
+- **THEN** it is rejected with exit `2`
 
 ### Requirement: Clash certificate checking
 With `--rules owl`, `el` or `rdfs` and a certificate with a `clash` member, `leanrdf-check` SHALL run `checkClash` with `r.rulesFor g` and the regime's clash rules for `g`, verify the envelope, and name `checkClash_sound_owlFor`, `checkClash_sound_elFor` or `checkClash_sound_rdfs`. Accepted SHALL exit 4 (`inconsistent`), rejected exit 2 (`rejected`). A clash certificate with `--query` SHALL exit 3.

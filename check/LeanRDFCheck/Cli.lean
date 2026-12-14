@@ -207,11 +207,13 @@ def check (a : Args) : IO Report := do
                            nodes := some c.nodes.length, goals := c.goals,
                            graphDigest := some gd, queryDigest := if isClash then none else some qd,
                            bound := if c.envelope.isSome then none else some false,
-                           clash := c.clash.map (·.rule) }
+                           clash := c.clash.map (·.rule),
+                           skipped := let k := a.regime.skippedText g
+                             if k.isEmpty then none else some k }
     let base ← match c.envelope with
       | none => pure base
       | some e =>
-        match e.verify g q a.regime.rules a.regime.name with
+        match e.verifyDigest g q a.regime.digest a.regime.name with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
     let checked : Except String Unit := match oversizedRef? c, danglingGoal? c with
@@ -229,7 +231,7 @@ def check (a : Args) : IO Report := do
       if accepted.verdict == .inputError then return accepted
       let some out := a.emitEnvelope | return accepted
       let thm := if isClash then a.regime.clashTheoremName else a.regime.theoremName
-      let rules : RulesRef := ⟨a.regime.name, rulesDigest a.regime.rules⟩
+      let rules : RulesRef := ⟨a.regime.name, a.regime.digest⟩
       let env : Envelope := ⟨gd, qd, rules, a.regime.name, checkerName, LeanRDF.toolchain, thm⟩
       let c2 := { c with version := 2, envelope := some env }
       match ← (IO.FS.writeFile out (c2.render ++ "\n")).toBaseIO with
@@ -263,7 +265,7 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
     let base ← match m.envelope with
       | none => pure base
       | some e =>
-        match e.verify g q a.regime.rules a.regime.name with
+        match e.verifyDigest g q a.regime.digest a.regime.name with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
     match Model.checkCountermodel cr g q m.model with

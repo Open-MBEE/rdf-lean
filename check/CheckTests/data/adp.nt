@@ -1,0 +1,9 @@
+# Two properties declared disjoint, and a pair in both.
+<http://example.org/x> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#AllDisjointProperties> .
+<http://example.org/x> <http://www.w3.org/2002/07/owl#members> <http://example.org/m1> .
+<http://example.org/m1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/p> .
+<http://example.org/m1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://example.org/m2> .
+<http://example.org/m2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <http://example.org/q> .
+<http://example.org/m2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+<http://example.org/a> <http://example.org/p> <http://example.org/b> .
+<http://example.org/a> <http://example.org/q> <http://example.org/b> .

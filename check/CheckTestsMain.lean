@@ -111,7 +111,7 @@ private def clashArgs (data cert : String) (rules : String := "owl") : List Stri
 def clashVerified : IO (List String) := do
   let (code, out) ← Cli.run (clashArgs "cats.nt" "cats-clash.json")
   let ok := code == 4 && jsonField out "verdict" == some (.str "inconsistent") &&
-    jsonField out "exit" == some (toJson 4) && jsonField out "theorem" == some (.str "checkClash_sound_owl") &&
+    jsonField out "exit" == some (toJson 4) && jsonField out "theorem" == some (.str "checkClash_sound_owlFor") &&
     jsonField out "clash" == some (.str "cax-dw")
   let (code2, text) ← Cli.run ["--rules", "owl", "--data", (dataDir / "cats.nt").toString,
     "--cert", (dataDir / "cats-clash.json").toString]
@@ -126,6 +126,78 @@ def clashTampered : IO (List String) := do
   let (code, out) ← Cli.run (clashArgs "cats.nt" "cats-clash-reordered.json")
   let ok := code == 2 && jsonField out "verdict" == some (.str "rejected")
   return if ok then [] else [s!"tampered clash certificate: {out}"]
+
+-- @tg: verifies:: [[openspec:certificate-check#Clash certificate checking#A list clash is verified]] {level: e2e}
+def listClashVerified : IO (List String) := do
+  let (code, out) ← Cli.run (clashArgs "adp.nt" "adp-clash.json")
+  let ok := code == 4 && jsonField out "theorem" == some (.str "checkClash_sound_owlFor") &&
+    jsonField out "clash" == some (.str "prp-adp-2-1-2")
+  return if ok then [] else [s!"list clash certificate: {out}"]
+
+private def owlArgs (data query cert : String) (extra : List String := []) : List String :=
+  ["--rules", "owl", "--data", (dataDir / data).toString, "--query", (dataDir / query).toString,
+   "--cert", cert, "--json"] ++ extra
+
+-- @tg: verifies:: [[openspec:certificate-check#Envelope verification#A 0.7.0 OWL certificate is re-bound]] {level: e2e}
+/-- The 0.7.0 certificate is rejected on its rules digest; without its envelope (version 1) its
+nodes are accepted, and `--emit-envelope` writes a certificate that passes. -/
+def rebound070 : IO (List String) := do
+  let (code, out) ← Cli.run (owlArgs "owl.nt" "owl-query.nt" (dataDir / "owl-v070.json").toString)
+  IO.FS.createDirAll ".lake"
+  let v1 : System.FilePath := ".lake/owl-v070-nodes.json"
+  let j ← IO.ofExcept (Json.parse (← IO.FS.readFile (dataDir / "owl-v070.json")))
+  let nodes := match j with
+    | .obj kvs => Json.obj ((kvs.erase "envelope").insert "version" (toJson 1))
+    | other => other
+  IO.FS.writeFile v1 nodes.compress
+  let out2 : System.FilePath := ".lake/owl-rebound.json"
+  let (code1, out1) ← Cli.run (owlArgs "owl.nt" "owl-query.nt" v1.toString ["--emit-envelope", out2.toString])
+  let (code2, again) ← Cli.run (owlArgs "owl.nt" "owl-query.nt" out2.toString)
+  let ok := code == 2 && jsonField out "reason" == some (.str "envelope: rules digest mismatch") &&
+    code1 == 0 && code2 == 0 && jsonField again "bound" == some (.bool true)
+  return if ok then [] else [s!"0.7.0 re-binding: {out}\n{out1}\n{again}"]
+
+private def rulesDigestOf (path : System.FilePath) : IO (Option Json) := do
+  let j := (Json.parse (← IO.FS.readFile path)).toOption
+  return j.bind fun j => (j.getObjVal? "envelope" >>= (·.getObjVal? "rules") >>= (·.getObjVal? "digest")).toOption
+
+-- @tg: verifies:: [[openspec:certificate-check#Rules digest of a rule system#The OWL digest is the same for every graph]] {level: e2e}
+/-- Certificates under `owl` for a graph without lists and for a graph with a list of three get
+the same `rules.digest`, `Regime.digest .owl`. -/
+def sameOwlDigest : IO (List String) := do
+  IO.FS.createDirAll ".lake"
+  let a : System.FilePath := ".lake/owl-plain.json"
+  let b : System.FilePath := ".lake/owl-union.json"
+  let (c1, _) ← Cli.run (owlArgs "owl.nt" "owl-query.nt" (dataDir / "owl.json").toString ["--emit-envelope", a.toString])
+  let (c2, _) ← Cli.run (owlArgs "union.nt" "union-query.nt" (dataDir / "union.json").toString ["--emit-envelope", b.toString])
+  let da ← rulesDigestOf a
+  let db ← rulesDigestOf b
+  let ok := c1 == 0 && c2 == 0 && da.isSome && da == db && da == some (.str Regime.owl.digest)
+  return if ok then [] else [s!"owl digests: {da.map (·.compress)} {db.map (·.compress)}"]
+
+-- @tg: verifies:: [[openspec:owl-rl#List rule expansion#Over the cap]] {level: e2e}
+/-- A list over the pair cap is reported in the text and the JSON verdicts. -/
+def skippedReported : IO (List String) := do
+  let ns := (List.range 20).map fun i => s!"<http://example.org/n{i}>"
+  let first := "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>"
+  let rest := "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>"
+  let nil := "<http://www.w3.org/1999/02/22-rdf-syntax-ns#nil>"
+  let body := String.join <| (List.range 20).map fun i =>
+    s!"{ns[i]!} {first} <http://example.org/m{i}> .\n{ns[i]!} {rest} {(ns[i+1]?).getD nil} .\n"
+  let data ← (do
+    IO.FS.createDirAll ".lake"
+    let p : System.FilePath := ".lake/diff20.nt"
+    IO.FS.writeFile p ("<http://example.org/x> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> " ++
+      "<http://www.w3.org/2002/07/owl#AllDifferent> .\n<http://example.org/x> " ++
+      "<http://www.w3.org/2002/07/owl#members> <http://example.org/n0> .\n" ++ body)
+    pure p)
+  let args := ["--rules", "owl", "--data", data.toString, "--query", (dataDir / "owl-query.nt").toString,
+    "--cert", (dataDir / "owl.json").toString]
+  let (_, text) ← Cli.run args
+  let (_, out) ← Cli.run (args ++ ["--json"])
+  let msg := "skipped list lengths: 20 (over max-pair-list-length 16)"
+  let ok := (text.splitOn s!"List rules: {msg}").length > 1 && jsonField out "skipped" == some (.str msg)
+  return if ok then [] else [s!"skipped lengths: {text}\n{out}"]
 
 private def cmArgs (cm : String) (rules : String := "rdfs") : List String :=
   ["--rules", rules, "--data", (dataDir / "pets.nt").toString, "--query",
@@ -300,6 +372,7 @@ def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
     (← boundAccepted) ++ (← otherDataRejected) ++ (← upgraded) ++ (← clashVerified) ++ (← clashTampered) ++
+    (← listClashVerified) ++ (← rebound070) ++ (← sameOwlDigest) ++ (← skippedReported) ++
     (← countermodelAccepted) ++ (← countermodelForged) ++ (← countermodelOwl) ++
     (← echoBounded) ++ (← malformedInput) ++ (← danglingGoal) ++ (← overBounds)
   let (kfails, kn) ← kernelAgrees

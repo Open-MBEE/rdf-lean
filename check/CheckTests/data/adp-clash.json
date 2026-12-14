@@ -1,0 +1,112 @@
+{
+ "version": 2,
+ "nodes": [
+  {
+   "id": 0,
+   "conclusion": [
+    "<http://example.org/x>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://www.w3.org/2002/07/owl#AllDisjointProperties>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 1,
+   "conclusion": [
+    "<http://example.org/x>",
+    "<http://www.w3.org/2002/07/owl#members>",
+    "<http://example.org/m1>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 2,
+   "conclusion": [
+    "<http://example.org/m1>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/p>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 3,
+   "conclusion": [
+    "<http://example.org/m1>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://example.org/m2>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 4,
+   "conclusion": [
+    "<http://example.org/m2>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/q>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 5,
+   "conclusion": [
+    "<http://example.org/m2>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#nil>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 6,
+   "conclusion": [
+    "<http://example.org/a>",
+    "<http://example.org/p>",
+    "<http://example.org/b>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 7,
+   "conclusion": [
+    "<http://example.org/a>",
+    "<http://example.org/q>",
+    "<http://example.org/b>"
+   ],
+   "rule": "fact",
+   "premises": []
+  }
+ ],
+ "goals": [],
+ "mapping": [],
+ "clash": {
+  "rule": "prp-adp-2-1-2",
+  "premises": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "envelope": {
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "theorem": "checkClash_sound_owlFor",
+  "rules": {
+   "id": "owl",
+   "digest": "sha256:1ce6dfb35e9eb6825a6b45ba64d67b20b78cec21d9a4965f7aae988569ef9fa4"
+  },
+  "regime": "owl",
+  "query": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "graph": "sha256:94fdf2417ca500e4dbfa3bff733a951c6a9fba86b70a0bc58f79182c397c9ce7",
+  "checker": "leanrdf-elpi 0.4.0"
+ }
+}

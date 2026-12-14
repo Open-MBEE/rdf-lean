@@ -32,8 +32,10 @@ def main (args : List String) : IO UInt32 := do
     | _ => IO.eprintln "usage: leanrdf-bench-stages DATA QUERY.nt [--profile rdfs|owl|el] [--countermodel] [--saturate-only] [--total-fuel N]"; return 3
   let owl := rest.contains "owl"
   let el := rest.contains "el"
-  let rules := if el then Owl.owlELRules else if owl then Owl.owlRules else RDFS.rdfsRules
-  let clashRules := if owl || el then Owl.owlClashRules else rdfsClashRules
+  -- @tg: implements:: [[openspec:elpi-bridge#Expanded rule lists]]
+  let rulesFor (g : Graph) := if el then Owl.owlELRulesFor g else if owl then Owl.owlRulesFor g
+    else RDFS.rdfsRules
+  let clashRulesFor (g : Graph) := if owl || el then Owl.owlClashRulesFor g else rdfsClashRules
   let totalFuel := match rest.dropWhile (· != "--total-fuel") with
     | _ :: n :: _ => n.toNat?.getD defaultTotalFuel
     | _ => defaultTotalFuel
@@ -45,6 +47,8 @@ def main (args : List String) : IO UInt32 := do
     let g ← stage rows "parse" (fun () => orFail "parse" ((if data.endsWith ".ttl" then
       Turtle.parse srcG ("file://" ++ data) else NTriples.parse srcG).mapError toString)) (·.size)
     let q ← orFail "parse query" ((NTriples.parse srcQ).mapError toString)
+    let rules := rulesFor g
+    let clashRules := clashRulesFor g
     let e ← stage rows "elpi-load+codegen" (fun () => orFail "program" (program rules))
     let c0 ← stage rows "intern+facts" (fun () => pure (e.start g)) (·.size)
     let closure ← stage rows "saturate (elpi rounds)" (fun () => orFail "saturate" (saturateFrom e c0 0 (totalFuel := totalFuel))) (·.size)

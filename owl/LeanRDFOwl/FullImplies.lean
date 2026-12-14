@@ -115,6 +115,55 @@ theorem full_axioms : ∀ a ∈ owlAxioms, I.HoldsIRI a := by
   · exact ha _ h.vocabProps.backwardCompatibleWith.1.2
   · exact ha _ h.vocabProps.incompatibleWith.1.2
 
+/-! ## The list conditions (`add-list-rule-expansion`)
+
+Each list field of `OWLConds` is the "only if" half of a row of §5.4, §5.5, §5.10 or §5.14; the
+members' membership in `IC` or `IP` is read from the row's right-hand side. -/
+
+/-- Table 5.4, `owl:unionOf`, "only if". -/
+theorem full_unionOf (c l : I.Dom) (cs : List I.Dom) (hu : I.IEXT (I.IS unionOf) c l)
+    (hl : ListOf I l cs) :
+    I.IC c ∧ (∀ d ∈ cs, I.IC d) ∧ ∀ y, I.InClass y c ↔ ∃ d ∈ cs, I.InClass y d :=
+  (h.boolean.unionOf c l cs hl).1 hu
+
+/-- Table 5.5, `owl:oneOf` over individuals, "only if". -/
+theorem full_oneOf (c l : I.Dom) (ys : List I.Dom) (ho : I.IEXT (I.IS oneOf) c l)
+    (hl : ListOf I l ys) : I.IC c ∧ ∀ y, I.InClass y c ↔ y ∈ ys :=
+  (h.enumeration.oneOf c l ys hl).1 ho
+
+/-- Table 5.14, `owl:hasKey`, "only if". -/
+theorem full_hasKey (c l : I.Dom) (ps : List I.Dom) (hk : I.IEXT (I.IS hasKey) c l)
+    (hl : ListOf I l ps) :
+    I.IC c ∧ (∀ p ∈ ps, I.IP p) ∧
+      ∀ x y, I.InClass x c → I.InClass y c → (∀ p ∈ ps, ∃ z, I.IEXT p x z ∧ I.IEXT p y z) →
+        x = y :=
+  (h.keys.hasKey c l ps hl).1 hk
+
+/-- Table 5.10, `owl:AllDisjointClasses`, "only if". -/
+theorem full_allDisjointClasses (z l : I.Dom) (cs : List I.Dom)
+    (hz : I.InClass z (I.IS AllDisjointClasses)) (hm : I.IEXT (I.IS members) z l)
+    (hl : ListOf I l cs) :
+    (∀ c ∈ cs, I.IC c) ∧ cs.Pairwise fun c d => ∀ y, ¬ (I.InClass y c ∧ I.InClass y d) :=
+  h.nary.allDisjointClasses z l cs hl hz hm
+
+/-- Table 5.10, `owl:AllDisjointProperties`, "only if". -/
+theorem full_allDisjointProperties (z l : I.Dom) (ps : List I.Dom)
+    (hz : I.InClass z (I.IS AllDisjointProperties)) (hm : I.IEXT (I.IS members) z l)
+    (hl : ListOf I l ps) :
+    (∀ p ∈ ps, I.IP p) ∧ ps.Pairwise fun p q => ∀ x y, ¬ (I.IEXT p x y ∧ I.IEXT q x y) :=
+  h.nary.allDisjointProperties z l ps hl hz hm
+
+/-- Table 5.10, `owl:AllDifferent` with `owl:members`, "only if". -/
+theorem full_allDifferent (z l : I.Dom) (as : List I.Dom) (hz : I.InClass z (I.IS AllDifferent))
+    (hm : I.IEXT (I.IS members) z l) (hl : ListOf I l as) : as.Nodup :=
+  h.nary.allDifferentMembers z l as hl hz hm
+
+/-- Table 5.10, `owl:AllDifferent` with `owl:distinctMembers`, "only if". -/
+theorem full_allDifferentDistinct (z l : I.Dom) (as : List I.Dom)
+    (hz : I.InClass z (I.IS AllDifferent)) (hm : I.IEXT (I.IS distinctMembers) z l)
+    (hl : ListOf I l as) : as.Nodup :=
+  h.nary.allDifferentDistinct z l as hl hz hm
+
 omit h in
 -- @tg: implements:: [[openspec:owl-rl#Full conditions imply the rule conditions]]
 /-- An RDFS interpretation that meets the full conditions meets the rule conditions. -/
@@ -168,6 +217,13 @@ theorem OWLCondsFull.toOWLConds {I : DInterp} (hR : I.IsRDFS) (h : OWLCondsFull 
   maxCard0 := full_maxCard0 h
   maxQCard0 := full_maxQCard0 h
   axioms := full_axioms h
+  unionOf := full_unionOf h
+  oneOf := full_oneOf h
+  hasKey := full_hasKey h
+  allDisjointClasses := full_allDisjointClasses h
+  allDisjointProperties := full_allDisjointProperties h
+  allDifferent := full_allDifferent h
+  allDifferentDistinct := full_allDifferentDistinct h
 
 omit h in
 /-- A full OWL interpretation is an OWL interpretation. -/

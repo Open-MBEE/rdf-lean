@@ -1,0 +1,67 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<http://example.org/a>",
+    "<http://www.w3.org/2002/07/owl#sameAs>",
+    "<http://example.org/b>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 1,
+   "conclusion":
+   ["<http://example.org/d>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://www.w3.org/2002/07/owl#AllDifferent>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 2,
+   "conclusion":
+   ["<http://example.org/d>",
+    "<http://www.w3.org/2002/07/owl#members>",
+    "<http://example.org/n1>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 3,
+   "conclusion":
+   ["<http://example.org/n1>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/a>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 4,
+   "conclusion":
+   ["<http://example.org/n1>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://example.org/n2>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 5,
+   "conclusion":
+   ["<http://example.org/n2>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#first>",
+    "<http://example.org/b>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 6,
+   "conclusion":
+   ["<http://example.org/n2>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#rest>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#nil>"]}],
+ "mapping": [],
+ "goals": [],
+ "envelope":
+ {"toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkClash_sound_owlFor",
+  "rules":
+  {"id": "owl",
+   "digest":
+   "sha256:1ce6dfb35e9eb6825a6b45ba64d67b20b78cec21d9a4965f7aae988569ef9fa4"},
+  "regime": "owl",
+  "query":
+  "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "graph":
+  "sha256:129c4873ba3339ea33397fe79cf6a62bb9bd0a3b762d6bfbe7fb889685dae23f",
+  "checker": "leanrdf-elpi 0.7.0"},
+ "clash": {"rule": "eq-diff2-2-1-2", "premises": [1, 2, 3, 4, 5, 6, 0]}}

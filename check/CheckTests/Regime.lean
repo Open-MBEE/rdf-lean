@@ -15,7 +15,7 @@ open Cert
 -- @tg: verifies:: [[openspec:certificate-check#Regimes#Each regime names its theorem]] {level: unit}
 #guard Regime.all.map Regime.theoremName ==
   ["checkQuery_sound_simple", "checkQuery_sound_rdf", "checkQuery_sound",
-   "Derives.owl_sound_graph", "Derives.el_sound_graph"]
+   "Derives.owlFor_sound_graph", "Derives.elFor_sound_graph"]
 
 private def ex (s : String) : Term := .iri ⟨"http://example.org/" ++ s⟩
 private def nt (src : String) : Graph := (NTriples.parse src).toOption.getD (Graph.ofList [])
@@ -84,5 +84,59 @@ private def errorOf : Except String Unit → String
 /-- info: 'LeanRDF.Check.checkRegimeK_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms checkRegimeK_sound
+
+/-! ## List rules -/
+
+private def rdfI (n : String) : Term := .iri ⟨"http://www.w3.org/1999/02/22-rdf-syntax-ns#" ++ n⟩
+private def owlI (n : String) : Term := .iri ⟨"http://www.w3.org/2002/07/owl#" ++ n⟩
+private def T (s p o : Term) : Triple := ⟨s, p, o⟩
+
+/-- The list `ns` with members `ms`, node by node. -/
+private def listTriples : List Term → List Term → List Triple
+  | n :: ns, e :: es => T n (rdfI "first") e :: T n (rdfI "rest") (ns.head?.getD (rdfI "nil")) ::
+      listTriples ns es
+  | _, _ => []
+
+/-- `ex:Q owl:intersectionOf (ex:A ex:B ex:C ex:D)`. -/
+private def quad : Graph := Graph.ofList ([T (ex "Q") (owlI "intersectionOf") (ex "q1")] ++
+  listTriples [ex "q1", ex "q2", ex "q3", ex "q4"] [ex "A", ex "B", ex "C", ex "D"])
+
+-- @tg: verifies:: [[openspec:certificate-check#Regimes#Only OWL rule lists depend on the data]] {level: unit}
+#guard [Regime.simple, .rdf, .rdfs].all (fun r => (r.rulesFor quad).map (·.name) == r.rules.map (·.name)) &&
+  (Regime.owl.rulesFor quad).any (·.name == "cls-int1-4") &&
+  (Regime.el.rulesFor quad).any (·.name == "el-int-i-4") &&
+  !(Regime.owl.rules.any (·.name == "cls-int1-4"))
+
+/-- `ex:Pet owl:unionOf (ex:Cat ex:Dog ex:Fish)` and `ex:tom a ex:Dog`. -/
+private def unionFacts : List Triple :=
+  [T (ex "Pet") (owlI "unionOf") (ex "u1")] ++
+  listTriples [ex "u1", ex "u2", ex "u3"] [ex "Cat", ex "Dog", ex "Fish"] ++ [T (ex "tom") ty (ex "Dog")]
+private def unionData : Graph := Graph.ofList unionFacts
+private def unionQuery : Graph := Graph.ofList [T (ex "tom") ty (ex "Pet")]
+private def unionCert : Certificate :=
+  { nodes := (unionFacts.zip (List.range unionFacts.length)).map (fun (t, i) => ⟨i, t, "fact", []⟩) ++
+      [⟨unionFacts.length, T (ex "tom") ty (ex "Pet"), "cls-uni-3-2", List.range unionFacts.length⟩],
+    goals := [unionFacts.length] }
+
+-- @tg: verifies:: [[openspec:certificate-check#Regime checker soundness#An accepted list-rule certificate gives OWL entailment]] {level: unit}
+theorem tom_pet_owl : unionData.OWLEntails unionQuery :=
+  checkRegimeB_sound (r := .owl) (c := unionCert) (by native_decide)
+
+#guard errorOf (checkRegime .rdfs unionData unionQuery unionCert) == "node 8: unknown rule cls-uni-3-2"
+
+-- @tg: verifies:: [[openspec:certificate-check#Rules digest of a rule system#RDFS digests do not change]] {level: unit}
+#guard [Regime.simple, .rdf, .rdfs].all fun r => r.digest == rulesDigest r.rules
+
+-- @tg: verifies:: [[openspec:certificate-check#Rules digest of a rule system#A template change changes the digest]] {level: unit}
+/- A test copy of the `owl` rule system with one pattern of `cls-uni` changed, and one with the
+pair cap changed: both digests differ from `Regime.digest .owl`. -/
+#guard
+  let t := Regime.owl.templates
+  let changed := t.map fun u => if u.name == "cls-uni" then
+    { u with head := { u.head with p := .const (.iri ⟨"http://example.org/type"⟩) } } else u
+  rulesDigestWith Regime.owl.rules changed Regime.owl.caps != Regime.owl.digest &&
+  rulesDigestWith Regime.owl.rules t { Regime.owl.caps with maxPair := 17 } != Regime.owl.digest &&
+  rulesDigestWith Regime.owl.rules t Regime.owl.caps == Regime.owl.digest &&
+  Regime.owl.digest != rulesDigest Regime.owl.rules && Regime.el.digest != Regime.owl.digest
 
 end LeanRDF.Check.Tests

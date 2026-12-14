@@ -1,5 +1,6 @@
 module
 public import LeanRDFOwl
+meta import LeanRDFOwl.Templates
 
 /-! A module can import the OWL package: the vocabulary unfolds and the soundness theorem
 applies, and a rule and the rule sets unfold. The build fails if a file of the package stops being a module. -/
@@ -58,5 +59,29 @@ example : Build.int3 "y" "d" "e" "f" "m" "m2" "m3" =
 /-- Two intersection patterns with different node names share no variable. -/
 example : ((Build.int2 "x" "a" "b" "l" "l2").flatMap TPat.vars).all
     (fun n => !((Build.int2 "y" "d" "e" "m" "m2").flatMap TPat.vars).contains n) = true := by decide
+
+/-- A 0.7.0-style constructor of the rule conditions migrated by `OWLConds.ofNoLists`: the old
+fields go in `OWLConds.Base`, and an empty list vocabulary gives the seven list fields. -/
+example {I : SimpleInterp} (h : OWLConds.Base I) (hn : NoListVocab I) : OWLConds I :=
+  OWLConds.ofNoLists { h with sameAs := h.sameAs } hn
+
+private def iri (n : String) : Term := .iri ⟨"http://example.org/" ++ n⟩
+
+/-- `ex:p owl:propertyChainAxiom (ex:q1 ex:q2 ex:q3 ex:q4)`. -/
+private def chain4 : Graph := Graph.ofList
+  ([⟨iri "p", .iri propertyChainAxiom, iri "l1"⟩] ++ (List.range 4).flatMap fun i =>
+    [⟨iri ("l" ++ toString (i + 1)), .iri Vocab.rdf.first, iri ("q" ++ toString (i + 1))⟩,
+     ⟨iri ("l" ++ toString (i + 1)), .iri Vocab.rdf.rest,
+       if i = 3 then .iri Vocab.rdf.nil else iri ("l" ++ toString (i + 2))⟩])
+
+-- native: `Graph` is opaque (a hash set), so `listLengths` of a concrete graph does not reduce
+private theorem chain4_lengths : listLengths chain4 = [4] := by native_decide
+
+/-- The instance of `prp-spo2` at 4 is in the OWL rule list of a graph with a chain of four. -/
+example : prpSpo2T.instance 4 .whole ∈ owlRulesFor chain4 := by
+  apply List.mem_append_right
+  rw [listRules, chain4_lengths]
+  exact List.mem_flatMap.2 ⟨prpSpo2T, List.mem_cons_self .., List.mem_flatMap.2
+    ⟨4, List.mem_filter.2 ⟨List.mem_singleton_self _, by decide⟩, List.mem_singleton_self _⟩⟩
 
 end OwlTests.Module

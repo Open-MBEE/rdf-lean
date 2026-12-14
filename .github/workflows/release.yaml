@@ -1,7 +1,10 @@
 # Build the release tarballs (Linux x86_64, macOS arm64) and the container image.
-# On a push of a tag v*, and only then (or on a dispatch on a tag with dry_run false), the
-# tarballs and SHA256SUMS are attached to the GitHub release of that tag with SLSA build
-# provenance, and the image is pushed to ghcr.io/volland/rdf-lean:<version> and :latest.
+# On a push of a tag v*, and only then (or on a dispatch with dry_run false that names a tag,
+# by its ref or by the `tag` input), the tarballs and SHA256SUMS are attached to the GitHub
+# release of that tag with SLSA build provenance, and the image is pushed to
+# ghcr.io/volland/rdf-lean:<version> and :latest. The tarballs do not wait for the image: a
+# registry failure does not hold back the release files. A dispatch from main with `tag` set
+# builds that tag's commit, so a release can be published again without moving its tag.
 # Every other run is a dry run: the tarballs are workflow artifacts and the image is not pushed.
 # The contract this workflow keeps is checked by scripts/check_release.py.
 name: Release
@@ -15,6 +18,10 @@ on:
         description: "Build only; publish nothing (publishing also needs a tag ref)"
         type: boolean
         default: true
+      tag:
+        description: "An existing tag v* to build and publish from this workflow (with dry_run false)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -24,7 +31,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false) }}
+  # the tag a publishing run is for: the `tag` input, else the ref
+  TAG: ${{ inputs.tag || github.ref_name }}
+  PUBLISH: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v'))) }}
 
 jobs:
   binaries:
@@ -41,6 +50,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       # elan and the pinned toolchain of lean-toolchain, as the lean-4-36 job of ci.yaml installs them
       - uses: leanprover/lean-action@v1
         with:
@@ -50,7 +61,7 @@ jobs:
         if: env.PUBLISH == 'true'
         run: |
           v=$(sed -n 's/^def release : String := "\(.*\)"$/\1/p' LeanRDF/Cert/Envelope.lean)
-          test "$GITHUB_REF_NAME" = "v$v" || { echo "tag $GITHUB_REF_NAME is not v$v"; exit 1; }
+          test "$TAG" = "v$v" || { echo "tag $TAG is not v$v"; exit 1; }
       - name: Build and stage the release executables
         run: scripts/dist.sh
       - name: Run them with no Lean toolchain
@@ -74,6 +85,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - name: Build the image
         run: docker build -t leanrdf:build .
       - name: Run a checker in the image
@@ -95,8 +108,8 @@ jobs:
 
   publish:
     name: attach to the GitHub release
-    needs: [binaries, image]
-    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)
+    needs: [binaries]
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,6 +117,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/download-artifact@v6
         with:
           pattern: leanrdf-*
@@ -122,7 +137,7 @@ jobs:
         run: |
           # a release made with `gh release create` before the tag push exists already; otherwise
           # a draft is made, for the maintainer to publish
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft --verify-tag \
-                 --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber out/*.tar.gz out/SHA256SUMS
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft --verify-tag \
+                 --title "$TAG" --notes "Release $TAG"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber out/*.tar.gz out/SHA256SUMS

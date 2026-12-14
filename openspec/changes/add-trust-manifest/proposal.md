@@ -7,7 +7,7 @@ Roadmap item F12 asks for a machine-readable trust-base manifest per release. Th
 ## What Changes
 
 - `trust/theorems.json` (new): the list of main theorems, each with its package, the claim it makes in one line, and the requirement it implements. It starts with the 17 theorems of the paranoid comparator run, plus the clash, countermodel and gate theorems that are pinned in tests today.
-- A new Lake package `trust/` (`leanrdf-trust`), requiring every proven package: `leanrdf`, `leanrdf-owl`, `leanrdf-sparql`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check` and `leanrdf-gate`. It does not require `leanrdf-elpi`, which is untrusted.
+- A new Lake package `trust/` (`leanrdf-trust`), requiring every proven package: `leanrdf`, `leanrdf-owl`, `leanrdf-sparql`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check`, `leanrdf-gate` and `leanrdf-decide` (V1, which landed first). It does not require `leanrdf-elpi`, which is untrusted.
 - `lake exe leanrdf-trust manifest [--out FILE]` imports the libraries and test libraries of those packages and writes `trust-manifest.json`:
   - per main theorem, its axioms, collected with `Lean.CollectAxioms`, which is what `#print axioms` runs;
   - every declaration of the project that depends on a `native_decide` axiom, with its module and the `-- native:` reason when `shrink-trusted-base` has added one;
@@ -31,12 +31,12 @@ None. The `release` capability is not changed: putting the manifest into release
 
 ## Impact
 
-**Roadmap:** Ontology/verification track, item V4 (part of roadmap F12: the manifest only; signing, reproducible builds, SLSA provenance and the regulatory mapping are not in this change). No dependency on other changes of the track. With `shrink-trusted-base` (V2) the manifest also reports the `-- native:` reasons, and its `nativeDecide` list gets shorter; either can land first. The packages added by the track place differently: `decide/` (V1) is above the checker and its completeness theorems are main theorems, so `trust/` requires it once both land, while its executable `leanrdf-decide` is not trusted (its evidence is re-checked by `leanrdf-check`); `fuzz/` (V5) is test tooling and is never required.
+**Roadmap:** Ontology/verification track, item V4 (part of roadmap F12: the manifest only; signing, reproducible builds, SLSA provenance and the regulatory mapping are not in this change). No dependency on other changes of the track. With `shrink-trusted-base` (V2) the manifest also reports the `-- native:` reasons, and its `nativeDecide` list gets shorter; either can land first. The packages added by the track place differently: `decide/` (V1) is above the checker and its completeness theorems are main theorems, so `trust/` requires it (V1 is on this branch, so `trust/` requires it from the start), while its executable `leanrdf-decide` is not trusted (its evidence is re-checked by `leanrdf-check`); `fuzz/` (V5) is test tooling and is never required.
 
 **Code:**
-- new package `trust/` (`lakefile.lean`, `lean-toolchain`, `lake-manifest.json`, `LeanRDFTrust/{Theorems,Axioms,Native,Digest,Executables,Simplifications,Manifest,Comparator}.lean`, `TrustMain.lean`, `TrustTests/`);
+- new package `trust/` (`lakefile.lean`, `lean-toolchain`, `lake-manifest.json`, `LeanRDFTrust/{Project,Theorems,Axioms,Native,Digest,Executables,Simplifications,Pins,Schema,Manifest,Comparator,Cli}.lean`, `TrustAll.lean`, `TrustMain.lean`, `TrustTests/`);
 - `trust/theorems.json`, `trust/manifest.lock.json`, `trust/manifest.schema.json`;
-- CI: the `trust` job; `scripts/toolchain.sh` covers the new package;
+- CI: the `trust` job, `scripts/trust-prebuild.sh` and `scripts/trust-digests.sh`; `scripts/toolchain.sh` and `scripts/check_release.py` cover the new package;
 - docs: `site/content/docs/testing.md` (how to read the manifest).
 
 **tg.md sections touched:**

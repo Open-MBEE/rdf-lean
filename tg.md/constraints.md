@@ -272,6 +272,16 @@ Observed on Lean 4.37.0-rc1: `decide +kernel` gets stuck on `containerIndex? (rd
 - constrains:: [[decisions#Small certificates by fixed bounds]] {strength: must}
 - constrains:: [[decisions#Kernel-safe guards only]] {strength: must}
 
+## native_decide adds an axiom per use
+
+Each `native_decide` adds an auxiliary axiom named after its declaration, `<decl>._native.native_decide.ax_<i>_<j>`, so a declaration depends on `native_decide` exactly when its axioms include one.
+
+Observed with `#print axioms` on Lean 4.37.0-rc1 and 4.36.0: `theorem t : 2 + 2 = 4 := by native_decide` depends on `t._native.native_decide.ax_1_1`, and `pets_not_tom_dog` on `LeanRDF.Tests.Countermodels.pets_not_tom_dog._native.native_decide.ax_1_1`. Elaborated through `Lean.Elab.process`, the name is `….ax_1`. Older toolchains used `Lean.ofReduceBool`. `TrustTests/Axioms.lean` pins one such theorem.
+
+- source:: Lean 4.37.0-rc1, observed with `#print axioms`
+- constrains:: [[decisions#native_decide found by its axioms]] {strength: must, note: "realizes openspec:trust-manifest#native_decide dependencies"}
+- constrains:: [[decisions#The manifest is generated from the environment]] {strength: should}
+
 ## String toLower is opaque to decide
 
 `String.toLower` is defined by well-founded recursion, so kernel `decide` cannot evaluate it; facts about lowercased tags are checked with `#guard` or proved symbolically.
@@ -479,6 +489,7 @@ SHA-256 is fixed by FIPS 180-4. It is the hash of RDFC-1.0, of graph digests and
 - source:: FIPS 180-4 §6.2
 - constrains:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {strength: must}
 - constrains:: [[decisions#Rules digest from a canonical rendering]] {strength: must}
+- constrains:: [[decisions#Source digests per executable]] {strength: must, note: "realizes openspec:trust-manifest#Trusted executables and source digests"}
 
 ## Ill-typed literals have no denotation
 

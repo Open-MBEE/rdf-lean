@@ -16,7 +16,7 @@ VERSION = "0.7.0"
 RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
             "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
-            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean")
+            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean", "trust/lakefile.lean")
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
@@ -81,6 +81,20 @@ def check_trusted_base_jobs():
                    "timeout-minutes: 60"):
         if needle not in s:
             errs.append(f"ci.yaml lacks `{needle}`")
+    return errs
+
+# The trust-base manifest is generated, compared with its lock and uploaded by the `trust` job.
+# @tg: implements:: [[openspec:trust-manifest#Manifest lock]] {note: "enforces the trust job of .github/workflows/ci.yaml"}
+def check_trust_job():
+    s, errs = read(".github/workflows/ci.yaml"), []
+    for needle in ("lake-package-directory: trust", "scripts/trust-prebuild.sh",
+                   "lake exe leanrdf-trust manifest --out trust-manifest.json",
+                   "scripts/trust-digests.sh trust/trust-manifest.json",
+                   "actions/upload-artifact@", "path: trust/trust-manifest.json"):
+        if needle not in s:
+            errs.append(f"ci.yaml lacks `{needle}`")
+    if not (ROOT / "trust/manifest.lock.json").exists():
+        errs.append("trust/manifest.lock.json is missing")
     return errs
 
 # The second supported toolchain is tested only if CI runs scripts/toolchain.sh on it.
@@ -156,8 +170,8 @@ def check_online():
     return errs
 
 def main():
-    checks = [check_licence, check_metadata, check_ci_workflow, check_trusted_base_jobs, check_toolchain_job,
-              check_pages_actions, check_fuzz_workflow]
+    checks = [check_licence, check_metadata, check_ci_workflow, check_trusted_base_jobs, check_trust_job,
+              check_toolchain_job, check_pages_actions, check_fuzz_workflow]
     if "--online" in sys.argv:
         checks.append(check_online)
     errs = [e for c in checks for e in c()]

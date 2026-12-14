@@ -179,6 +179,34 @@ jobs:
           build: true
           test: true
 
+  trust:
+    name: leanrdf-trust (trust-base manifest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: trust
+          auto-config: false
+      - name: Build every proven package with its test library
+        run: scripts/trust-prebuild.sh
+      - name: Build and test the generator
+        working-directory: trust
+        run: lake build && lake test
+      - name: Generate the manifest and compare it with the lock
+        working-directory: trust
+        run: lake exe leanrdf-trust manifest --out trust-manifest.json
+      - name: Digests agree with sha256sum
+        run: scripts/trust-digests.sh trust/trust-manifest.json
+      - name: Upload the manifest
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: trust-manifest
+          path: trust/trust-manifest.json
+          if-no-files-found: error
+
   lean-4-36:
     name: every package on Lean 4.36.0
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 ---
 title: Testing and CI
 order: 13
-summary: What each package's test suite checks, the W3C suites, axiom guards, recorded fixtures, the examples script and the CI jobs.
+summary: What each package's test suite checks, the W3C suites, axiom guards, the trust-base manifest, recorded fixtures, the examples script and the CI jobs.
 ---
 # Testing and CI
 
@@ -53,6 +53,38 @@ Theorems about small certificates on literal data are proven with `decide +kerne
 | `size` | the certificate is over the bounds of `Certificate.isSmallK` |
 
 `scripts/native_decide.py` checks this, and that no library file uses `native_decide`; the core CI job runs it and its tests (`scripts/test_native_decide.py`).
+
+## The trust-base manifest
+
+`trust/` (`leanrdf-trust`) writes one JSON file that says, for a commit, which theorems LeanRDF claims, which axioms each one uses, what depends on `native_decide`, and which sources the trusted tools are built from. It loads every proven package with its test library and reads the axioms with `Lean.collectAxioms`, the function behind `#print axioms`. Nothing in the file is written by hand.
+
+```sh
+scripts/trust-prebuild.sh                 # each package and its test library, in its own directory
+cd trust
+lake exe leanrdf-trust manifest --out trust-manifest.json
+lake exe leanrdf-trust comparator --out comparator   # comparator.json per package, for lake comparator --paranoid
+```
+
+The `trust` CI job runs these steps and uploads `trust-manifest.json` as the `trust-manifest` artifact. The fields:
+
+| Field | What it holds |
+|---|---|
+| `manifestVersion`, `commit`, `toolchain` | the format version (1), the git commit and the contents of `lean-toolchain` |
+| `packages` | each package: name, directory, version and the SHA-256 of its `lake-manifest.json` |
+| `permittedAxioms` | `propext`, `Classical.choice`, `Quot.sound`: the only axioms library code may use |
+| `theorems` | each main theorem of `trust/theorems.json`: its claim, the requirement it implements, where it is declared, its axioms (sorted), and `clean` when they are among the three |
+| `nativeDecide` | every declaration, library or test, whose axioms include a `native_decide` axiom (`<decl>._native.native_decide.ax_…`), with its file, line and the `-- native:` reasons. A theorem that only uses such a theorem is listed too |
+| `executables` | `leanrdf-check`, `-sparql`, `-shacl`, `-sg` and `-gate`: the theorems their verdicts stand for, every project source file the root module imports with its SHA-256, and `digest`, the SHA-256 of their `sha256sum` lines sorted by path |
+| `simplifications` | each section of `tg.md/simplifications.md`, with its `impact` and `source` |
+
+The run exits 1, and prints each problem, when:
+- a name in `theorems.json` is not a theorem of the package it is listed under;
+- a declaration of a library module uses an axiom other than the three, for example `sorryAx` or a `native_decide` axiom (test modules are exempt);
+- a `#print axioms` pin in a test file disagrees with `collectAxioms`, or a pin in an `Axioms.lean` names an unlisted theorem;
+- the output does not match `trust/manifest.schema.json`;
+- the theorem and `native_decide` part differs from `trust/manifest.lock.json`. A line such as `~ theorems LeanRDF.Cert.checkQuery_sound: axioms [Classical.choice, Quot.sound, propext] -> [Classical.choice, Quot.sound, propext, sorryAx]` names the change. When the change is intended, run `manifest --update-lock` and commit the lock with it, so the review shows it.
+
+To add a main theorem, add one entry to `trust/theorems.json` and update the lock. `scripts/trust-digests.sh` checks five of the file digests against `sha256sum`.
 
 ## Recorded fixtures
 
@@ -111,9 +143,9 @@ The fuzzer found seven LeanRDF bugs, all fixed with regression tests: unchecked 
 | elpi | `lake build`, `lake test`, the demo, the EL classification, `scripts/examples.sh elpi` |
 | statements | `lake build`, `lake test`, `scripts/examples.sh statements` |
 | fuzz | `lake build`, `lake test`: corpus replay, 1,000 self-consistency cases per document format and 2,000 certificate cases, seed `0x1EAF`, 15 minutes at most |
-
 | check | `lake build`, `lake test`, `scripts/examples.sh check`, `scripts/emit-kernel.sh` with `git diff --exit-code` on `check/CheckTests/Kernel/` |
 | datalog | builds CertifyingDatalog at `crosscheck/datalog/REV` (cached, 60 minutes at most) and runs `crosscheck/datalog/check-corpus.sh` on `check/CheckTests/data/datalog.tsv` |
+| trust | `scripts/trust-prebuild.sh`, `lake build` and `lake test` in `trust/`, `leanrdf-trust manifest` against the lock, `scripts/trust-digests.sh`, and the manifest uploaded as an artifact |
 
 `.github/workflows/fuzz-oxilite.yaml` runs weekly (and by hand): it builds oxilite at `fuzz/OXILITE_REV`, caches it, runs `scripts/fuzz.sh` with the week as seed (`YYYYWW`) for at most 60 minutes, and uploads `fuzz/report.md`, `fuzz/report-certs.md` and the new corpus cases.
 

@@ -10,6 +10,7 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 - `leanrdf-check --emit-lean OUT.lean` writes the kernel replay of an accepted small certificate; `check/CheckTests/Kernel/` replays the nine small certificates of the corpus.
 - `scripts/native_decide.py`: every remaining `native_decide` names its reason (`-- native: <reason>`); none in library code.
 - The `datalog` CI job runs CertifyingDatalog, pinned in `crosscheck/datalog/REV`, on every recorded certificate (`check/CheckTests/data/datalog.tsv`), through the new helper `leanrdf-datalog`.
+- **A trust-base manifest** (`add-trust-manifest`), new package `trust/` (`leanrdf-trust`): `lake exe leanrdf-trust manifest` writes `trust-manifest.json` from the Lean environment, with the 78 main theorems of `trust/theorems.json` and their axioms (`Lean.collectAxioms`), every declaration that depends on `native_decide` with its reason, the source files and SHA-256 digests of `leanrdf-check`, `-sparql`, `-shacl`, `-sg` and `-gate`, and the simplifications. It fails when a library declaration uses an axiom other than `propext`, `Classical.choice` and `Quot.sound`, when a `#print axioms` pin disagrees, and when the theorem and `native_decide` part differs from the committed `trust/manifest.lock.json`. `leanrdf-trust comparator` writes the `lake comparator --paranoid` configuration from the same list. The new `trust` CI job runs it and uploads the manifest.
 
 ### Changed
 

@@ -106,7 +106,7 @@ A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumpti
 ## leanrdf-sparql
 
 ```
-leanrdf-sparql query --location FILE --query QUERY [--results-format FORMAT]
+leanrdf-sparql query --location FILE --query QUERY [--results-format FORMAT] [--json]
 ```
 
 Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL semantics. `FORMAT` is `json` (the default), `xml`, `csv` or `tsv`. The flags follow oxilite's and Oxigraph's. `FILE` may be N-Triples, N-Quads, Turtle, TriG or RDF/XML (`.rdf`). `QUERY` is the query text, not a file name, so use `--query "$(cat q.rq)"`.
@@ -119,17 +119,29 @@ Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL 
 
 A query with `FROM` or `FROM NAMED` is an error: the command line loads no graphs other than `FILE`. Exit codes: `0` the query ran, `3` an input, parse or evaluation error.
 
+`--json` prints one object in the verdict vocabulary instead: `verdict` `proven`, `exit` 0, `theorem` `executeRows_answer` (the rows are the answer of the algebra over the query dataset; the parser, the query form and the writers are untrusted), `form` (`solutions`, `boolean` or `graph`), and `results` (SPARQL Query Results JSON) or `graph` (N-Triples) with `triples`. An error is `{"verdict": "input-error", "exit": 3, "reason": …}` on standard output.
+
 The evaluator is a reference for test-sized data. It is not meant for production.
 
 ## leanrdf-shacl
 
 ```
-leanrdf-shacl validate --data DATA --shapes SHAPES
+leanrdf-shacl validate --data DATA --shapes SHAPES [--json]
 ```
 
 Validates the data graph against the SHACL Core shapes and prints a validation report in Turtle (`sh:ValidationReport` with `sh:conforms` and one `sh:result` per result). The blank nodes of the shapes graph are renamed apart from the data's. A file may serve as both, with `--data g.ttl --shapes g.ttl`. Shapes that refer to themselves, directly or through other shapes, are rejected with an error, because SHACL leaves their meaning undefined.
 
 Exit codes: `0` the data conforms, `1` it does not, `3` an input error or ill-formed shapes.
+
+`--json` prints one object in the verdict vocabulary instead, with the same exit codes: `verdict` `proven` (conforms, `validateSchema_conforms`) or `rejected` (with `reason` `violation` or `undetermined`), `conforms`, `results` (focus, path, value, source shape, component, severity, messages; each a violation by `validateSchema_sound`), `undetermined` (focus and shape, by `validateSchema_undetermined`) and `theorems`. An input error is `{"verdict": "input-error", "exit": 3, "reason": …}`.
+
+## leanrdf-mcp
+
+```
+leanrdf-mcp
+```
+
+Package `mcp/`. A Model Context Protocol server on standard input and output (JSON-RPC 2.0, one message per line) whose tools are the command lines of this page: `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`. Each result is the command line's `--json` output, unchanged. See [MCP server](/docs/mcp/).
 
 ## leanrdf-sg
 
@@ -230,7 +242,7 @@ Package `policy/`. `decide` validates the policy base against the policy shapes,
 
 | Script | Purpose |
 |---|---|
-| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi`, `statements`, `check`, `gate` or `policy`; `--update` records them |
+| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi`, `statements`, `check`, `gate`, `policy` or `mcp`; `--update` records them |
 | `scripts/examples-record.sh OXILITE` | record oxilite's outputs for the oxilite examples |
 | `scripts/statements-tm-record.sh TIRAMEMSU` | record tiramemsu's `tm export --format sg-nt12` outputs for the statement-graph tests |
 | `scripts/oxilite-fixtures.sh OXILITE` | record oxilite's outputs for the bridge tests |

@@ -132,10 +132,37 @@ def storeLoader (D : Dataset) (i : IRI) : IO (Except String Graph) := do
       | .error e => .error s!"FROM <{i.val}>: {e}"
   | none => return .error s!"FROM <{i.val}>: not a graph of the store and not a file: IRI"
 
+/-- The form of an answer, for the JSON verdict. -/
+def Answer.formName : Answer → String
+  | .solutions _ _ => "solutions"
+  | .boolean _ => "boolean"
+  | .graph _ => "graph"
+
+-- @tg: implements:: [[openspec:sparql-syntax#SPARQL JSON verdict]]
+/-- The JSON verdict of an answer: `proven` (exit 0), the theorem its rows stand for
+(`executeRows_answer`), the form, and the answer: SPARQL Query Results JSON for solutions and
+booleans, N-Triples for a graph. -/
+def Answer.toVerdict (a : Answer) : Lean.Json :=
+  let body : List (String × Lean.Json) := match a with
+    | .graph g => [("triples", Lean.toJson g.size), ("graph", Lean.Json.str a.toNTriples)]
+    | _ => [("results", a.toJsonValue)]
+  Lean.Json.mkObj ([("verdict", Lean.Json.str "proven"), ("exit", Lean.toJson (0 : Nat)),
+    ("theorem", Lean.Json.str "executeRows_answer"), ("form", Lean.Json.str a.formName)] ++ body)
+
 -- @tg: implements:: [[openspec:sparql-syntax#SPARQL command line]]
-/-- `leanrdf-sparql query --location FILE --query Q [--results-format F]`: the exit code and
-the output. -/
+-- @tg: implements:: [[openspec:sparql-syntax#SPARQL JSON verdict]]
+/-- `leanrdf-sparql query --location FILE --query Q [--results-format F] [--json]`: the exit
+code and the output. With `--json`, the output is one JSON object: `Answer.toVerdict`, or
+`{"verdict": "input-error", "exit": 3, "reason": …}`. -/
 def runCommand (args : List String) : IO (UInt32 × String) := do
+  let json := args.contains "--json"
+  let args := args.filter (· != "--json")
+  let usage := "usage: leanrdf-sparql query --location FILE --query Q [--results-format json|xml|csv|tsv|ntriples] [--json]"
+  let fail (e : String) : UInt32 × String :=
+    let reason := if e.startsWith "error: " then (e.drop 7).toString else e
+    (3, if json then (Lean.Json.mkObj [("verdict", Lean.Json.str "input-error"),
+          ("exit", Lean.toJson (3 : Nat)), ("reason", Lean.Json.str reason)]).compress
+        else e)
   let rec opts (l : List String) (acc : List (String × String)) : Option (List (String × String)) :=
     match l with
     | [] => some acc
@@ -143,19 +170,20 @@ def runCommand (args : List String) : IO (UInt32 × String) := do
     | _ => none
   match args with
   | "query" :: rest =>
-    let some o := opts rest [] | return (3, "usage: leanrdf-sparql query --location FILE --query Q [--results-format json|xml|csv|tsv|ntriples]")
-    let some loc := o.lookup "location" | return (3, "missing --location")
-    let some qtext := o.lookup "query" | return (3, "missing --query")
+    let some o := opts rest [] | return fail usage
+    let some loc := o.lookup "location" | return fail "missing --location"
+    let some qtext := o.lookup "query" | return fail "missing --query"
     let fmt := (o.lookup "results-format").getD "json"
     let D ← match ← loadDataset loc with
       | .ok d => pure d
-      | .error e => return (3, s!"error: {e}")
+      | .error e => return fail s!"error: {e}"
     let sq ← match parseQuery qtext ("file://" ++ loc) with
       | .ok q => pure q
-      | .error e => return (3, s!"error: query {e}")
+      | .error e => return fail s!"error: query {e}"
     match ← execute D sq (storeLoader D) with
-    | .error e => return (3, s!"error: {e}")
+    | .error e => return fail s!"error: {e}"
     | .ok ans =>
+      if json then return (0, ans.toVerdict.compress)
       let out := match ans, fmt with
         | .graph _, _ => ans.toNTriples
         | _, "xml" => ans.toXml
@@ -163,6 +191,6 @@ def runCommand (args : List String) : IO (UInt32 × String) := do
         | _, "tsv" => ans.toTsv
         | _, _ => ans.toJson
       return (0, out)
-  | _ => return (3, "usage: leanrdf-sparql query --location FILE --query Q [--results-format json|xml|csv|tsv|ntriples]")
+  | _ => return fail usage
 
 end LeanRDF.Sparql

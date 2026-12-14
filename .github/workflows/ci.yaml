@@ -222,6 +222,21 @@ jobs:
       - name: Examples (tool-call guard)
         run: scripts/examples.sh policy
 
+  mcp:
+    name: leanrdf-mcp (MCP server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: No Elpi in the MCP server
+        run: "! grep -q lean-elpi mcp/lake-manifest.json"
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: mcp
+          build: true
+          test: true
+      - name: Examples (recorded MCP session)
+        run: scripts/examples.sh mcp
+
   lean-4-36:
     name: every package on Lean 4.36.0
     runs-on: ubuntu-latest

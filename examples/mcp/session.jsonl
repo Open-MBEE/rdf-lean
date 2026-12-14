@@ -1,0 +1,14 @@
+{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "recorded-session", "version": "1"}}}
+{"jsonrpc": "2.0", "method": "notifications/initialized"}
+{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "check", "arguments": {"data": "../certificate-check/university.nt", "query": "../certificate-check/query-kurt-person.nt", "cert": "../certificate-check/kurt-person.json"}}}
+{"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "check", "arguments": {"data": "../certificate-check/university.nt", "query": "../certificate-check/query-kurt-person.nt", "cert": "../certificate-check/kurt-person-tampered.json"}}}
+{"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "entail", "arguments": {"data": "../countermodels/pets.nt", "query": "../countermodels/query-tom-dog.nt"}}}
+{"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "validate", "arguments": {"data": "../shacl-employees/invalid.ttl", "shapes": "../shacl-employees/shapes.ttl"}}}
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "query", "arguments": {"location": "../sparql-library/library.ttl", "query": "PREFIX lib: <http://example.org/library#> SELECT ?name WHERE { ?m a lib:Member ; lib:name ?name } ORDER BY ?name"}}}
+{"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "policy_decide", "arguments": {"policies": "../policy-guard/policies.ttl", "data": "../policy-guard/data.nt", "agent": "ex:ada", "action": "ex:read", "target": "ex:payroll", "purpose": "ex:review", "deny": "../policy-guard/payroll-deny.json"}}}
+{"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "check", "arguments": {"data": "missing.nt", "query": "../certificate-check/query-kurt-person.nt", "cert": "../certificate-check/kurt-person.json"}}}
+{"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "check", "arguments": {"data": "../certificate-check/university.nt"}}}
+{"jsonrpc": "2.0", "id": 11, "method": "tools/call"
+{"jsonrpc": "2.0", "id": 12, "method": "resources/list", "params": {}}
+{"jsonrpc": "2.0", "id": 13, "method": "ping", "params": {}}

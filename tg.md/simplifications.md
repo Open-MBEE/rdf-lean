@@ -195,3 +195,14 @@ ODRL 2.2 constraints compare any left operand with any right operand and combine
 - deviates_from:: [[constraints#ODRL 2.2 policies]]
 - explained_by:: [[decisions#Classes, not individuals, in rules]]
 - explained_by:: [[decisions#Value classes as computed facts]]
+
+## No classify or explain tools
+
+`leanrdf-mcp` serves `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`; the roadmap's F3 also names `classify` and `explain`, which are not served.
+
+Classification is `leanrdf-classify`, in `leanrdf-elpi`: it needs lean-elpi's search, which the server does not depend on. No command line explains a certificate yet (F16). Soundness is unaffected: a tool that is not listed claims nothing. An agent can still classify with `leanrdf-classify` and check its certificates with the `check` tool.
+
+- source:: docs/ROADMAP.md, F3 · Agent surface
+- impact:: scope
+- deviates_from:: [[constraints#Model Context Protocol 2025-06-18]] {note: "the tools a client discovers with tools/list are fewer than the roadmap's list"}
+- explained_by:: [[decisions#An MCP server package without Elpi]]

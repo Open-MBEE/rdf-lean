@@ -40,14 +40,19 @@ private def jsonTerm : Term → Json
       [("subject", jsonTerm s), ("predicate", jsonTerm p), ("object", jsonTerm o)])]
 
 -- @tg: implements:: [[openspec:sparql-syntax#Result formats]]
-/-- SPARQL Query Results JSON, with the RDF 1.2 forms for triple terms and directions. -/
-def Answer.toJson : Answer → String
+/-- SPARQL Query Results JSON as a JSON value, with the RDF 1.2 forms for triple terms and
+directions; a graph answer is the empty object. -/
+def Answer.toJsonValue : Answer → Json
   | .solutions vars rows =>
     let bindings := rows.map fun μ => Json.mkObj (vars.filterMap fun v => (μ.find? v).map fun t => (v, jsonTerm t))
-    (Json.mkObj [("head", Json.mkObj [("vars", Json.arr (vars.map Json.str).toArray)]),
-      ("results", Json.mkObj [("bindings", Json.arr bindings.toArray)])]).compress
-  | .boolean b => (Json.mkObj [("head", Json.mkObj []), ("boolean", Json.bool b)]).compress
-  | .graph _ => "{}"
+    Json.mkObj [("head", Json.mkObj [("vars", Json.arr (vars.map Json.str).toArray)]),
+      ("results", Json.mkObj [("bindings", Json.arr bindings.toArray)])]
+  | .boolean b => Json.mkObj [("head", Json.mkObj []), ("boolean", Json.bool b)]
+  | .graph _ => Json.mkObj []
+
+-- @tg: implements:: [[openspec:sparql-syntax#Result formats]]
+/-- SPARQL Query Results JSON, with the RDF 1.2 forms for triple terms and directions. -/
+def Answer.toJson (a : Answer) : String := a.toJsonValue.compress
 
 def xmlEscape (s : String) : String :=
   s.foldl (fun acc c => match c with

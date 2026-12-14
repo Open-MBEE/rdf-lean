@@ -70,6 +70,19 @@ def check_ci_workflow():
             errs.append(f"ci.yaml lacks `{needle}`")
     return errs
 
+# The kernel replays of the corpus are regenerated in the `check` job, and a changed file fails it.
+# @tg: verifies:: [[openspec:kernel-check#Kernel replay of recorded certificates#A stale replay file fails CI]] {level: integration}
+# @tg: verifies:: [[openspec:kernel-check#Reasons for native_decide#An unexplained native_decide fails CI]] {level: integration}
+def check_trusted_base_jobs():
+    s, errs = read(".github/workflows/ci.yaml"), []
+    for needle in ("python3 scripts/native_decide.py", "scripts/emit-kernel.sh",
+                   "git diff --exit-code -- check/CheckTests/Kernel",
+                   "crosscheck/datalog/check-corpus.sh", "crosscheck/datalog/test-disagreement.sh",
+                   "timeout-minutes: 60"):
+        if needle not in s:
+            errs.append(f"ci.yaml lacks `{needle}`")
+    return errs
+
 # The second supported toolchain is tested only if CI runs scripts/toolchain.sh on it.
 def check_toolchain_job():
     s, errs = read(".github/workflows/ci.yaml"), []
@@ -143,7 +156,7 @@ def check_online():
     return errs
 
 def main():
-    checks = [check_licence, check_metadata, check_ci_workflow, check_toolchain_job,
+    checks = [check_licence, check_metadata, check_ci_workflow, check_trusted_base_jobs, check_toolchain_job,
               check_pages_actions, check_fuzz_workflow]
     if "--online" in sys.argv:
         checks.append(check_online)

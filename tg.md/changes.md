@@ -333,7 +333,7 @@ Capabilities `entailment-decision`.
 
 V2: a kernel-checkable path for small certificates and the CertifyingDatalog cross-check of the certificate corpus in CI. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
-Capabilities `kernel-check`, `certificates` and `certificate-check`.
+Capabilities `kernel-check`, `certificates` and `certificate-check`. Implemented on `feat/shrink-trusted-base`: `LeanRDF.Cert.Kernel`, `checkRegimeK`, `--emit-lean` with nine kernel replays in `check/CheckTests/Kernel/`, `scripts/native_decide.py`, the full Datalog export and the `datalog` CI job. It closes the simplification *Proposition rules are not exported to Datalog*.
 
 - status:: proposed
 

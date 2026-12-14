@@ -146,6 +146,7 @@ private def deepTerm : Nat → Term
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel soundness#An accepted countermodel gives non-entailment]] {level: unit}
 theorem pets_not_tom_dog : ¬ petsG.RDFSEntails tomDog :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := petsM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel soundness#Refuting RDFS refutes the weaker regimes]] {level: unit}
@@ -157,16 +158,19 @@ theorem pets_not_tom_dog_simple : ¬ petsG.SimpleEntails tomDog :=
 theorem subClassOf_not_symmetric :
     ¬ (Graph.ofList [T (ex "A") rdfs.subClassOf (ex "B")]).RDFSEntails
       (Graph.ofList [T (ex "B") rdfs.subClassOf (ex "A")]) :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := subclassM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 theorem type_not_transferred :
     ¬ (Graph.ofList [T (ex "x") rdf.type (ex "C")]).RDFSEntails
       (Graph.ofList [T (ex "x") rdf.type (ex "D")]) :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := typeM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 theorem domain_needs_its_property :
     ¬ (Graph.ofList [T (ex "p") rdfs.domain (ex "C"), T (ex "x") (ex "q") (ex "y")]).RDFSEntails
       (Graph.ofList [T (ex "x") rdf.type (ex "C")]) :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := domainM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel soundness#Countermodel theorems are axiom-clean]] {level: unit}

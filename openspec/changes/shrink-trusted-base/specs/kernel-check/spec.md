@@ -12,10 +12,10 @@
 - **THEN** `checkQueryK` returns `false`, and the compiled `checkQuery` still accepts it
 
 ### Requirement: Kernel checker refines the checker
-`checkK_ok` SHALL prove `checkK rules gl c t = true → check rules (Graph.ofList gl) c = .ok t`. `checkQueryK_ok` SHALL prove `checkQueryK rules gl ql c = true → checkQuery rules (Graph.ofList gl) (Graph.ofList ql) c = .ok ()`. Both SHALL hold for every rule list.
+`checkK_ok` SHALL prove `checkK rules gl c t = true → check rules (Graph.ofList gl) c = .ok t`. `checkQueryK_ok` SHALL prove `checkQueryK rules gl ql c = true → checkQuery rules (Graph.ofList gl) (Graph.ofList ql) c = .ok ()`. `checkClashK_ok` SHALL prove `checkClashK rules clashes gl c = true → checkClash rules clashes (Graph.ofList gl) c = .ok ()`. All three SHALL hold for every rule list.
 
 #### Scenario: Refinement theorems are axiom-clean
-- **WHEN** the axioms of `checkK_ok` and `checkQueryK_ok` are printed
+- **WHEN** the axioms of `checkK_ok`, `checkQueryK_ok` and `checkClashK_ok` are printed
 - **THEN** they are among `propext`, `Classical.choice` and `Quot.sound`
 
 #### Scenario: Kernel and compiled checkers agree on the corpus
@@ -38,7 +38,7 @@
 - **THEN** the statements and pinned axioms of `check_sound`, `checkQuery_sound`, `checkQuery_sound_rdf`, `checkQuery_sound_simple` and `checkRegime_sound` are unchanged
 
 ### Requirement: Small certificates
-`Certificate.isSmallK gl ql c` SHALL hold exactly when the data has at most 64 triples, the query at most 8, the certificate at most 32 nodes, and every node's rule is kernel-safe. The bounds SHALL be the ones fixed by the kernel-time measurement, and each kernel test of a small certificate SHALL check in under 10 seconds on CI.
+`Certificate.isSmallK rules gl ql c` SHALL hold exactly when the data has at most 64 triples, the query at most 8, the certificate at most 32 nodes, and every node's rule other than `fact` is in `rules` and has only kernel-safe guards. The bounds SHALL be the ones fixed by the kernel-time measurement, and each kernel test of a small certificate SHALL check in under 10 seconds on CI.
 
 #### Scenario: A certificate over the bounds is not small
 - **WHEN** a certificate has 33 nodes
@@ -49,7 +49,7 @@
 - **THEN** the test builds in under 10 seconds on CI
 
 ### Requirement: Kernel proofs in tests
-Every test theorem that obtains an entailment or `Derives` from a small certificate over literal data SHALL use the kernel path, not `native_decide`. This SHALL cover the certificate theorems of `Tests/Cert/Check.lean` and `Tests/Entailment/Propositions.lean`, and those of `owl/OwlTests/` whose rules are kernel-safe and within the bounds.
+Every test theorem that obtains an entailment or `Derives` from a small certificate over literal data SHALL use the kernel path, not `native_decide`. This SHALL cover the certificate theorems of `Tests/Cert/Check.lean` and `Tests/Entailment/Propositions.lean`, and those of `owl/OwlTests/` whose rules are kernel-safe and within the bounds, clash certificates included (through `checkClashK_ok`).
 
 #### Scenario: Proposition certificates are kernel-checked
 - **WHEN** `reified_is_proposition`, `nested_is_proposition`, `rdfs14_query` and `rdfs14a_empty` are built

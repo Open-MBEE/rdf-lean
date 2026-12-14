@@ -55,6 +55,7 @@ def petTrace : Trace := saturate RDFS.rdfsRules pets
 
 -- @tg: verifies:: [[openspec:entailment-decision#Certificates from the closure#No instance means none exists]] {level: unit}
 example : ¬ ∃ μ, ∀ t ∈ tomDog, t.instantiate μ ∈ petTrace.concl :=
+  -- native: parsed-data
   findInstance_none (by native_decide)
 
 /-! ## Decision function -/
@@ -93,6 +94,7 @@ def abP : Graph := nt "_:a <http://example.org/p> _:b .\n"
 
 -- @tg: verifies:: [[openspec:entailment-decision#Decision soundness#A refutation is a theorem about the example]] {level: unit}
 theorem pets_not_tomDog : ¬ pets.RDFSEntails tomDog := by
+  -- native: parsed-data
   have h : isRefuted (decideEntailment .rdfs pets tomDog) = true := by native_decide
   revert h
   cases hd : decideEntailment .rdfs pets tomDog <;> simp [isRefuted]

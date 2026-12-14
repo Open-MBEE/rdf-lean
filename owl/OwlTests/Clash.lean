@@ -78,12 +78,13 @@ private def catsG : Graph := Graph.ofList cats
 #guard checkClashB owlRules owlClashRules catsG (clashCert "cax-dw" cats)
 
 -- @tg: verifies:: [[openspec:inconsistency#Clash checker soundness#An accepted clash proves unsatisfiability]] {level: unit}
+-- @tg: verifies:: [[openspec:kernel-check#Kernel proofs in tests]] {level: unit}
 theorem cats_unsat : ¬ ∃ I : DInterp, I.IsOWL ∧ I.Satisfies catsG :=
-  checkClash_sound_owl (c := clashCert "cax-dw" cats) (checkClashB_ok (by native_decide))
+  checkClash_sound_owl (c := clashCert "cax-dw" cats) (checkClashK_ok (gl := cats) (by decide +kernel))
 
 -- @tg: verifies:: [[openspec:inconsistency#Clash checker soundness#Explosion is a theorem]] {level: unit}
 theorem cats_moon : catsG.OWLEntails (Graph.ofList [T (ex "moon") ty (ex "Cheese")]) :=
-  checkClash_explodes_owl (c := clashCert "cax-dw" cats) (checkClashB_ok (by native_decide)) _
+  checkClash_explodes_owl (c := clashCert "cax-dw" cats) (checkClashK_ok (gl := cats) (by decide +kernel)) _
 
 /-- A derived clash: `ex:tom` is a cat through `rdfs9`. -/
 private def kittens : Graph := Graph.ofList

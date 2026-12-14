@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check]
 ---
 # Decisions
 
@@ -57,7 +57,7 @@ LeanRDF defines its own certificate: nodes with ids, a rule name and premise ids
 
 **Decision.** Own format and checker in core Lean. Terms serialize as `<iri>`, `_:b`, `"lex"^^<dt>`, `"lex"@lang`, reusing the N-Triples parser. A separate exporter encodes triples as `triple(s,p,o)` and the rules as Datalog for the CertifyingDatalog binary, used as an independent test, not a trust dependency. Rejected: depending on CertifyingDatalog and bridging its Datalog semantics to `Derives`.
 
-**Consequences.** Checking is one pass with one match per node. The project has no Mathlib anywhere, which removes the handoff's exception for `LeanRDF.Cert`. As built: `check_sound` gives `Derives`, `checkQuery_sound` gives RDFS entailment, and Boolean forms (`checkB`, `checkQueryB`) let tests obtain both with `native_decide`, because `Except` has no decidable equality.
+**Consequences.** Checking is one pass with one match per node. The project has no Mathlib anywhere, which removes the handoff's exception for `LeanRDF.Cert`. As built: `check_sound` gives `Derives`, `checkQuery_sound` gives RDFS entailment, and Boolean forms (`checkB`, `checkQueryB`) let tests obtain both with `native_decide`, because `Except` has no decidable equality. Since `shrink-trusted-base` the export covers every rule (guards and triple terms as facts), and the `datalog` CI job runs CertifyingDatalog on every recorded certificate; small certificates are also proven with `decide +kernel` through the kernel checker.
 
 - motivated_by:: [[constraints#CertifyingDatalog needs Mathlib]] {weight: primary}
 - motivated_by:: [[decisions#Dependency-free core package]]
@@ -194,7 +194,7 @@ Library theorems use only `propext`, `Quot.sound` and `Classical.choice`; `nativ
 
 **Context.** `check` returns `Except String Triple`. Kernel `decide` cannot evaluate it on hash-set graphs; `native_decide` adds `Lean.ofReduceBool` and trusts the compiler.
 
-**Decision.** A test runs `#print axioms` on `Derives.sound`, `check_sound` and the other key theorems and fails on any other axiom. Golden tests may use `native_decide` to state `Derives rdfsRules g t` and `g.RDFSEntails h` for concrete graphs. The demo trusts the compiled checker and says so. No kernel-reducible checker in v0.x.
+**Decision.** A test runs `#print axioms` on `Derives.sound`, `check_sound` and the other key theorems and fails on any other axiom. Golden tests may use `native_decide` to state `Derives rdfsRules g t` and `g.RDFSEntails h` for concrete graphs. The demo trusts the compiled checker and says so. No kernel-reducible checker in v0.x; amended by `shrink-trusted-base`: small certificates on literal data now have a kernel path (`LeanRDF.Cert.Kernel`, `decide +kernel`), and each remaining `native_decide` names its reason.
 
 **Consequences.** The library claims exactly what is proven; tests show the propositions are obtainable; the compiler is a named part of the runtime trust base.
 
@@ -1997,3 +1997,113 @@ The fuzzer is its own Lake package, `fuzz/` (`leanrdf-fuzz`), requiring `leanrdf
 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - introduced_by:: [[changes#add-differential-testing]]
+
+## A list checker for the kernel beside the hash-set checker
+
+`LeanRDF.Cert.Kernel` has `checkK`, `checkQueryK` and `checkClashK`: the checker over `List Triple`, with `Option` and `Bool` results, so that `decide +kernel` can evaluate it.
+
+**Context.** `Graph` is a hash set, and the kernel cannot reduce `String.hash`, so every concrete theorem needed `native_decide`, and with it the compiler as a trusted component.
+
+**Decision.** A second copy of the checker for concrete proofs: membership by `List.contains` under the derived `DecidableEq Triple`, accepted conclusions as a list, the mapping as `Certificate.mu`, no error strings. Rejected: a kernel-reducible `Graph` (every graph proof and indexed checker would change), a structural `Hashable` instance (it changes every hash set), and `Except String` results (the kernel would build every message).
+
+**Consequences.** About 100 lines more checker, used only by proofs about literals. "No kernel-reducible checker in v0.x" no longer holds.
+
+- motivated_by:: [[constraints#String hash is opaque to the kernel]] {weight: primary}
+- amends:: [[decisions#Axiom-clean library]] {since: "shrink-trusted-base"}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Kernel soundness by refinement
+
+The kernel checker has no soundness proof of its own: `checkK_ok`, `checkQueryK_ok` and `checkClashK_ok` prove it accepts only what the compiled checker accepts on `Graph.ofList`.
+
+**Context.** The soundness theorems an auditor reads are `check_sound`, `checkQuery_sound` and their regime forms. A second proof of the same semantics would double what has to be read and let the two checkers drift.
+
+**Decision.** `checkK_sound`, `checkQueryK_sound` (`_rdf`, `_simple`) and `checkRegimeK_sound` are corollaries of the existing theorems through the refinement lemmas, proven node by node. Rejected: a direct proof to `Derives`, and an equivalence; the converse is tested on the corpus instead (`check/CheckTestsMain.lean`).
+
+**Consequences.** The existing theorems keep their statements and axioms; the new ones use only `propext`, `Classical.choice` and `Quot.sound`.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: primary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Kernel-safe guards only
+
+`Guard.kernelSafe` holds for `stringLiteral`, `langLiteral` and `dirLangLiteral`; the kernel checker rejects a node whose rule has any other guard.
+
+**Context.** `containerMembership` calls `containerIndex?` (`String.drop`, `String.toNat?`) and `illTypedString` calls `Xsd.isStringLexical`; neither reduces in the kernel. The three safe guards only match a term and compare an IRI.
+
+**Decision.** Reject rather than get stuck: a node whose rule has an unsafe guard makes `checkNodeK` return `none`, so `decide +kernel` proves `false` instead of failing to reduce. Guards added later are not kernel-safe until a test shows they reduce.
+
+**Consequences.** Container-rule and datatype-clash certificates (`Tests/Entailment/FullRules.lean`, `Tests/Cert/Clash.lean`) stay on `native_decide` with the reason `guard`.
+
+- motivated_by:: [[constraints#String slicing is opaque to the kernel]] {weight: primary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Small certificates by fixed bounds
+
+`Certificate.isSmallK rules gl ql c`: at most 64 data triples, 8 query triples and 32 nodes, and every rule used kernel-safe. Measured to keep each kernel proof well under 10 seconds.
+
+**Context.** A slow kernel proof slows the whole build, and its failure ("deep recursion", a timeout) says nothing about the certificate. `--emit-lean` needs a rule for when to write a kernel theorem.
+
+**Decision.** Fixed bounds, measured first on Lean 4.37.0-rc1: `rdfs11` chains of 5, 17, 33, 65 and 129 nodes take 0.05, 0.15, 0.4, 1.3 and 4.3 s of kernel time under `rdfsRules` and `owlELRules`; at the bounds, with a `stringLiteral` guard under `owlELRules`, the whole test file takes 1.6 s. The rule list is an argument because kernel safety belongs to the rule a node names.
+
+**Consequences.** A certificate over the bounds keeps `native_decide` with the reason `size`, and `--emit-lean` writes no replay for it.
+
+- motivated_by:: [[constraints#Lean toolchain 4.37]] {weight: primary}
+- motivated_by:: [[constraints#String slicing is opaque to the kernel]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## decide +kernel for concrete proofs
+
+Tests prove facts about literal certificates with `checkQueryK_sound (by decide +kernel)`; every remaining `native_decide` carries a `-- native: <reason>` comment that `scripts/native_decide.py` checks.
+
+**Context.** On Lean 4.37.0-rc1 each `native_decide` adds an axiom `<decl>._native.native_decide.ax_N_M`. Plain `decide` reduces with the elaborator first, which is slower and can fail where the kernel succeeds.
+
+**Decision.** `decide +kernel` asks the kernel to evaluate the Boolean check; the result depends on the three standard axioms only. The reasons for keeping `native_decide` are fixed: `hash-index`, `parsed-data`, `guard`, `string-op`, `size`. No library file may use it.
+
+**Consequences.** `g_entails_q`, the proposition theorems and the kernel-safe OWL theorems, clash theorems included, are axiom-clean; 21 `native_decide` uses remain, each with a reason.
+
+- motivated_by:: [[constraints#Lean toolchain 4.37]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Kernel replay of recorded certificates
+
+`leanrdf-check --emit-lean OUT.lean` writes an accepted small certificate as Lean literals with a kernel theorem; `check/CheckTests/Kernel/` holds one per small accepted corpus certificate.
+
+**Context.** The parsers are `partial`, so the kernel cannot read `pets.nt`. A kernel theorem can only be about a literal.
+
+**Decision.** The emitter writes the data, the query and the certificate as literals, a theorem by `checkRegimeK_sound (by decide +kernel)`, a `#print axioms` pin, and `#guard`s that the literals have the triples of the files (`include_str`). The kernel never verifies an envelope: its digests are SHA-256 over RDFC-1.0. `scripts/emit-kernel.sh` regenerates the directory; the `check` CI job fails on a diff.
+
+**Consequences.** Every small corpus certificate (nine today) is checked twice, once by the compiled checker and once by the kernel. The `#guard`s run compiled code and are not part of the theorem; the emitter is untrusted, and a wrong emitter yields a theorem about other data, which they catch.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: secondary}
+- motivated_by:: [[constraints#String hash is opaque to the kernel]] {weight: primary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Guards and triple terms as Datalog facts
+
+`toDatalog` exports every rule: guards become atoms over one predicate per guard kind, triple-term patterns become `tt/4` atoms, both backed by facts, and graph triples hang from `graph()`.
+
+**Context.** Datalog has no function terms and CertifyingDatalog has no guards, so the export dropped every guard and the six Grdfs14 rules. Its `-g` validation also accepts any vertex without predecessors (universal database).
+
+**Decision.** One unary predicate per guard kind, with a fact for every term the guard accepts; `tt(c, s, p, o)` for every triple term, a fresh variable for each triple-term pattern over variables, reused in the head. Every graph triple is `triple(s, p, o) :- graph()`, and fact and axiom nodes have the predecessor `graph()`, so a fake fact matches no rule. The facts are computed by exporter code, which is acceptable because the export is not part of the trusted base.
+
+**Consequences.** CertifyingDatalog checks the same rules as LeanRDF's checker, Grdfs14 included; no rule of `rdfsRules`, `owlRules` or `owlELRules` is left out.
+
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]] {weight: primary}
+- motivated_by:: [[constraints#RDF 1.2 entailment patterns]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## CertifyingDatalog on its own toolchain in CI
+
+The `datalog` CI job builds CertifyingDatalog at the commit pinned in `crosscheck/datalog/REV`, with Mathlib, and checks every certificate of `check/CheckTests/data/datalog.tsv` against its expected outcome.
+
+**Context.** CertifyingDatalog needs Mathlib and its own Lean toolchain (4.36.0 at `04182ba`). A Lake `require` would pull both into every user's build.
+
+**Decision.** No package requires it. `leanrdf-datalog` (in `check/`, not a default target) writes the exports; `crosscheck/datalog/run.sh` clones, fetches the Mathlib cache and builds; `check-corpus.sh` runs `certifyingDatalog -g` on each `agree` and `reject` row, checks that the list covers the corpus, and prints the certificate, the export and the output on a disagreement. The job is cached and has a 60-minute limit.
+
+**Consequences.** LeanRDF never depends on the second checker. A disagreement fails CI and is a bug in the exporter, in LeanRDF's checker or in CertifyingDatalog; each is investigated, never silenced. CertifyingDatalog checks derivations, not that the conclusions cover the query.
+
+- motivated_by:: [[constraints#CertifyingDatalog needs Mathlib]] {weight: primary}
+- motivated_by:: [[decisions#Dependency-free core package]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]

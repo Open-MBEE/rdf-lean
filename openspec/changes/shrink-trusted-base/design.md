@@ -46,6 +46,8 @@ def checkQueryK (rules : List Rule) (gl ql : List Triple) (c : Certificate) : Bo
 - **Alternative rejected:** a kernel-reducible `Graph` (a sorted list or a red-black tree). Every graph proof and the indexed checkers of [[decisions#Fast trusted code proven equal to its specification]] would change, and the tools would get slower.
 - **Alternative rejected:** a `Hashable` instance with a structural string hash. `Std.HashSet` uses the instance it is given, but `Term`'s derived `Hashable` calls `String.hash`, and replacing it changes every hash set in the library.
 - **Alternative rejected:** `Except String` results, as in the compiled checker. The kernel would have to build every error message, including `Nat.repr` of node ids.
+`checkClashK rules clashes gl c` is `checkClash` over the same list form, so the clash theorems of `owl/OwlTests/Clash.lean` move to the kernel path too (added during implementation: task 3.2 lists `Clash.lean`, and without it no clash theorem could move).
+
 - **Reason:** motivated by [[constraints#String hash is opaque to the kernel]]. The new code is about 100 lines and is used only for concrete proofs. It amends [[decisions#Axiom-clean library]], which said "No kernel-reducible checker in v0.x".
 
 ### Kernel soundness by refinement
@@ -56,6 +58,8 @@ The kernel checker gets no soundness proof of its own. Instead, it is proven to 
 theorem checkK_ok      : checkK rules gl c t = true → check rules (Graph.ofList gl) c = .ok t
 theorem checkQueryK_ok : checkQueryK rules gl ql c = true →
     checkQuery rules (Graph.ofList gl) (Graph.ofList ql) c = .ok ()
+theorem checkClashK_ok : checkClashK rules clashes gl c = true →
+    checkClash rules clashes (Graph.ofList gl) c = .ok ()
 ```
 
 The soundness theorems are corollaries:
@@ -83,13 +87,15 @@ The proofs go node by node: `checkNodeK` returning `some t` on `done` implies `c
 `Guard.kernelSafe : Guard → Bool` (new) holds for `stringLiteral`, `langLiteral` and `dirLangLiteral`. These guards only match on a term and compare an IRI with `xsd.string`. `checkNodeK` rejects a node whose rule has any other guard. `containerMembership` calls `containerIndex?`, which uses `String.drop` and `String.toNat?`. `illTypedString` calls `Xsd.isStringLexical`. The kernel does not reduce either.
 
 - **Alternative rejected:** rewrite `containerIndex?` over `String.toList`. On 4.37 a `String` is a `ByteArray`, and the UTF-8 decoding behind `String.toList` may not reduce either. This is an open question, not part of the first step.
-That these three guards reduce is an observation, not yet a measurement: on 4.37 `String` equality compares the underlying `ByteArray`, and task 1.1 confirms that `decide +kernel` evaluates it on IRIs of realistic length. If it does not, `Guard.kernelSafe` holds for no guard, and only guard-free rules qualify. Guards added later (for example the value guards of the `add-d-entailment` series) are not kernel-safe until a test shows they reduce.
+That these three guards reduce was confirmed by task 1.1: `decide +kernel` evaluates `xsd.string` equality and a `GrdfD1-string` node over a 32-character literal, with only the three standard axioms; `containerIndex? (rdf.member 3)`, `Xsd.isStringLexical "abc"` and `hash "a"` get stuck. Had it failed, `Guard.kernelSafe` would hold for no guard, and only guard-free rules would qualify. Guards added later (for example the value guards of the `add-d-entailment` series) are not kernel-safe until a test shows they reduce.
 
-- **Reason:** motivated by the new constraint *String slicing is opaque to the kernel*. Certificates that use container rules (`Tests/Entailment/FullRules.lean`) or the datatype clash (`Tests/Cert/Clash.lean`) keep `native_decide`, with the reason `guard`.
+- **Reason:** motivated by the new constraint *String slicing is opaque to the kernel*. Certificates that use container rules (`Tests/Entailment/FullRules.lean`) or the datatype clash (`Tests/Cert/Clash.lean`) keep `native_decide`, with the reason `guard`. The theorems of `decide/DecideTests/` (added by `add-rdfs-decision-procedure`, after this design was written) run over data parsed by `nt "…"` and keep `native_decide` with the reason `parsed-data`.
 
 ### Small certificates by fixed bounds
 
-`Certificate.isSmallK gl ql c` holds when `gl.length ≤ 64`, `ql.length ≤ 8`, `c.nodes.length ≤ 32`, and every node's rule is kernel-safe. The bounds keep each kernel proof under 10 seconds on CI. The first task measures kernel time on generated chains of growing size, and fixes the bounds in the definition and in the decision before the rest is written.
+`Certificate.isSmallK rules gl ql c` holds when `gl.length ≤ 64`, `ql.length ≤ 8`, `c.nodes.length ≤ 32`, and every node's rule other than `fact` is in `rules` and kernel-safe. It takes the rule list, which the first draft left out: kernel safety is a property of the rule a node names. The bounds keep each kernel proof under 10 seconds on CI. The first task measures kernel time on generated chains of growing size, and fixes the bounds in the definition and in the decision before the rest is written.
+
+Measured (task 1.1, Lean 4.37.0-rc1, Apple silicon, kernel time after the ~0.9 s import): `rdfs11` chains of 5, 17, 33, 65 and 129 nodes take 0.05, 0.15, 0.4, 1.3 and 4.3 s under `rdfsRules`, and the same under `owlELRules` (rdfs11 is found early in every list). At the bounds (64 data triples, 8 query triples, 33 nodes with a `stringLiteral` guard, `owlELRules`) the whole file takes 1.6 s. The bounds 64/8/32 stand.
 
 - **Alternative rejected:** no bound; let `decide +kernel` run as long as it takes. A slow kernel proof makes the whole build slow, and the failure ("deep recursion" or a timeout) says nothing about the certificate.
 - **Reason:** `--emit-lean` needs a clear rule for when to write a kernel theorem and when to fall back to `native_decide`.
@@ -106,7 +112,8 @@ Tests write `checkQueryK_sound (by decide +kernel)`. The `+kernel` option skips 
 `leanrdf-check --emit-lean OUT.lean` writes, for an accepted small certificate:
 - the data, the query and the certificate as Lean literals;
 - a theorem `<name>_kernel : (Graph.ofList gl).<Regime>Entails (Graph.ofList ql)` proven by `checkRegimeK_sound (by decide +kernel)`;
-- a `#guard` that the literal data and query have the same triples as the files they came from.
+- a `#guard` that the literal data and query have the same triples as the files they came from, reading them with `include_str`;
+- with `--emit-lean-tag TAG`, a `@tg: verifies::` edge above the theorem (`scripts/emit-kernel.sh` passes it for the pet replay).
 
 The `#guard` runs compiled code, but it is not part of the theorem. It only ties the literal to the file for the reader. `scripts/emit-kernel.sh` regenerates `check/CheckTests/Kernel/` from `corpus.tsv`, and the `check` job fails if the result differs from the committed files.
 
@@ -120,7 +127,8 @@ The kernel path checks the certificate body only. It never verifies a version-2 
 `toDatalog` keeps its `triple/3` atoms and adds:
 - for each guard kind, a unary predicate (`stringLiteral/1`, `langLiteral/1`, `dirLangLiteral/1`, `containerMembership/1`, `illTypedString/1`). It has a fact for every term of the graph and of the certificate's conclusions that the guard's `check` accepts, and the guard becomes a body atom of its rule;
 - a predicate `tt/4` with a fact `tt(c, s, p, o)` for every triple term `c = <<( s p o )>>` that occurs, nested or not, in the graph or in a conclusion. A triple-term pattern over variables becomes a fresh variable `?T` and a body atom `tt(?T, …)`. A head triple term is replaced by the same variable as the identical body pattern;
-- the facts as vertices with no predecessors, listed as predecessors of the nodes that use them.
+- the facts as vertices with no predecessors, listed as predecessors of the nodes that use them;
+- one atom `graph()`. CertifyingDatalog's `-g` validation (`checkDagValidityWithUnivDatabase` at the pinned revision) checks against the universal database, so it accepts every vertex without predecessors whatever it is. Every graph triple is therefore the rule `triple(s, p, o) :- graph()`, every rule with an empty body gets the body `graph()`, and a node for a fact or an axiom has `graph()` as its predecessor. A fake fact matches no rule and is rejected; the only leaves taken on trust are `graph()` and the guard and `tt` facts the exporter computed. (Found during implementation: with graph triples as empty-body rules, `owl-fake-fact.json` was accepted.)
 
 A rule is still left out when a head triple-term pattern does not occur in its body. No rule of `rdfsRules`, `owlRules` or `owlELRules` has one, and a `#guard` keeps it that way.
 
@@ -135,7 +143,7 @@ A rule is still left out when a head triple-term pattern does not occur in its b
 3. clones CertifyingDatalog at `REV`, fetches the Mathlib cache with `lake exe cache get`, and builds it on its own `lean-toolchain`;
 4. runs its graph validation on each export, and compares the outcome with the expected one.
 
-`datalog.tsv` lists every certificate of the corpus and of `examples/certificate-check/`, with one of `agree`, `reject` (a tampered certificate both checkers must refuse) or `not-exportable: <reason>` (clash certificates and countermodels).
+`datalog.tsv` lists every certificate of the corpus and of `examples/certificate-check/`, with one of `agree`, `reject` (a tampered certificate both checkers must refuse) or `not-exportable: <reason>`: `clash`, `countermodel`, `envelope` (`leanrdf-check` rejects only the envelope, and the body is checked in another row) and `input` (the file is not a certificate). The driver checks the list itself first: every corpus row and example certificate has a row, and every clash certificate is `not-exportable: clash`. CertifyingDatalog checks the derivations, not the query: whether the conclusions cover the query stays LeanRDF's check.
 
 - **Alternative rejected:** require CertifyingDatalog from a LeanRDF package. It needs Mathlib and a different toolchain ([[constraints#CertifyingDatalog needs Mathlib]]), and a Lake `require` would pull both into every user's build.
 - **Reason:** LeanRDF never depends on the second checker, so [[decisions#Own certificate format with a Datalog export]] and [[decisions#Dependency-free core package]] hold. A disagreement fails CI and is a bug in the exporter, in LeanRDF's checker or in CertifyingDatalog. Each case is investigated, never silenced.
@@ -159,4 +167,4 @@ A rule is still left out when a head triple-term pattern does not occur in its b
 ## Open Questions
 
 - Can `containerIndex?` be written so the kernel reduces it, for example by comparing the IRI with `rdf.member n` for `n` read from its last characters through `String.toList`? If so, container rules join the kernel path.
-- What is the exact command line of CertifyingDatalog's graph validation at the pinned revision? The README covers building, not running. Task 5.1 reads it from the source and records it in `crosscheck/datalog/run.sh`.
+- ~~What is the exact command line of CertifyingDatalog's graph validation at the pinned revision?~~ Answered by task 5.1: at `04182ba` (Lean 4.36.0, Mathlib v4.36.0) it is `certifyingDatalog -g FILE.json`, which prints `Valid result` and exits 0, or prints the reason and exits 1; recorded in `crosscheck/datalog/run.sh`.

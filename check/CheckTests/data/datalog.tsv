@@ -1,0 +1,42 @@
+# The expected outcome of CertifyingDatalog on every certificate of the corpus (corpus.tsv and
+# the countermodels of this directory) and of examples/certificate-check/, for
+# crosscheck/datalog/check-corpus.sh. Paths are relative to the repository root.
+# agree: CertifyingDatalog accepts the export, as leanrdf-check accepts the certificate.
+# reject: a tampered certificate (or one under the wrong rules) that both checkers refuse.
+# not-exportable: <reason>: not run. clash: clash certificates have no Datalog form.
+#   countermodel: a model, not a derivation. envelope: leanrdf-check rejects only the envelope
+#   (the body is checked in another row). input: the file is not a certificate.
+# regime	data	certificate	expected
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner.json	agree
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-tom-animal.json	agree
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner-swapped.json	reject
+rdfs	check/CheckTests/data/pets-no-domain.nt	check/CheckTests/data/pets-mammal-owner-v1.json	reject
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner-v1.json	agree
+rdfs	check/CheckTests/data/pets-extended.nt	check/CheckTests/data/pets-mammal-owner-v1.json	agree
+rdfs	check/CheckTests/data/pets-extended.nt	check/CheckTests/data/pets-mammal-owner.json	not-exportable: envelope
+rdfs	check/CheckTests/data/pets-no-domain.nt	check/CheckTests/data/pets-mammal-owner.json	reject
+rdfs	check/CheckTests/data/pets-bnode-relabeled.nt	check/CheckTests/data/pets-bnode-mammal-owner.json	agree
+owl	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner.json	not-exportable: envelope
+simple	check/CheckTests/data/simple.nt	check/CheckTests/data/simple.json	agree
+simple	check/CheckTests/data/simple.nt	check/CheckTests/data/rdf.json	reject
+rdf	check/CheckTests/data/simple.nt	check/CheckTests/data/rdf.json	agree
+owl	check/CheckTests/data/owl.nt	check/CheckTests/data/owl.json	agree
+owl	check/CheckTests/data/owl.nt	check/CheckTests/data/owl-bad-premises.json	reject
+owl	check/CheckTests/data/owl.nt	check/CheckTests/data/owl-fake-fact.json	reject
+rdfs	check/CheckTests/data/owl.nt	check/CheckTests/data/owl.json	reject
+el	check/CheckTests/data/el.nt	check/CheckTests/data/el.json	agree
+rdfs	check/CheckTests/data/simple.nt	check/CheckTests/data/bad-version.json	not-exportable: input
+rdfs	check/CheckTests/data/simple.nt	check/CheckTests/data/not-json.json	not-exportable: input
+rdfs	check/CheckTests/data/simple.nt	check/CheckTests/data/missing.json	not-exportable: input
+owl	check/CheckTests/data/cats.nt	check/CheckTests/data/cats-clash.json	not-exportable: clash
+owl	check/CheckTests/data/cats.nt	check/CheckTests/data/cats-clash-reordered.json	not-exportable: clash
+owl	check/CheckTests/data/cats.nt	check/CheckTests/data/cats-clash-unknown-rule.json	not-exportable: clash
+rdfs	check/CheckTests/data/cats.nt	check/CheckTests/data/cats-clash.json	not-exportable: clash
+rdfs	check/CheckTests/data/bad-string.nt	check/CheckTests/data/bad-string-clash.json	not-exportable: clash
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/bad-string-clash.json	not-exportable: clash
+simple	check/CheckTests/data/bad-string.nt	check/CheckTests/data/bad-string-clash.json	not-exportable: clash
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-tom-dog-countermodel.json	not-exportable: countermodel
+rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-tom-dog-countermodel-forged.json	not-exportable: countermodel
+rdfs	examples/certificate-check/university.nt	examples/certificate-check/kurt-person.json	agree
+rdfs	examples/certificate-check/university.nt	examples/certificate-check/kurt-person-tampered.json	reject
+rdfs	examples/certificate-check/university-extended.nt	examples/certificate-check/kurt-person.json	not-exportable: envelope

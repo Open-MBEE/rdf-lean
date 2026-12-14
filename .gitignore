@@ -1,3 +1,5 @@
 .lake/
 .omc/
 _site/
+crosscheck/datalog/.cache/
+__pycache__/

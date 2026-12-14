@@ -42,3 +42,9 @@ lean_exe checkTests where
 for `scripts/bench/bench.py`. A benchmark helper, not part of the trusted tool. -/
 lean_exe «leanrdf-io-bench» where
   root := `IoBenchMain
+
+/-- `lake exe leanrdf-datalog --rules R --data D --cert C [--out OUT.json]`: a certificate as a
+CertifyingDatalog `GraphProblemInput`, for the `datalog` CI job
+(`crosscheck/datalog/check-corpus.sh`). A cross-check helper, not part of the trusted tool. -/
+lean_exe «leanrdf-datalog» where
+  root := `DatalogMain

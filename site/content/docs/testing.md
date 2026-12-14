@@ -38,11 +38,25 @@ A test on a skip list that starts passing fails the build, so a skip list cannot
 
 ## Axiom guards
 
-Each package has an `Axioms.lean` that runs `#print axioms` on its main theorems and compares the output with the expected list, usually `propext`, `Classical.choice` and `Quot.sound`. A proof that picks up `sorryAx`, a new axiom or `Lean.ofReduceBool` (from `native_decide`) changes the output and fails the build.
+Each package has an `Axioms.lean` that runs `#print axioms` on its main theorems and compares the output with the expected list, usually `propext`, `Classical.choice` and `Quot.sound`. A proof that picks up `sorryAx`, a new axiom or a `native_decide` axiom changes the output and fails the build.
+
+## native_decide and its reasons
+
+Theorems about small certificates on literal data are proven with `decide +kernel` through the kernel checker (see [certificates](/docs/certificates/#the-kernel-path)). Every other `native_decide` in a test file has a comment `-- native: <reason>` on the line above it, with one of these reasons:
+
+| Reason | Meaning |
+|---|---|
+| `hash-index` | the computation runs on hash maps or sets: countermodels, SHACL, statement graphs |
+| `parsed-data` | the data comes from a parser (`nt "…"`), Elpi or a search, which the kernel cannot run |
+| `guard` | a rule guard the kernel does not reduce: `containerMembership`, `illTypedString` |
+| `string-op` | a `String` operation the kernel does not reduce, such as `String.toLower` |
+| `size` | the certificate is over the bounds of `Certificate.isSmallK` |
+
+`scripts/native_decide.py` checks this, and that no library file uses `native_decide`; the core CI job runs it and its tests (`scripts/test_native_decide.py`).
 
 ## Recorded fixtures
 
-External engines are never run in CI. Their outputs are recorded and replayed:
+External engines are not run in CI, except CertifyingDatalog in the `datalog` job. Their outputs are recorded and replayed:
 
 | Fixtures | Recorded by | Replayed by |
 |---|---|---|
@@ -90,13 +104,16 @@ The fuzzer found seven LeanRDF bugs, all fixed with regression tests: unchecked 
 
 | Job | Steps |
 |---|---|
-| core | `lake build`, `lake test`, `scripts/check_release.py` |
+| core | `lake build`, `lake test`, `scripts/check_release.py`, `scripts/native_decide.py` |
 | sparql | `lake build`, `lake test`, `scripts/examples.sh sparql` |
 | owl | `lake build`, `lake test` |
 | shacl | `lake build`, `lake test`, `scripts/examples.sh shacl` |
 | elpi | `lake build`, `lake test`, the demo, the EL classification, `scripts/examples.sh elpi` |
 | statements | `lake build`, `lake test`, `scripts/examples.sh statements` |
 | fuzz | `lake build`, `lake test`: corpus replay, 1,000 self-consistency cases per document format and 2,000 certificate cases, seed `0x1EAF`, 15 minutes at most |
+
+| check | `lake build`, `lake test`, `scripts/examples.sh check`, `scripts/emit-kernel.sh` with `git diff --exit-code` on `check/CheckTests/Kernel/` |
+| datalog | builds CertifyingDatalog at `crosscheck/datalog/REV` (cached, 60 minutes at most) and runs `crosscheck/datalog/check-corpus.sh` on `check/CheckTests/data/datalog.tsv` |
 
 `.github/workflows/fuzz-oxilite.yaml` runs weekly (and by hand): it builds oxilite at `fuzz/OXILITE_REV`, caches it, runs `scripts/fuzz.sh` with the week as seed (`YYYYWW`) for at most 60 minutes, and uploads `fuzz/report.md`, `fuzz/report-certs.md` and the new corpus cases.
 

@@ -1,10 +1,11 @@
 import LeanRDFCheck.Verdict
+import LeanRDFCheck.Emit
 
 /-!
 # The `leanrdf-check` command line
 
 `leanrdf-check --data DATA --query QUERY --cert CERT [--rules REGIME] [--json]
-[--emit-envelope OUT]` reads the data and the query (N-Triples, or Turtle when the name ends in
+[--emit-envelope OUT] [--emit-lean OUT.lean]` reads the data and the query (N-Triples, or Turtle when the name ends in
 `.ttl`) and a certificate, verifies the certificate's envelope when it has one, checks the
 certificate with `checkRegime`, and reports. It never searches: a certificate is accepted or
 rejected, so the verdicts are `proven` (exit 0), `rejected` (exit 2), `input-error` (exit 3) and,
@@ -12,6 +13,9 @@ for a clash certificate (no `--query`), `inconsistent` (exit 4).
 
 The envelope is verified beside the proof, by recomputing the digests of what was read; it can
 make a check fail, never pass.
+
+`--emit-lean OUT.lean` writes, for an accepted query certificate that is small
+(`Certificate.isSmallK`), a Lean file that replays it in the kernel (`LeanRDFCheck.Emit`).
 -/
 
 namespace LeanRDF.Check.Cli
@@ -27,10 +31,13 @@ structure Args where
   json : Bool := false
   emitEnvelope : Option System.FilePath := none
   countermodel : Option System.FilePath := none
+  emitLean : Option System.FilePath := none
+  /-- A `@tg:` edge for the theorem of the replay file. -/
+  emitLeanTag : Option String := none
 
 /-- The usage text. -/
 def usage : String :=
-  "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--json] [--emit-envelope OUT.json]\n" ++
+  "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--json] [--emit-envelope OUT.json] [--emit-lean OUT.lean]\n" ++
   "Checks a LeanRDF certificate with the verified checker. DATA and QUERY are N-Triples, or\n" ++
   "Turtle when the name ends in .ttl. A clash certificate is checked without --query.\n" ++
   "A countermodel refutes the query under simple, rdf or rdfs.\n" ++
@@ -52,6 +59,8 @@ where
     | "--json" :: rest => go { a with json := true } rest
     | "--countermodel" :: p :: rest => go { a with countermodel := some p } rest
     | "--emit-envelope" :: p :: rest => go { a with emitEnvelope := some p } rest
+    | "--emit-lean" :: p :: rest => go { a with emitLean := some p } rest
+    | "--emit-lean-tag" :: t :: rest => go { a with emitLeanTag := some t } rest
     | arg :: _ => .error s!"unexpected argument {arg}"
 
 /-- The byte offset of the first byte that does not continue well-formed UTF-8 (RFC 3629 §3:
@@ -134,6 +143,25 @@ def oversizedRef? (c : Certificate) : Option String :=
       else none
     | none => none
 
+-- @tg: implements:: [[openspec:kernel-check#Kernel replay of recorded certificates]]
+/-- Write the kernel replay of an accepted query certificate when it is small; a certificate
+over the bounds gets no file, and the report says so. -/
+def emitLean (a : Args) (out : System.FilePath) (g q : Graph) (c : Certificate) (r : Report) :
+    IO Report := do
+  let gl := g.toList
+  let ql := q.toList
+  -- the kernel checker accepts what it is asked to replay, or nothing is written
+  unless c.isSmallK a.regime.rules gl ql && checkRegimeK a.regime gl ql c do
+    return { r with small := some false }
+  let some data := a.data | return r
+  let some query := a.query | return r
+  let some cert := a.cert | return r
+  let text := Emit.render ⟨a.regime, data, query, cert, out, a.emitLeanTag⟩ gl ql c
+  match ← (IO.FS.writeFile out text).toBaseIO with
+  | .ok () => return { r with small := some true, emittedLean := some out.toString }
+  | .error e => return { verdict := .inputError, regime := some a.regime,
+                         reason := some s!"cannot write {out}: {e}" }
+
 /-- The checker that writes envelopes. -/
 def checkerName : String := "leanrdf-check " ++ release
 
@@ -195,6 +223,10 @@ def check (a : Args) : IO Report := do
     | .ok () =>
       let accepted := if isClash then { base with verdict := .inconsistent }
         else { base with mapping := c.mapping }
+      let accepted ← match a.emitLean, isClash with
+        | some out, false => emitLean a out g q c accepted
+        | _, _ => pure accepted
+      if accepted.verdict == .inputError then return accepted
       let some out := a.emitEnvelope | return accepted
       let thm := if isClash then a.regime.clashTheoremName else a.regime.theoremName
       let rules : RulesRef := ⟨a.regime.name, rulesDigest a.regime.rules⟩

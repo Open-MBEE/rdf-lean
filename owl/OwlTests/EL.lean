@@ -19,10 +19,11 @@ private def T (s p o : Term) : Triple := ⟨s, p, o⟩
 private def sc : Term := .iri rdfs.subClassOf
 
 /-- `:Hand ⊑ ∃:hasPart.:Thumb`, `:Thumb ⊑ :Finger`, and `:R2 = ∃:hasPart.:Finger`. -/
-private def hands : Graph := Graph.ofList
+private def handsL : List Triple :=
   [T (ex "Hand") sc (ex "R1"), T (ex "R1") (.iri someValuesFrom) (ex "Thumb"),
    T (ex "R1") (.iri onProperty) (ex "hasPart"), T (ex "Thumb") sc (ex "Finger"),
    T (ex "R2") (.iri someValuesFrom) (ex "Finger"), T (ex "R2") (.iri onProperty) (ex "hasPart")]
+private def hands : Graph := Graph.ofList handsL
 
 /-- `:Hand ⊑ :R2` by `el-ex`, its premises in the rule's order. -/
 private def exCert : Certificate :=
@@ -39,9 +40,10 @@ private def exCert : Certificate :=
 #guard (check owlELRules hands exCert).toOption == some (T (ex "Hand") sc (ex "R2"))
 #guard (check owlRules hands exCert).toOption.isNone
 
+-- @tg: verifies:: [[openspec:kernel-check#Kernel proofs in tests]] {level: unit}
 /-- The subsumption is OWL-entailed. -/
 theorem hand_r2 : hands.OWLEntails (Graph.singleton (T (ex "Hand") sc (ex "R2"))) :=
-  Derives.el_sound (checkB_sound (c := exCert) (by native_decide))
+  Derives.el_sound (checkK_sound (gl := handsL) (c := exCert) (by decide +kernel))
 
 /- 10 EL rules on top of the 127 RDFS and OWL 2 RL rules. -/
 #guard elRules.length == 10 && owlELRules.length == 152

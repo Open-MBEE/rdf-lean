@@ -31,11 +31,11 @@ The repository SHALL be public after a secrets scan of the tree and history, and
 - **THEN** `v0.1.0` is listed with its notes, and the repository is public
 
 ### Requirement: Release version
-Every Lake package of the repository (`leanrdf`, `leanrdf-elpi`, `leanrdf-sparql`, `leanrdf-owl`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check`, `leanrdf-gate`) SHALL declare the version of the latest release, `0.7.0` since the OWL contributors' release, together with a `description`, `keywords` and the site as `homepage`. The core package's description SHALL name RDF 1.2.
+Every Lake package of the repository (`leanrdf`, `leanrdf-elpi`, `leanrdf-sparql`, `leanrdf-owl`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check`, `leanrdf-gate`, `leanrdf-decide`, `leanrdf-policy`) SHALL declare the version of the latest release, `0.9.0` since `add-policy-decisions`, together with a `description`, `keywords` and the site as `homepage`. The core package's description SHALL name RDF 1.2.
 
 #### Scenario: Every package has the release version
-- **WHEN** the eight lakefiles are inspected
-- **THEN** each declares `version := v!"0.7.0"`, a description, keywords and the homepage, and the core description says "RDF 1.2"
+- **WHEN** the ten lakefiles are inspected
+- **THEN** each declares `version := v!"0.9.0"`, a description, keywords and the homepage, and the core description says "RDF 1.2"
 
 ### Requirement: RDF 1.2 release
 `v0.2.0` SHALL be tagged on `main` after `add-rdf12-core`, `add-rdf12-syntax` and `add-rdf12-semantics` are archived, and published as a GitHub release whose notes list the RDF 1.2 capabilities, the breaking Lean API changes (`Term.triple`, `Literal.dirLang`, the new interpretation fields), what the version proves and what it trusts.
@@ -102,3 +102,17 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.7.0 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.7.0` is listed with its notes, after `v0.6.1`
+
+### Requirement: Proof-carrying memory release
+`v0.8.0` SHALL be tagged on `main` after `add-proof-carrying-memory` is archived, and published as a GitHub release whose notes list citations, the memory check and its theorems, retraction impact, the new `leanrdf-check` options, what the version proves and what it trusts.
+
+#### Scenario: Release v0.8.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.8.0` is listed with its notes, after `v0.7.0`
+
+### Requirement: Policy decisions release
+`v0.9.0` SHALL be tagged on `main` after `add-policy-decisions` is archived, and published as a GitHub release whose notes list the `leanrdf-policy` package, the policy vocabulary and its value classes, the decision theorems, the decisions within the fragment, the guard example, the ODRL subset, what the version proves and what it trusts. CI SHALL build and test `policy/` and run its example.
+
+#### Scenario: Release v0.9.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.9.0` is listed with its notes, after `v0.8.0`

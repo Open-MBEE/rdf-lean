@@ -17,7 +17,7 @@ The core SHALL define `ClashRule`, a name, a list of body triple patterns and a 
 - **THEN** `check_sound`, `checkQuery_sound`, `owlRules_sound` and `Derives.owl_sound` have the same statements as before
 
 ### Requirement: Datatype clash
-`DInterp` SHALL state that `strVal s = none` whenever `s` is not in the lexical space of `xsd:string` (a code point outside XML 1.1 `Char`), `Xsd.isStringLexical` SHALL decide that lexical space, and the clash rule `dClashString` (`?s ?p ?o` with the guard `illTypedString ?o`) SHALL be proven sound under `RDFSCore`. If the field cannot be added without breaking unrelated models, the condition SHALL instead be a separate predicate `DInterp.IsWellTyped` assumed only by the RDFS clash theorem, and recorded as a simplification.
+`DInterp` SHALL state that `strVal s = none` whenever `s` is not in the lexical space of `xsd:string` (a code point outside XML 1.1 `Char`), and that `strVal s` is defined otherwise. `Xsd.isStringLexical` SHALL decide that lexical space, and the clash rule `dClashString` (`?s ?p ?o` with the guard `illTypedString ?o`) SHALL be proven sound under `RDFSClashCore`, which every RDFS interpretation satisfies.
 
 #### Scenario: An ill-typed string literal clashes
 - **WHEN** the graph `ex:a ex:p "a\u0000b"^^xsd:string .` is checked with a clash certificate using `dClashString`
@@ -26,6 +26,10 @@ The core SHALL define `ClashRule`, a name, a list of body triple patterns and a 
 #### Scenario: A well-typed string does not clash
 - **WHEN** `dClashString` is matched against `ex:a ex:p "ab"^^xsd:string .`
 - **THEN** the guard fails and the clash certificate is rejected
+
+#### Scenario: Every RDFS interpretation is a clash interpretation
+- **WHEN** an RDFS interpretation is given
+- **THEN** `RDFSClashCore` holds for it, from `IsRDFS.toCore` and `DInterp.isWellTyped`
 
 ### Requirement: Clash certificates
 A clash certificate SHALL be a version-2 certificate with an empty `goals` list and a `clash` member naming a clash rule and the ids of its premise nodes. Its JSON form SHALL round-trip, and a reader SHALL reject a `clash` member in a version-1 certificate.
@@ -50,7 +54,7 @@ A clash certificate SHALL be a version-2 certificate with an empty `goals` list 
 - **THEN** `checkClash` returns an error
 
 ### Requirement: Clash checker soundness
-`checkClash_sound` SHALL prove, for any class `C` under which every rule and every clash rule is sound, that an accepted clash certificate gives `¬ ∃ I, C I ∧ ∃ A, ∀ t ∈ g, I.Holds A t`. `checkClash_sound_owl` SHALL instantiate it as `¬ ∃ I : DInterp, I.IsOWL ∧ I.Satisfies g` and `checkClash_sound_rdfs` as `¬ ∃ I : DInterp, I.IsRDFS ∧ I.Satisfies g`. `checkClash_explodes_owl` SHALL derive `g.OWLEntails q` for every `q`. All of them SHALL use no axiom beyond `propext`, `Classical.choice` and `Quot.sound`.
+`checkClash_sound` SHALL prove, for any class `C` under which every rule and clash rule is sound, that an accepted clash certificate gives `¬ ∃ I, C I ∧ ∃ A, ∀ t ∈ g, I.Holds A t`. It SHALL be instantiated as `checkClash_sound_owl` (`¬ ∃ I : DInterp, I.IsOWL ∧ I.Satisfies g`) and `checkClash_sound_rdfs` (`¬ ∃ I : DInterp, I.IsRDFS ∧ I.Satisfies g`). `checkClash_explodes_owl` SHALL derive `g.OWLEntails q` for every `q`. All SHALL be axiom-clean.
 
 #### Scenario: An accepted clash proves unsatisfiability
 - **WHEN** the checker accepts the `cax-dw` clash certificate above
@@ -63,6 +67,10 @@ A clash certificate SHALL be a version-2 certificate with an empty `goals` list 
 #### Scenario: Clash theorems are axiom-clean
 - **WHEN** the axioms of `checkClash_sound`, `checkClash_sound_owl`, `checkClash_sound_rdfs` and `checkClash_explodes_owl` are printed
 - **THEN** they are among `propext`, `Classical.choice` and `Quot.sound`
+
+#### Scenario: The RDFS clash theorem has no extra assumption
+- **WHEN** the clash certificate of `ex:a ex:p "a\u0000b"^^xsd:string .` is accepted
+- **THEN** `¬ ∃ I : DInterp, I.IsRDFS ∧ I.Satisfies g` is obtained, with no `IsWellTyped` conjunct
 
 ### Requirement: Clash search
 The Elpi bridge SHALL generate the clash rules from Lean, search for a clash after saturation, and turn the first one found into a pruned clash certificate whose nodes are exactly those the clash premises need, numbered so that premises precede conclusions. When no clash is found, the search SHALL return none and make no claim of consistency.
@@ -96,3 +104,18 @@ The tests SHALL cover each OWL 2 RL clash rule with a positive and a tampered ce
 #### Scenario: W3C inconsistency cases in the fragment
 - **WHEN** the selected W3C OWL 2 inconsistency tests are run through the clash search and checker
 - **THEN** each is reported INCONSISTENT with an accepted certificate, and the cases outside the fragment are listed with the reason
+
+### Requirement: Ill-typed literal clashes
+`dClashRulesOver ds` SHALL be the clash rules `d-clash-s`, `d-clash-p` and `d-clash-o`: a triple whose subject, predicate or object satisfies `containsIllTyped ds`, proven sound under `XsdCore ds`. `checkClash_sound_over_d`, `_rdf` and `_rdfs` SHALL prove that acceptance gives `¬ ∃ I : XsdInterp ds, C I ∧ I.Satisfies g` for no condition, `IsRDF` and `IsRDFS`; under RDFS the clash rules SHALL be `rdfsClashRules ++ dClashRulesOver ds`.
+
+#### Scenario: An ill-typed integer in a triple term clashes
+- **WHEN** `:a1 :p1 <<( :a :b "c"^^xsd:integer )>> .` is checked with a clash certificate using `d-clash-o` over `[integer]`
+- **THEN** the checker accepts it under `rdfRulesOver [integer]`, and `¬ ∃ I : XsdInterp [integer], I.IsRDF ∧ I.Satisfies g` is obtained
+
+#### Scenario: A well-typed integer does not clash
+- **WHEN** `d-clash-o` is matched against `:a1 :p1 <<( :a :b "1"^^xsd:integer )>> .` over `[integer]`
+- **THEN** the guard fails and the clash certificate is rejected
+
+#### Scenario: Datatype clash theorems are axiom-clean
+- **WHEN** the axioms of the three `checkClash_sound_over_*` theorems are printed
+- **THEN** they are among `propext`, `Classical.choice` and `Quot.sound`

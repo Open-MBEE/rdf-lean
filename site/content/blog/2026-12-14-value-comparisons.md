@@ -13,13 +13,18 @@ Policies are full of comparisons. An adult is someone whose age is at least 18, 
 Guard.valueCompare (op : CmpOp) (a b : GArg)   -- op ∈ lt, le, eq, ne, ge, gt
 ```
 
-A rule like "anyone with an age ≥ 18 is an Adult" becomes a body pattern plus the guard `valueCompare ge ?age "18"^^xsd:integer`. The guard compares *values*, so `"042"^^xsd:integer` passes, and its meaning is a theorem: `Guard.valueCompare_denote` says that in every interpretation recognizing the datatypes, both literals denote, and they denote the same thing exactly when their values are equal.
+A rule like "anyone with an age ≥ 18 is an Adult" becomes a body pattern plus the guard `.valueCompare .ge (.var "age") (.lit "18"^^xsd:integer)`. The guard compares *values*, so `"042"^^xsd:integer` passes, and its meaning is a theorem: `Guard.valueCompare_denote` says that in every interpretation recognizing the datatypes, both literals denote, and they denote the same thing exactly when their values are equal.
 
 For policy rules there is a ready-made entry point:
 
 ```lean
-theorem checkQueryOver_sound_with …  -- rdfsRulesOver ds ++ extra, sound wherever the extra rules hold
+theorem checkQueryOver_sound_with
+    (hx : ∀ r ∈ extra, r.SoundIn (fun I => RDFSXsdCore ds I ∧ C I))
+    (h : checkQueryOver ds (RDFS.rdfsRulesOver ds ++ extra) g q c = .ok ()) :
+    ∀ I : XsdInterp ds, I.IsRDFS → C I.toSimpleInterp → I.Satisfies g → I.Satisfies q
 ```
+
+Prove each extra rule sound in the class `C` of interpretations where the policy's domain conditions hold, and every accepted certificate is a theorem about that class.
 
 ## dateTimes are only partially ordered
 

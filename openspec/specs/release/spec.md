@@ -116,3 +116,10 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.9.0 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.9.0` is listed with its notes, after `v0.8.0`
+
+### Requirement: Agent surface and distribution release
+`v0.10.0` SHALL be tagged on `main` after `add-mcp-server` and `add-distribution` are archived, and published as a GitHub release whose notes list the `leanrdf-mcp` package and its tools, the JSON output of `leanrdf-shacl` and `leanrdf-sparql`, the release tarballs, the container image and the wrappers, what the version proves and what it trusts. The release workflow SHALL attach the Linux and macOS tarballs and `SHA256SUMS` to it.
+
+#### Scenario: Release v0.10.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.10.0` is listed with its notes and its tarballs, after `v0.9.0`

@@ -7,7 +7,7 @@ Turtle, TriG, RDF/XML and SPARQL, oracles against oxilite and against LeanRDF it
 certificate mutation testing for `leanrdf-check`. Test tooling: no trusted tool requires it. -/
 package «leanrdf-fuzz» where
   testDriver := "fuzzTests"
-  version := v!"0.9.0"
+  version := v!"0.10.0"
   description := "Seeded differential fuzzing of the LeanRDF parsers against oxilite, and certificate mutation testing for leanrdf-check."
   keywords := #["rdf", "fuzzing", "differential-testing", "testing"]
   homepage := "https://volland.github.io/rdf-lean/"

@@ -10,7 +10,7 @@ or verdict of its own. Requires no lean-elpi. -/
 -- @tg: implements:: [[openspec:release#Release version]]
 package «leanrdf-mcp» where
   testDriver := "mcpTests"
-  version := v!"0.9.0"
+  version := v!"0.10.0"
   description := "A Model Context Protocol server for LeanRDF: certificate checks, entailment decisions, SHACL, SPARQL, the write gate and policy decisions as tools whose results are the checkers' JSON verdicts."
   keywords := #["rdf", "mcp", "agents", "certificates", "verification", "json-rpc"]
   homepage := "https://volland.github.io/rdf-lean/"

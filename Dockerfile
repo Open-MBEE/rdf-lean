@@ -11,7 +11,7 @@
 
 FROM debian:bookworm-slim AS build
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git \
+ && apt-get install -y --no-install-recommends binutils ca-certificates curl git \
  && rm -rf /var/lib/apt/lists/*
 ENV ELAN_HOME=/opt/elan PATH=/opt/elan/bin:$PATH
 RUN curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \

@@ -2,9 +2,9 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.10.0 — 2026-12-14
 
-The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Context Protocol tools. Distribution (F13, `add-distribution`): the checkers and the MCP server without a Lean toolchain.
+The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Context Protocol tools. Distribution (F13, `add-distribution`): the checkers and the MCP server without a Lean toolchain. Every package is at version 0.10.0. No Lean API changes, and every rules digest is unchanged, so 0.9.0 certificates are accepted as before.
 
 ### Added
 

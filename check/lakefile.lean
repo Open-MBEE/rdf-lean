@@ -8,7 +8,7 @@ lean-elpi, so the program an agent or auditor installs to check certificates con
 trusted code and the parsers. -/
 package «leanrdf-check» where
   testDriver := "checkTests"
-  version := v!"0.9.0"
+  version := v!"0.10.0"
   description := "Check LeanRDF certificates for simple, RDF, RDFS, OWL 2 RL and EL entailment, and memory certificates over statement records, with no search in the trusted tool."
   keywords := #["rdf", "certificates", "verification", "proof-checking", "agents"]
   homepage := "https://volland.github.io/rdf-lean/"

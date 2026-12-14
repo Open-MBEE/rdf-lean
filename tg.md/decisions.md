@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server, distribution, sparql-entailment]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server, distribution, sparql-entailment, assurance-pack]
 ---
 # Decisions
 
@@ -3224,3 +3224,45 @@ A regime verdict says `complete: true` only when the V1 completeness theorem cov
 - motivated_by:: [[constraints#Lake requires per package]] {weight: primary}
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary}
 - introduced_by:: [[changes#add-sparql-entailment]]
+
+## The assurance pack reads what the build already checks
+
+`scripts/assurance.py` packages existing evidence: the generated trust manifest, `tg.md/simplifications.md`, and the W3C counts each runner pins with `#guard_msgs`; it adds no runner and no trusted code.
+
+**Context.** Every W3C runner checks its suite while its test library builds and pins its counts, so a changed count fails the build. SHACL Core prints its counts from its test driver. The trust manifest is generated from the Lean environment. The Elpi suites need `lean-elpi`, which the release does not build.
+
+**Decision.** The W3C report reads the pinned values through a table in the script naming, per suite, the runner, the `#eval` and the meaning of each component, compares the syntax suites' counts with their generated `index.txt`, and runs `lake test` in `shacl/` for SHACL Core. Each suite says where it was checked: in the pack's build, or in a CI job. The simplifications are parsed as `trust/LeanRDFTrust/Simplifications.lean` parses them and compared with the manifest's list. Rejected: a `--report` flag per runner, which needs a second entry point per suite for counts the build already pins; running every suite again in the release, which needs `lean-elpi`; a hand-written table of counts, which drifts.
+
+**Consequences.** A renamed `#eval` or a changed tuple fails the script and its CI step instead of producing a wrong report. The Elpi suites are reported from their pinned counts, checked by CI, not by the release build ([[simplifications#Some W3C counts are checked in CI, not in the pack build]]).
+
+- motivated_by:: [[constraints#Assurance pack contents]] {weight: primary}
+- motivated_by:: [[decisions#The manifest is generated from the environment]] {weight: secondary, note: "the same rule: nothing written by hand"}
+- introduced_by:: [[changes#add-assurance-pack]]
+
+## The assurance pack travels with the tarballs
+
+The Linux leg of the release workflow's `binaries` job builds the pack after the smoke test into `dist/`, so the unchanged `publish` job lists it in `SHA256SUMS`, attests it and uploads it with the executables.
+
+**Context.** The `publish` job reads every `.tar.gz` and `.tar.gz.sha256` of the `leanrdf-*` artifacts, writes `SHA256SUMS`, attests `out/*.tar.gz` and uploads them; the release contract pins its `needs: [binaries]`. It holds `contents: write` and `id-token: write`.
+
+**Decision.** One step in the Linux leg, after `scripts/dist-smoke.sh` (whose glob `dist/leanrdf-*.tar.gz` must not see the pack): `python3 scripts/assurance.py --dist dist --tarball dist`, with `--version "$TAG"` when publishing. The pack tarball is byte-reproducible: sorted entries, owner 0, the commit time. The job's timeout rises to 180 minutes. On pull requests the `trust` CI job builds a dry-run pack from the manifest it generates. Rejected: a separate job that `publish` needs, which changes the pinned `needs` and builds the proven packages twice; building in `publish`, which runs a long build with write and token permissions.
+
+**Consequences.** `gh attestation verify` and `sha256sum -c SHA256SUMS` work for the pack as for the executables. `scripts/check_release.py` checks the step, its order and the CI dry run.
+
+- motivated_by:: [[decisions#Publish only on a tag push]] {weight: primary}
+- motivated_by:: [[constraints#Assurance pack contents]] {weight: secondary}
+- introduced_by:: [[changes#add-assurance-pack]]
+
+## The compliance mapping points to evidence only
+
+`compliance-mapping.md` maps EU AI Act Art. 12 and 15 and ISO/IEC 42001 Annex A controls to files and outputs that exist in the release, says "not provided" elsewhere, and calls itself an engineering mapping, not legal advice.
+
+**Context.** Auditors and providers of AI systems ask how a component supports record-keeping and accuracy obligations. LeanRDF is a component; the obligations fall on the provider or organization.
+
+**Decision.** Each row names a piece of evidence: JSON verdicts, envelopes with RDFC-1.0 digests and the write gate's records for record-keeping; theorems, simplifications, the W3C report and fuzzing for accuracy and robustness; digests and provenance for the supply chain. Articles and controls are cited by number with a short paraphrase of their subject, and the reader is told to check them against the official texts. Rejected: quoting the regulation, which must then track amendments and invites reading the page as a legal opinion; a conformity checklist, since a component cannot conform on behalf of a system.
+
+**Consequences.** The mapping changes only when the evidence does. It states no compliance.
+
+- motivated_by:: [[constraints#EU AI Act and ISO/IEC 42001]] {weight: primary}
+- motivated_by:: [[constraints#Assurance pack contents]] {weight: secondary}
+- introduced_by:: [[changes#add-assurance-pack]]

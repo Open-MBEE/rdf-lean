@@ -9,3 +9,4 @@ wrappers/typescript/node_modules/
 wrappers/typescript/dist/
 wrappers/python/build/
 *.egg-info/
+/assurance/

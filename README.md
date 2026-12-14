@@ -50,6 +50,8 @@ pip install "git+https://github.com/Volland/rdf-lean@v0.11.0#subdirectory=wrappe
 
 The first release with these assets is v0.10.0. See [Install without Lean](https://volland.github.io/rdf-lean/docs/install/); `scripts/dist.sh` builds a tarball from a checkout.
 
+For auditors and integrators, each release from the next one on also carries an assurance pack, `leanrdf-VERSION-assurance.tar.gz`: the trust-base manifest (main theorems and their axioms), the simplifications with their impact, the W3C pass report, how to verify provenance and rebuild, and an engineering mapping to EU AI Act Art. 12 and 15 and ISO/IEC 42001. See [Assurance pack](https://volland.github.io/rdf-lean/docs/assurance/); `python3 scripts/assurance.py` builds one from a checkout.
+
 ## Quick start
 
 Install [elan](https://github.com/leanprover/elan). Every package pins Lean 4.37.0-rc1; Lean 4.36.0 is also supported and tested in CI (`scripts/toolchain.sh v4.36.0`).

@@ -11,7 +11,7 @@ summary: LeanRDF now generates a trust-base manifest from Lean itself. It lists 
 
 `leanrdf-trust` is a new package. It imports every module of the eight proven packages and asks Lean, through `Lean.collectAxioms`, what each declaration depends on. Its output, `trust-manifest.json`, lists:
 
-- **78 main theorems**, each with its axioms. For every one of them that is `propext`, `Classical.choice` and `Quot.sound`, Lean's standard three.
+- **78 main theorems**, each with its axioms. None goes beyond Lean's standard three, `propext`, `Classical.choice` and `Quot.sound`, and two need only `propext`.
 - **Every declaration that depends on `native_decide`**, 19 of them, all in tests, with file, line and the written reason. Indirect uses are included: a theorem that uses a lemma proven by `native_decide` is listed too.
 - **Source digests** of the five command-line tools: `leanrdf-check`, `-sparql`, `-shacl`, `-sg` and `-gate`.
 - the toolchain, packages, commit and the recorded simplifications.

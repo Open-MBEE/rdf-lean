@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the examples under examples/ and compare each output with its recorded copy.
-# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate]
+# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate|policy]
 # Every example writes examples/<dir>/expected/<name>.txt: the command's output, then a line
 # "# exit N" with its exit code. --update rewrites those files instead of comparing. The oxilite
 # examples replay outputs recorded with scripts/examples-record.sh, so oxilite is not needed.
@@ -137,6 +137,27 @@ if [ "$WHICH" = all ] || [ "$WHICH" = gate ]; then
     --remove forged-remove.nt
   # shellcheck disable=SC2086
   check write-gate inconsistent "$GATE" $ADMIT --add tom-add.nt --clash tom-clash.json
+fi
+
+# @tg: implements:: [[openspec:policy-decisions#Tool-call guard example]]
+# @tg: verifies:: [[openspec:policy-decisions#Tool-call guard example#The guard blocks a prohibited call]] {level: e2e}
+# @tg: verifies:: [[openspec:policy-decisions#Tool-call guard example#The guard runs a permitted call]] {level: e2e}
+# @tg: verifies:: [[openspec:policy-decisions#Tool-call guard example#The guard treats not decided as a refusal]] {level: e2e}
+# @tg: verifies:: [[openspec:policy-decisions#Tool-call guard example#A value class grants a call]] {level: e2e}
+if [ "$WHICH" = all ] || [ "$WHICH" = policy ]; then
+  build decide leanrdf-decide
+  build policy leanrdf-policy
+  LEANRDF_POLICY="$ROOT/policy/.lake/build/bin/leanrdf-policy"
+  LEANRDF_DECIDE="$ROOT/decide/.lake/build/bin/leanrdf-decide"
+  export LEANRDF_POLICY LEANRDF_DECIDE
+  GUARD="$ROOT/examples/policy-guard/guard.sh"
+  check policy-guard permit "$GUARD" ex:ada ex:read ex:spec42 ex:review -- echo "tool: read ex:spec42"
+  check policy-guard deny "$GUARD" ex:ada ex:read ex:payroll ex:review -- echo "tool: read ex:payroll"
+  check policy-guard not-decided "$GUARD" ex:ada ex:write ex:spec42 ex:review -- echo "tool: write ex:spec42"
+  check policy-guard value-class "$GUARD" ex:bob ex:read ex:q3 ex:audit -- echo "tool: read ex:q3"
+  check policy-guard value-class-refused "$GUARD" ex:ada ex:read ex:q3 ex:audit -- echo "tool: read ex:q3"
+  check policy-guard deny-json "$LEANRDF_POLICY" decide --policies policies.ttl --data data.nt \
+    --agent ex:ada --action ex:read --target ex:payroll --purpose ex:review --deny payroll-deny.json --json
 fi
 
 [ $UPDATE = 1 ] || { [ $FAIL = 0 ] && echo "examples: all match" || echo "examples: some differ"; }

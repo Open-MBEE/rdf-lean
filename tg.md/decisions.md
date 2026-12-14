@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, certified-memory]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, certified-memory, policy-decisions]
 ---
 # Decisions
 
@@ -2100,3 +2100,149 @@ The memory library is `LeanRDFStatements.Memory` in `leanrdf-statements`, which 
 - motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
 - motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary}
 - introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Applicability is entailment of a match pattern
+
+A policy rule applies to a request when the decision graph RDFS-entails its match pattern: nine triples with blank nodes for the rule and its four classes.
+
+**Context.** A guard needs "this rule applies" to mean something the existing checkers can prove.
+
+**Decision.** `Applies G K R := G.RDFSEntails (pattern K R)` and `Allowed G R := Applies G .permission R ∧ ¬ Applies G .prohibition R`. Class hierarchies come from `rdfs9` and `rdfs11`. Rejected: a semantics of policies of its own, whose decisions would be about a definition only this project uses.
+
+**Consequences.** The checker, the countermodel checker and their soundness apply unchanged; a certificate's instance mapping names the rule that matched.
+
+- motivated_by:: [[decisions#Graph queries with instance mappings]] {weight: primary}
+- motivated_by:: [[constraints#Entailed blank nodes are existential]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Absence by countermodel, not by query
+
+PERMIT needs a countermodel for the prohibition pattern: a finite RDFS model of the decision graph in which no prohibition matches.
+
+**Context.** "No prohibition was derived" is not "no prohibition applies" without a completeness theorem for the rule set.
+
+**Decision.** `acceptAbsence` runs `checkCountermodel .rdfs`, so a PERMIT gives `¬ Applies G .prohibition R` and, because the model satisfies the graph, `permit_consistent`. Rejected: an empty SPARQL answer over a certified closure, which is "not derived".
+
+**Consequences.** Every PERMIT costs a countermodel check; the pruned query search keeps it fast for policy patterns.
+
+- motivated_by:: [[decisions#Demo never claims non-entailment]] {weight: primary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Prohibition overrides permission
+
+`decide` checks a clash first, then a prohibition certificate, and only then a permit. Any other combination of evidence is NOT DECIDED.
+
+**Context.** Agent guards must refuse when in doubt, and RDFS gives no notion of the most specific rule.
+
+**Decision.** `decideOn` is an if-chain: clash → INCONSISTENT, prohibition certificate → DENY, permission certificate and absence countermodel → PERMIT. Rejected: permission overrides, and most-specific-wins.
+
+**Consequences.** The order matters only for inconsistent evidence, since a prohibition certificate and an absence countermodel cannot both be accepted; DENY is then the safe answer.
+
+- motivated_by:: [[decisions#Demo never claims non-entailment]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Classes, not individuals, in rules
+
+Every rule property names a class; a grant to one agent uses a class with one member.
+
+**Context.** Allowing individuals or classes per property would need sixteen patterns per kind.
+
+**Decision.** One pattern per rule kind, typed with `rdf:type`. The ODRL mapping turns a party into a singleton class. Rejected: individuals and classes both.
+
+**Consequences.** A decision needs one certificate and one countermodel.
+
+- motivated_by:: [[decisions#Graph queries with instance mappings]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Purpose is the only constraint until datatypes
+
+As first written, the only policy constraint was `pol:purpose`, a class the request's purpose must belong to, with numeric and temporal constraints left for the datatype work.
+
+**Context.** Before O1d there was no proven comparison of literal values.
+
+**Decision.** `pol:AnyPurpose` types every request's purpose, so a rule with it matches any purpose. The purpose is still the only constraint on the request itself.
+
+**Consequences.** Superseded for attribute conditions by value classes once O1d landed.
+
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Value classes as computed facts
+
+A value class names the subjects whose asserted value on a property compares to a constant; the decision graph adds `x rdf:type C` for each of them.
+
+**Context.** Policies need conditions such as "clearance at least 3" or "valid until after a date", and O1d gives comparison guards over exact values.
+
+**Decision.** `valueFacts` evaluates `Guard.valueCompare op (var v) (lit c)` on every asserted `x p o` of a value class, and `decisionGraph = B ∪ valueFacts B`; `mem_valueFacts` states the meaning. Rules name the class like any other, so patterns and theorems are unchanged. Rejected: domain rules under `checkQueryOver_sound_with`, since PERMIT would need datatype countermodels (O1c) that have not landed; and comparisons in patterns, which RDFS cannot express.
+
+**Consequences.** Value classes read asserted triples only, part of [[simplifications#Policy constraints limited to purpose classes and value classes]].
+
+- motivated_by:: [[decisions#Comparison guards over exact values]] {weight: primary}
+- supersedes:: [[decisions#Purpose is the only constraint until datatypes]] {reason: "O1d comparison guards landed"}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Well-formed policies by SHACL
+
+The policy base is validated with the proven SHACL validator before any decision: one IRI per rule property, a known operator and a literal value per value class.
+
+**Context.** With several values per property the existential pattern would become a disjunction, and a `rdfs:subPropertyOf` axiom could add values by entailment.
+
+**Decision.** `policy/policy-shapes.ttl` with `checkPolicies` (`checkPolicies_conforms`); the shapes also forbid `pol:` properties as subject or object of `rdfs:subPropertyOf`. A value constant without a value is an input error.
+
+**Consequences.** A malformed base is exit 3 with the SHACL report.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Data cannot mention the policy vocabulary
+
+`leanrdf-policy` rejects data that mentions any `pol:` IRI, so data written by an agent cannot grant it a tool call.
+
+**Context.** The data is often written by the agent the guard is for; `ex:mine a pol:Permission` in it would be a self-grant.
+
+**Decision.** `polMentions data` must be empty (exit 3 naming the triple). With the subPropertyOf ban, no data triple can entail a `pol:` triple.
+
+**Consequences.** Rules and value classes come only from the validated policy base.
+
+- motivated_by:: [[decisions#Prohibition overrides permission]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Decisions within the fragment
+
+`findEvidence` takes its evidence from `leanrdf-decide`'s decision procedure, and `decideAuto` decides on it; in V1's fragment the decision is total.
+
+**Context.** A guard that refuses because its finder was weak is safe but not useful; V1 is complete on a stated fragment.
+
+**Decision.** `decideAuto G R := decideOn G R (findEvidence G R)`, so its soundness is that of `decide`. `decideAuto_total` and `allowed_iff_permit` follow from `decideEntailment_complete` and the soundness theorems. Rejected: a search command in `leanrdf-policy`; the guard runs `leanrdf-decide --evidence` as its finder.
+
+**Consequences.** In the fragment, NOT DECIDED means that no rule applies.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- motivated_by:: [[decisions#Completeness relative to a decidable fragment]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## A pruned query search in the countermodel checker
+
+`countermodelFailure` drops a partial assignment as soon as a query triple whose blank nodes are all assigned is false, proven equal to the full search.
+
+**Context.** The prohibition pattern has five blank nodes; over a 62-sort model the full search took over two minutes for one permit.
+
+**Decision.** `firstAssignmentP` prunes with `queryOK` in the same order; `firstAssignmentP_eq` and `firstAssignmentP_query` make `countermodelFailure_eq_spec` hold unchanged. Rejected: a smaller finder model only, which leaves large data slow.
+
+**Consequences.** The same check runs in 0.06 s; every countermodel theorem and recorded countermodel is unchanged.
+
+- motivated_by:: [[decisions#Exhaustive sort search for the query]] {weight: primary, note: "refines it: the same order, pruned"}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## A policy package
+
+Policy decisions live in a new package, `policy/` (`leanrdf-policy`), requiring `leanrdf`, `leanrdf-shacl`, `leanrdf-check` and `leanrdf-decide`, none with Elpi.
+
+**Context.** Decisions need the SHACL validator, the checker's input handling and V1's decision procedure, but no write gate.
+
+**Decision.** One package with the library, the command `leanrdf-policy decide | patterns | graph` and its tests. Rejected: adding it to `leanrdf-gate`, since a decision is not a write.
+
+**Consequences.** CI builds it and checks that its manifest has no lean-elpi.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]

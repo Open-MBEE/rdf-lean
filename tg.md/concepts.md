@@ -155,3 +155,14 @@ The gate checks and never searches. What it admits becomes statement records, an
 - defines:: [[decisions#The gate checks and never searches]]
 - defines:: [[decisions#Admission is a pure function with theorems]]
 - defines:: [[decisions#Provenance as statements about statements]]
+
+## Policy decision
+
+A verdict on an agent's tool call against a policy base: PERMIT, DENY or INCONSISTENT, each a theorem about the decision graph, or NOT DECIDED with reasons.
+
+The decision graph joins the policy base, the data, the request's purpose typed with `pol:AnyPurpose`, and the value facts of value classes. A rule applies when the graph RDFS-entails its match pattern. The package checks evidence and never searches; `leanrdf-decide` or Elpi find it.
+
+- defines:: [[decisions#Applicability is entailment of a match pattern]]
+- defines:: [[decisions#Absence by countermodel, not by query]]
+- defines:: [[decisions#Prohibition overrides permission]]
+- defines:: [[decisions#Value classes as computed facts]]

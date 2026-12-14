@@ -241,9 +241,9 @@ Capabilities `certified-memory` and `release`. Depends on [[changes#add-write-ga
 
 F9: a minimal policy vocabulary and certified PERMIT, DENY and NOT DECIDED decisions for an agent's tool calls. Release v0.9.0.
 
-Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]].
+Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]], [[changes#add-value-comparison-guards]] and `add-rdfs-decision-procedure` (V1). Implemented on `feat/add-policy-decisions`: the package `policy/` (`leanrdf-policy`), value classes, decisions within V1's fragment, a pruned query search in `LeanRDF/Model/Check.lean`, and `examples/policy-guard/`. See [[decisions#Applicability is entailment of a match pattern]], [[decisions#Value classes as computed facts]], [[decisions#Decisions within the fragment]] and [[concepts#Policy decision]].
 
-- status:: proposed
+- status:: applied
 
 ## add-d-entailment
 

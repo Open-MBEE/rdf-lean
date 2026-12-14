@@ -13,7 +13,8 @@ regime `r` when:
 - the regime's sort-level conditions hold;
 - the blank-node assignment of `P` makes every triple of `g` true;
 - no assignment of resource sorts to the blank nodes of `q` makes every triple of `q` true,
-  decided by enumerating every such assignment within a step budget.
+  decided by enumerating every such assignment within a step budget. The enumeration drops a
+  partial assignment as soon as a query triple it fully assigns is false (`firstAssignmentP_eq`).
 
 Since truth depends only on sorts (`holds_iff`), the last check covers every assignment
 `A : BlankNode → CDom` into IR (`not_satisfies_q`). Acceptance gives `¬ g.SimpleEntails q`,
@@ -105,6 +106,127 @@ theorem firstAssignment_eq {α : Type} (ks : List Nat) :
     rw [List.findSome?_map]
     rfl
 
+/-- `firstAssignment` that drops a partial assignment as soon as `ok` rejects it. The blank nodes
+are assigned in the order of `firstAssignment`, last first, so it returns the same first
+assignment when `ok` rejects only partial assignments that no full one extending them passes
+(`firstAssignmentP_eq`). -/
+def firstAssignmentP {α : Type} (ks : List Nat) (ok : List (BlankNode × Nat) → Bool) :
+    List BlankNode → (List (BlankNode × Nat) → Option α) → Option α
+  | [], k => k []
+  | b :: bs, k => firstAssignmentP ks ok bs fun f =>
+      ks.findSome? fun c => if ok ((b, c) :: f) then k ((b, c) :: f) else none
+
+theorem assignments_fst {ks : List Nat} :
+    ∀ {bs : List BlankNode} {f : List (BlankNode × Nat)}, f ∈ assignments bs ks → f.map Prod.fst = bs
+  | [], f, h => by
+    simp only [assignments, List.mem_cons, List.not_mem_nil, or_false] at h
+    subst h; rfl
+  | b :: bs, f, h => by
+    simp only [assignments, List.mem_flatMap, List.mem_map] at h
+    obtain ⟨g, hg, k, _, rfl⟩ := h
+    simp only [List.map_cons, assignments_fst hg]
+
+theorem findSome?_congr_mem {α β : Type} {f g : α → Option β} :
+    ∀ {l : List α}, (∀ a ∈ l, f a = g a) → l.findSome? f = l.findSome? g
+  | [], _ => rfl
+  | a :: l, h => by
+    rw [List.findSome?_cons, List.findSome?_cons, h a (List.mem_cons_self ..),
+      findSome?_congr_mem (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+
+/-- The pruned search gives the result of the full one, when `ok` rejects a partial assignment
+`s` only if `k` gives nothing on every full assignment `e ++ s` of the blank nodes. -/
+theorem firstAssignmentP_eq {α : Type} (ks : List Nat) (ok : List (BlankNode × Nat) → Bool) :
+    ∀ (bs : List BlankNode) (k : List (BlankNode × Nat) → Option α),
+      (∀ e s, ok s = false → (e ++ s).map Prod.fst = bs → k (e ++ s) = none) →
+      firstAssignmentP ks ok bs k = firstAssignment ks bs k
+  | [], _, _ => rfl
+  | b :: bs, k, hk => by
+    rw [firstAssignmentP, firstAssignment, firstAssignmentP_eq ks ok bs _ ?_]
+    · rw [firstAssignment_eq, firstAssignment_eq]
+      refine findSome?_congr_mem fun f hf => findSome?_congr_mem fun c _ => ?_
+      cases hc : ok ((b, c) :: f)
+      · have := hk [] ((b, c) :: f) hc (by simp only [List.nil_append, List.map_cons, assignments_fst hf])
+        simpa only [List.nil_append, Bool.false_eq_true, ite_false] using this.symm
+      · rfl
+    · intro e s hs he
+      refine List.findSome?_eq_none_iff.2 fun c _ => ?_
+      split
+      · exact hk ((b, c) :: e) s hs (by simp only [List.cons_append, List.map_cons, he])
+      · rfl
+
+theorem lookup_append_of_not_mem {β : Type} {a : BlankNode} :
+    ∀ {e : List (BlankNode × β)} {s : List (BlankNode × β)}, a ∉ e.map Prod.fst →
+      (e ++ s).lookup a = s.lookup a
+  | [], _, _ => rfl
+  | (k, v) :: e, s, h => by
+    simp only [List.map_cons, List.mem_cons, not_or] at h
+    have hne : (a == k) = false := beq_false_of_ne h.1
+    simp only [List.cons_append, List.lookup, hne]
+    exact lookup_append_of_not_mem h.2
+
+theorem mem_fst_of_lookup {β : Type} {b : BlankNode} {v : β} :
+    ∀ {s : List (BlankNode × β)}, s.lookup b = some v → b ∈ s.map Prod.fst
+  | [], h => by cases h
+  | (k, w) :: s, h => by
+    simp only [List.lookup] at h
+    by_cases hb : b = k
+    · exact List.mem_map.2 ⟨(k, w), List.mem_cons_self .., hb.symm⟩
+    · rw [beq_false_of_ne hb] at h
+      exact List.mem_cons_of_mem _ (mem_fst_of_lookup h)
+
+theorem nodup_dedup {α : Type} [DecidableEq α] : ∀ l : List α, (dedup l).Nodup
+  | [] => List.nodup_nil
+  | x :: xs => by
+    unfold dedup
+    split
+    · exact nodup_dedup xs
+    · rename_i h; exact List.nodup_cons.2 ⟨h, nodup_dedup xs⟩
+
+/-- A partial assignment survives when every query triple whose blank nodes it all assigns holds
+under it. -/
+def queryOK (x : Idx) (q : Graph) (s : List (BlankNode × Nat)) : Bool :=
+  q.toList.all fun t => !(tripleBNodes t).all (fun b => (s.lookup b).isSome) || P.sHoldsX x (asFun s) t
+
+/-- A full assignment under which every query triple holds. -/
+def queryHit (x : Idx) (q : Graph) (f : List (BlankNode × Nat)) : Option (List (BlankNode × Nat)) :=
+  if q.toList.all (P.sHoldsX x (asFun f)) then some f else none
+
+theorem queryHit_def (x : Idx) (q : Graph) :
+    P.queryHit x q = fun f => if q.toList.all (P.sHoldsX x (asFun f)) then some f else none := rfl
+
+/-- Pruning the query search with `queryOK` keeps its result. -/
+theorem firstAssignmentP_query (q : Graph) :
+    firstAssignmentP P.irSorts (P.queryOK P.index q) (graphBNodes q) (P.queryHit P.index q) =
+      firstAssignment P.irSorts (graphBNodes q) (P.queryHit P.index q) := by
+  refine firstAssignmentP_eq _ _ _ _ fun e s hs he => ?_
+  obtain ⟨t, ht, hft⟩ := List.all_eq_false.1 hs
+  have hdom : (tripleBNodes t).all (fun b => (s.lookup b).isSome) = true := by
+    cases h1 : (tripleBNodes t).all (fun b => (s.lookup b).isSome)
+    · exact absurd (by rw [h1]; rfl) hft
+    · rfl
+  have hf : P.sHoldsX P.index (asFun s) t = false := by
+    cases h2 : P.sHoldsX P.index (asFun s) t
+    · rfl
+    · exact absurd (by rw [h2, Bool.or_true]) hft
+  have hnd : ((e ++ s).map Prod.fst).Nodup := he ▸ nodup_dedup _
+  rw [List.map_append] at hnd
+  have hagree : ∀ b ∈ tripleBNodes t, asFun (e ++ s) b = asFun s b := by
+    intro b hb
+    have hsome := List.all_eq_true.1 hdom b hb
+    have hbs : b ∈ s.map Prod.fst := by
+      cases hl : s.lookup b with
+      | none => rw [hl] at hsome; cases hsome
+      | some v => exact mem_fst_of_lookup hl
+    have hne : b ∉ e.map Prod.fst := fun hbe => (List.nodup_append.1 hnd).2.2 b hbe b hbs rfl
+    simp only [asFun, lookup_append_of_not_mem hne]
+  have hfalse : P.sHoldsX P.index (asFun (e ++ s)) t = false := by
+    rw [sHoldsX_eq] at hf ⊢
+    rw [sHolds_congr P hagree]; exact hf
+  have hn : q.toList.all (P.sHoldsX P.index (asFun (e ++ s))) = false :=
+    List.all_eq_false.2 ⟨t, ht, by rw [hfalse]; exact Bool.false_ne_true⟩
+  rw [queryHit_def]
+  simp only [hn, Bool.false_eq_true, ite_false]
+
 /-- `graphBNodes` through `dedupX`. -/
 def graphBNodesX (g : Graph) : List BlankNode := dedupX (g.toList.flatMap tripleBNodes)
 
@@ -190,16 +312,16 @@ def countermodelFailure (r : CRegime) (g q : Graph) (P : Presentation) (budget :
           if size > budget then
             some s!"the query search needs {showCount ks.length bs.length} assignments, over the budget of {budget}"
           else
-            match firstAssignment ks bs
-                (fun f => if q.toList.all (P.sHoldsX x (asFun f)) then some f else none) with
+            match firstAssignmentP ks (P.queryOK x q) bs (P.queryHit x q) with
             | some f => some s!"the query holds under the assignment {f.map fun (b, k) => s!"_:{b.label}↦{k}"}"
             | none => none
 
 /-- The indexed checker gives the result of the list definitions. -/
 theorem countermodelFailure_eq_spec (r : CRegime) (g q : Graph) (P : Presentation)
     (budget : Nat) : countermodelFailure r g q P budget = countermodelFailureSpec r g q P budget := by
-  simp only [countermodelFailure, countermodelFailureSpec, wfChecksX_eq, rdfChecksX_eq,
-    rdfsChecksX_eq, sHoldsX_eq, assignSortX_eq, graphBNodesX_eq, firstAssignment_eq,
+  simp only [countermodelFailure, graphBNodesX_eq, firstAssignmentP_query]
+  simp only [countermodelFailureSpec, queryHit_def, wfChecksX_eq, rdfChecksX_eq,
+    rdfsChecksX_eq, sHoldsX_eq, assignSortX_eq, firstAssignment_eq,
     List.find?_eq_findSome?_guard]
   rfl
 

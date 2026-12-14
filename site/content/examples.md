@@ -17,6 +17,7 @@ There are two kinds of examples, and both are tested.
 | `examples/owl-rl-family/` | `leanrdf-oxilite` | oxilite's OWL 2 RL answers and closure certified from a recording, including a wrong explanation |
 | `examples/owl-el-anatomy/` | `leanrdf-classify` | a SNOMED-style EL ontology classified, with an unsatisfiable class |
 | `examples/certified-memory/` | `leanrdf-check` | memory certificates citing statement records, checked in a view, and the impact of a correction |
+| `examples/policy-guard/` | `leanrdf-policy` | a tool-call guard that runs a tool only on a proven PERMIT: a permit through a class hierarchy, a deny, a refusal, and a permit through a value class |
 | `elpi/examples/` | `leanrdf-demo` | the pet ontology used throughout the book |
 
 The Lean snippets share these helpers (the test files define their own equivalents):

@@ -137,6 +137,21 @@ jobs:
       - name: Examples (write gate)
         run: scripts/examples.sh gate
 
+  policy:
+    name: leanrdf-policy (policy decisions)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: No Elpi in the policy decisions
+        run: "! grep -q lean-elpi policy/lake-manifest.json"
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: policy
+          build: true
+          test: true
+      - name: Examples (tool-call guard)
+        run: scripts/examples.sh policy
+
   lean-4-36:
     name: every package on Lean 4.36.0
     runs-on: ubuntu-latest

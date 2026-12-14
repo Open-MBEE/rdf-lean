@@ -214,11 +214,21 @@ leanrdf-gate admit --store S.jsonl --add A.nt [--remove R.nt] --shapes SH.ttl [-
 
 Package `gate/`. Admits an agent's write to a statement-graph memory only when the post-state conforms to the shapes, every derived triple listed in the manifest has a certificate the verified checker accepts against the post-state, and no supplied clash certificate is accepted; under `require-model`, a model of the post-state is also required. On admission it prints the records to write (added triples, retractions, provenance records citing the certificate digests), or writes them to `--out`. Exit codes: `0` admitted, `1` rejected, `2` a certificate or model rejected, `3` input error, `4` inconsistent. It never searches. See [Write gate](/docs/gate/) and [`examples/write-gate/`](https://github.com/Volland/rdf-lean/tree/main/examples/write-gate).
 
+## leanrdf-policy
+
+```
+leanrdf-policy decide --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--permit C.json] [--absence M.json] [--deny C.json] [--clash C.json] [--prefix p=IRI]... [--json]
+leanrdf-policy patterns --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out DIR]
+leanrdf-policy graph --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out FILE]
+```
+
+Package `policy/`. `decide` validates the policy base against the policy shapes, rejects data that mentions the policy vocabulary, and decides the request on the decision graph with the evidence given: PERMIT needs a certificate for the permission pattern and a countermodel for the prohibition pattern (`decide_permit_sound`), DENY a certificate for the prohibition pattern (`decide_deny_sound`), INCONSISTENT a clash certificate (`decide_inconsistent_sound`). Exit codes: `0` permit, `1` not decided, `2` evidence rejected, `3` input error, `4` inconsistent, `5` deny. `--json` prints `decision`, `verdict`, `exit`, `theorem` and `reasons`. `patterns` and `graph` write the two patterns and the decision graph as N-Triples for a finder. It never searches. See [Policy decisions](/docs/policy/) and [`examples/policy-guard/`](https://github.com/Volland/rdf-lean/tree/main/examples/policy-guard).
+
 ## Scripts
 
 | Script | Purpose |
 |---|---|
-| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi`, `statements`, `check` or `gate`; `--update` records them |
+| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi`, `statements`, `check`, `gate` or `policy`; `--update` records them |
 | `scripts/examples-record.sh OXILITE` | record oxilite's outputs for the oxilite examples |
 | `scripts/statements-tm-record.sh TIRAMEMSU` | record tiramemsu's `tm export --format sg-nt12` outputs for the statement-graph tests |
 | `scripts/oxilite-fixtures.sh OXILITE` | record oxilite's outputs for the bridge tests |

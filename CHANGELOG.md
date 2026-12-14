@@ -2,6 +2,22 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## 0.9.0 — unreleased
+
+Policy decisions (F9, `add-policy-decisions`): an agent's tool call is decided against an ODRL-style policy base, and PERMIT, DENY and INCONSISTENT are each a theorem about the decision graph. Every package is at version 0.9.0.
+
+### Added
+
+- **`leanrdf-policy`**, a new package (`policy/`, requires `leanrdf`, `leanrdf-shacl`, `leanrdf-check` and `leanrdf-decide`; no Elpi): the vocabulary `pol:` (`policy/vocab.ttl`) of permissions, prohibitions and value classes, and the policy shapes (`policy/policy-shapes.ttl`), checked with the verified SHACL validator (`checkPolicies_conforms`).
+- **Value classes**: `pol:onProperty`, `pol:operator` (`pol:lt` … `pol:gt`) and `pol:value` define a class by a comparison of an asserted value, decided by the O1d comparison guards (`mem_valueFacts`), so numeric and temporal conditions such as a clearance level or an expiry date are policy constraints.
+- **Decisions**: `decide policies data R ev` over the decision graph (policy base, data, purpose and value facts), with `decide_permit_sound`, `decide_deny_sound`, `permit_consistent` and `decide_inconsistent_sound`. Prohibitions override permissions; missing or rejected evidence is NOT DECIDED.
+- **Decisions within the fragment**: `findEvidence` and `decideAuto` take their evidence from `leanrdf-decide`; `decideAuto_total` and `allowed_iff_permit` say that a request in V1's fragment is always decided, and allowed exactly when permitted.
+- **`leanrdf-policy decide | patterns | graph`**, with JSON output and exit codes 0 permit, 1 not decided, 2 evidence rejected, 3 input error, 4 inconsistent, 5 deny. `examples/policy-guard/`: a tool-call guard with `leanrdf-decide` as finder.
+
+### Changed
+
+- **The countermodel checker prunes its query search** (`LeanRDF/Model/Check.lean`): `firstAssignmentP` skips every assignment whose assigned part already falsifies a query triple, proven equal to the full search (`firstAssignmentP_eq`), so `countermodelFailure_eq_spec` and every countermodel theorem are unchanged. A five-blank query over a 62-sort model is checked in 0.06 s instead of over two minutes.
+
 ## 0.8.0 — unreleased
 
 Certified memory (F7, `add-proof-carrying-memory`): certificates that cite tiramemsu statement records, checked in a view of the store, with exact retraction impact. Every package is at version 0.8.0.

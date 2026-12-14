@@ -1,0 +1,11 @@
+Guard: ex:bob asks to call: echo tool: read ex:q3
+Finder: no prohibition applies (countermodel)
+Finder: a permission applies (certificate)
+LeanRDF policy: agent <http://example.org/bob>, action <http://example.org/read>, target <http://example.org/q3>, purpose <http://example.org/audit>
+Decision graph: 33 triples, 1 value fact; the policy base conforms to the policy shapes
+Permission certificate: accepted (9 nodes, bound to the decision graph by its envelope; rule <http://example.org/p2> (assignee <http://example.org/Cleared>, action <http://example.org/Read>, target <http://example.org/AuditReport>, purpose <http://example.org/Audit>))
+Absence countermodel: accepted (81 sorts, bound to the decision graph by its envelope)
+Decision: PERMIT. By decide_permit_sound, the decision graph RDFS-entails the permission pattern and not the prohibition pattern; by permit_consistent, it has an RDFS model.
+Guard: permitted; running the tool
+tool: read ex:q3
+# exit 0

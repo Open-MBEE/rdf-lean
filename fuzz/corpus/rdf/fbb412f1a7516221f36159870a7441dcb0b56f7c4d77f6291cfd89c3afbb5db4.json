@@ -1,0 +1,16 @@
+{
+ "sha256": "fbb412f1a7516221f36159870a7441dcb0b56f7c4d77f6291cfd89c3afbb5db4",
+ "format": "rdf",
+ "seed": "0x3179b",
+ "caseNumber": 1596,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "rejected: 2:145: attribute <http://www.w3.org/200/11/itsversion> is not allowed on rdf:RDF",
+ "oxilite": "accepted: ",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: rdf:RDF takes no attributes but xml:* and ITS (RDF/XML 1.2 §6.2.9); this one is in a mangled ITS namespace, and oxilite ignores it. Weekly run of seed 202651, rdf case 1596."
+}

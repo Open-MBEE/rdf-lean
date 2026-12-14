@@ -1,0 +1,16 @@
+{
+ "sha256": "94d9899aa29a04236ee7bac8c203bb41a608288d1663e8572fda1d247d47411c",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 1429,
+ "generator": "1",
+ "oracle": "oxilite-answers",
+ "leanrdf": "accepted: {\"head\":{\"vars\":[]},\"results\":{\"bindings\":[]}}",
+ "oxilite": "accepted: {\"head\":{\"vars\":[]},\"results\":{\"bindings\":[{}]}}",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: FILTER(!(?x = <...>)) with ?x unbound is an error and drops the row (SPARQL 1.1 §17.2); oxilite keeps it. Weekly run of seed 202651, rq case 1429. Dataset:\n<http://e/a> <http://e/p> <http://e/b> .\n<http://e/b> <http://e/p> <http://e/c> .\n<http://e/b> <http://e/p> \"2\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://e/d> <http://e/p> <http://e/f> <http://e/g2> .\n"
+}

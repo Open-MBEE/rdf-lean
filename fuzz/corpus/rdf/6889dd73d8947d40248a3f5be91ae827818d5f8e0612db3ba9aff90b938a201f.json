@@ -1,0 +1,16 @@
+{
+ "sha256": "6889dd73d8947d40248a3f5be91ae827818d5f8e0612db3ba9aff90b938a201f",
+ "format": "rdf",
+ "seed": "0x3179b",
+ "caseNumber": 989,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "rejected: 1:14: expected white space",
+ "oxilite": "accepted: ",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: XML 1.0 [16] PI needs white space between the target and the data; oxilite (quick-xml) reads <?x\"?>. Weekly run of seed 202651, rdf case 989."
+}

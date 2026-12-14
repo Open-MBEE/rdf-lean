@@ -1,0 +1,16 @@
+{
+ "sha256": "2fb75592ac2d649a9d27c16e5dd7147a3ee25e48217e7576be3710e4d6885afa",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 908,
+ "generator": "1",
+ "oracle": "oxilite-answers",
+ "leanrdf": "accepted: {\"head\":{\"vars\":[\"z\",\"n\"]},\"results\":{\"bindings\":[{\"n\":{\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\",\"type\":\"literal\",\"value\":\"1\"}}]}}",
+ "oxilite": "accepted: {\"head\":{\"vars\":[\"z\",\"n\"]},\"results\":{\"bindings\":[{\"n\":{\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\",\"type\":\"literal\",\"value\":\"1\"}},{\"n\":{\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\",\"type\":\"literal\",\"value\":\"1\"},\"z\":{\"type\":\"uri\",\"value\":\"http://e/c\"}}]}}",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: FILTER(?y != ?w) with ?w unbound is an error and drops the row (SPARQL 1.1 §17.2); oxilite keeps it, so COUNT(*) GROUP BY ?z has another group. Weekly run of seed 202651, rq case 908. Dataset:\n<http://e/a> <http://e/p> <http://e/b> .\n<http://e/d> <http://e/p> <http://e/d> .\n<http://e/a> <http://e/r> _:b1 <http://e/g1> .\n<http://e/d> <http://e/q> <http://e/f> <http://e/g2> .\n<http://e/c> <http://e/r> <http://e/c> .\n<http://e/f> <http://e/p> \"1.5\"^^<http://www.w3.org/2001/XMLSchema#decimal> .\n<http://e/c> <http://e/r> <http://e/c> .\n<http://e/b> <http://e/p> \"a\" <http://e/g1> .\n_:b0 <http://e/q> <http://e/c> .\n<http://e/b> <http://e/p> <http://e/b> .\n"
+}

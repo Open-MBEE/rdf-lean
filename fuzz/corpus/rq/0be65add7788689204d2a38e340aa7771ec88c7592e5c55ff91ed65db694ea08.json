@@ -1,0 +1,16 @@
+{
+ "sha256": "0be65add7788689204d2a38e340aa7771ec88c7592e5c55ff91ed65db694ea08",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 904,
+ "generator": "1",
+ "oracle": "oxilite-answers",
+ "leanrdf": "accepted: {\"head\":{\"vars\":[\"w\",\"y\",\"g\",\"z\"]},\"results\":{\"bindings\":[{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g1\"},\"w\":{\"type\":\"uri\",\"value\":\"http://e/d\"},\"y\":{\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\",\"type\":\"literal\",\"value\":\"1\"}}]}}",
+ "oxilite": "accepted: {\"head\":{\"vars\":[\"w\",\"y\",\"g\",\"z\"]},\"results\":{\"bindings\":[{\"w\":{\"type\":\"uri\",\"value\":\"http://e/d\"},\"y\":{\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\",\"type\":\"literal\",\"value\":\"1\"}}]}}",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: GRAPH ?g { OPTIONAL { ... } } binds ?g per named graph (SPARQL 1.1 §18.6); oxilite leaves ?g unbound. Weekly run of seed 202651, rq case 904. Dataset:\n<http://e/a> <http://e/p> <http://e/b> .\n<http://e/b> <http://e/p> <http://e/c> .\n<http://e/d> <http://e/r> <http://e/c> .\n<http://e/d> <http://e/r> \"a\" <http://e/g1> .\n<http://e/d> <http://e/q> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://e/e> <http://e/q> <http://e/f> <http://e/g1> .\n<http://e/e> <http://e/r> <http://e/f> .\n"
+}

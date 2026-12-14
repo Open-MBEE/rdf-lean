@@ -1,0 +1,16 @@
+{
+ "sha256": "0a18d81e08eb5e7617940ca63a24ce2e6bd05f5bfed72e7f67af39682c5639f7",
+ "format": "rdf",
+ "seed": "0x3179b",
+ "caseNumber": 1265,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "rejected: 2:145: attribute <htp://www.w3.org/2005/11/itsversion> is not allowed on rdf:RDF",
+ "oxilite": "accepted: <http://e/c> <http://e/p> <http://e/g1> .\n_:c14n0 <http://e/p> <http://e/g2> .\n_:c14n0 <http://e/r> <http://e/x1> .\n_:c14n0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://e/D> .\n_:c14n1 <http://e/q> <http://e/c> .\n_:c14n1 <http://e/r> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n_:c14n1 <http://e/r> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .\n_:c14n1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://e/C> .\n",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: rdf:RDF takes no attributes but xml:* and ITS (RDF/XML 1.2 §6.2.9); this one is in a mangled ITS namespace, and oxilite ignores it. Weekly run of seed 202651, rdf case 1265."
+}

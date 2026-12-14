@@ -1,0 +1,16 @@
+{
+ "sha256": "85a14471ac356c71f3faefad7c25948f2721c068a1b9344b14c2b69e196e8a2a",
+ "format": "rdf",
+ "seed": "0x3179b",
+ "caseNumber": 712,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "rejected: 1:22: expected the root element",
+ "oxilite": "accepted: ",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: a document of a processing instruction alone has no root element (XML 1.0 [1]); oxilite reads an empty graph. Weekly run of seed 202651, rdf case 712."
+}

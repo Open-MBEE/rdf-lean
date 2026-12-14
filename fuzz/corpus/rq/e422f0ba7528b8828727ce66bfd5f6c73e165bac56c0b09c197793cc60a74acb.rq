@@ -1,0 +1,1 @@
+SELECT?g{GRAPH?g{OPTIONAL{?x<http://e/r>|<http://e/p>?w}OPTIONAL{<http://e/e><http://e/q> ?w . ?x <http://e/q>* ?y }  } VALUES ?z { UNDEF } OPTIONAL { { ?x <http://e/p> ?x } FILTER((isLiteral(?x)) && (isLiteral(?x)))  } }

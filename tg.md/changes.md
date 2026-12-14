@@ -482,4 +482,4 @@ F10: SPARQL under entailment regimes. The proven evaluator runs over the certifi
 
 Capability `sparql-entailment`, with changes to `sparql-syntax`, `mcp-server` and `distribution`. Depends on [[changes#add-domain-rules]]. Implemented on `feat/add-sparql-entailment`: the closure and its theorems in `sparql/LeanRDFSparql/Entail/`, `--regime` and `--axioms` for `leanrdf-sparql query`, the `regime` and `axioms` arguments of the MCP tool `query` and the wrappers, and `examples/sparql-entailment/`. See [[decisions#SPARQL under a regime runs over the decide closure]], [[decisions#Completeness of a regime query is decided per answer]], [[decisions#Regime queries live in a second library of leanrdf-sparql]] and [[simplifications#No OWL 2 RL regime for SPARQL]].
 
-- status:: proposed
+- status:: archived

@@ -2,9 +2,9 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.12.0 — 2026-12-14
 
-SPARQL under entailment regimes (F10, `add-sparql-entailment`). Without `--regime` and `--axioms`, `leanrdf-sparql` prints what it printed before.
+SPARQL under entailment regimes (F10, `add-sparql-entailment`). Every package is at version 0.12.0. Without `--regime` and `--axioms`, `leanrdf-sparql` prints what it printed before.
 
 ### Added
 
@@ -15,6 +15,7 @@ SPARQL under entailment regimes (F10, `add-sparql-entailment`). Without `--regim
 ### Changed
 
 - `leanrdf-sparql` requires `leanrdf-decide`. The regime modules form a second library, `LeanRDFSparqlEntail`; `import LeanRDFSparql` builds nothing more than before. `LeanRDF.Sparql.answerOf` is the answer of a query from its rows, shared by `executeWith` and the regime command.
+- The release workflow retries a container image push up to five times: ghcr.io dropped the connection twice while publishing 0.11.0.
 
 ## 0.11.0 — 2026-12-14
 

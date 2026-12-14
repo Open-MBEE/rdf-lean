@@ -47,7 +47,7 @@ Query results SHALL be written as SPARQL Query Results JSON, XML, CSV and TSV, a
 - **THEN** the same solutions are read
 
 ### Requirement: SPARQL command line
-`lake exe leanrdf-sparql query --location FILE --query Q [--results-format F]` SHALL load an N-Triples, N-Quads, Turtle, TriG or RDF/XML file chosen by extension, load each `FROM` and `FROM NAMED` graph from the loaded dataset's named graphs or else from a `file:` IRI, run the query, and print the results, with oxilite's flag names. It SHALL exit with 0 on success and 3 on a load, parse or query error.
+`lake exe leanrdf-sparql query --location FILE --query Q [--results-format F]` SHALL load an N-Triples, N-Quads, Turtle, TriG or RDF/XML file chosen by extension, load each `FROM` and `FROM NAMED` graph from the dataset's named graphs or else from a `file:` IRI, run the query, and print the results, with oxilite's flag names; `--regime` and `--axioms` SHALL run it under a regime. It SHALL exit with 0 on success and 3 on a load, parse or query error.
 
 #### Scenario: Same flags as oxilite
 - **WHEN** `leanrdf-sparql query --location pets.ttl --query 'SELECT ?s WHERE { ?s a <http://example.org/Cat> }' --results-format tsv` runs
@@ -68,6 +68,10 @@ Query results SHALL be written as SPARQL Query Results JSON, XML, CSV and TSV, a
 #### Scenario: A remote FROM is an input error
 - **WHEN** a query with `FROM <http://example.org/remote>` runs and no store graph has that name
 - **THEN** it exits with 3 and names the IRI
+
+#### Scenario: A regime query
+- **WHEN** `leanrdf-sparql query --location campus.ttl --query 'SELECT ?x WHERE { ?x a ex:Person }' --regime rdfs` runs
+- **THEN** it prints the people the data entails, Emmy, Kurt and Marie, and exits with 0
 
 ### Requirement: SPARQL W3C conformance
 `lake test` in `sparql/` SHALL run the W3C `sparql11` query tests, reading RDF/XML data and results with `RdfXml.parse`. Every syntax test SHALL pass. Every evaluation test SHALL pass unless the skip list names it with a reason from `update`, `service`, `entailment` or `hash-function`, and a listed test that passes SHALL fail the run.
@@ -108,7 +112,7 @@ Query results SHALL be written as SPARQL Query Results JSON, XML, CSV and TSV, a
 - **THEN** `subquery/subquery01` to `subquery/subquery10` each have an outcome other than "not compared"
 
 ### Requirement: SPARQL JSON verdict
-`leanrdf-sparql query … --json` SHALL print one JSON object in the verdict vocabulary of `leanrdf-check`: `proven` (0) with the theorem `executeRows_answer`, the answer's `form`, and the answer (SPARQL Query Results JSON in `results`, or N-Triples in `graph`); a load, parse or query error SHALL be the `input-error` verdict (3) on standard output. Without `--json` the output SHALL be unchanged.
+`leanrdf-sparql query … --json` SHALL print one JSON object in the verdict vocabulary of `leanrdf-check`: `proven` (0) with the theorem `executeRows_answer` (`regimeRows_answer` and the regime fields under a regime), the answer's `form`, and the answer (SPARQL Query Results JSON in `results`, or N-Triples in `graph`); a load, parse or query error SHALL be `input-error` (3) on standard output. Without `--json` the output SHALL be unchanged.
 
 #### Scenario: JSON verdict of a SELECT
 - **WHEN** `leanrdf-sparql query --location pets.ttl --query 'SELECT ?s WHERE { ?s a <http://example.org/Cat> }' --json` runs
@@ -117,3 +121,7 @@ Query results SHALL be written as SPARQL Query Results JSON, XML, CSV and TSV, a
 #### Scenario: JSON input error
 - **WHEN** a missing file is queried with `--json`
 - **THEN** the output is a JSON object with `verdict` `input-error` and the exit code is 3
+
+#### Scenario: JSON verdict under a regime
+- **WHEN** the same query runs with `--regime rdfs --json`
+- **THEN** the object has `theorem` `regimeRows_answer`, `regime` `rdfs`, `closureTriples`, and `complete`

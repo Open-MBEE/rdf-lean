@@ -4,3 +4,8 @@ _site/
 crosscheck/datalog/.cache/
 __pycache__/
 trust-manifest.json
+dist/
+wrappers/typescript/node_modules/
+wrappers/typescript/dist/
+wrappers/python/build/
+*.egg-info/

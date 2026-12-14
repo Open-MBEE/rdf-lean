@@ -5,7 +5,7 @@ summary: Every executable, its arguments, input formats, output and exit codes.
 ---
 # Command-line tools
 
-Seven executables ship with LeanRDF. Run them with `lake exe NAME` in their package directory, or call the binary in `.lake/build/bin/` after `lake build`. They share one convention for exit codes:
+Seven executables ship with LeanRDF. Run them with `lake exe NAME` in their package directory, or call the binary in `.lake/build/bin/` after `lake build`. Prebuilt executables of the checkers and `leanrdf-mcp`, which need no Lean toolchain, are in each release ([Install without Lean](/docs/install/)). They share one convention for exit codes:
 
 | Code | Meaning |
 |---|---|

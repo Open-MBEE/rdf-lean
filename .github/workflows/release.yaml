@@ -1,0 +1,128 @@
+# Build the release tarballs (Linux x86_64, macOS arm64) and the container image.
+# On a push of a tag v*, and only then (or on a dispatch on a tag with dry_run false), the
+# tarballs and SHA256SUMS are attached to the GitHub release of that tag with SLSA build
+# provenance, and the image is pushed to ghcr.io/volland/rdf-lean:<version> and :latest.
+# Every other run is a dry run: the tarballs are workflow artifacts and the image is not pushed.
+# The contract this workflow keeps is checked by scripts/check_release.py.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only; publish nothing (publishing also needs a tag ref)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false) }}
+
+jobs:
+  binaries:
+    name: tarball (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x86_64
+          - os: macos-latest
+            name: darwin-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      # elan and the pinned toolchain of lean-toolchain, as the lean-4-36 job of ci.yaml installs them
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+      - name: The tag names the release version
+        if: env.PUBLISH == 'true'
+        run: |
+          v=$(sed -n 's/^def release : String := "\(.*\)"$/\1/p' LeanRDF/Cert/Envelope.lean)
+          test "$GITHUB_REF_NAME" = "v$v" || { echo "tag $GITHUB_REF_NAME is not v$v"; exit 1; }
+      - name: Build and stage the release executables
+        run: scripts/dist.sh
+      - name: Run them with no Lean toolchain
+        run: scripts/dist-smoke.sh dist/leanrdf-*.tar.gz
+      - name: Python wrapper against the staged executables
+        run: LEANRDF_BIN=$(echo "$PWD"/dist/leanrdf-*/bin) python3 -m unittest discover -v -s wrappers/python/tests
+      - uses: actions/upload-artifact@v5
+        with:
+          name: leanrdf-${{ matrix.name }}
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
+
+  image:
+    name: container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t leanrdf:build .
+      - name: Run a checker in the image
+        run: |
+          docker run --rm -v "$PWD/examples/certificate-check:/work" leanrdf:build \
+            leanrdf-check --data university.nt --query query-kurt-person.nt --cert kurt-person.json --json
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"ping"}' | docker run --rm -i leanrdf:build leanrdf-mcp
+      - name: Push to ghcr.io (tag push only)
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v=$(sed -n 's/^def release : String := "\(.*\)"$/\1/p' LeanRDF/Cert/Envelope.lean)
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for t in "$v" latest; do
+            docker tag leanrdf:build "ghcr.io/volland/rdf-lean:$t"
+            docker push "ghcr.io/volland/rdf-lean:$t"
+          done
+
+  publish:
+    name: attach to the GitHub release
+    needs: [binaries, image]
+    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: leanrdf-*
+          path: out
+          merge-multiple: true
+      - name: SHA256SUMS of the tarballs
+        working-directory: out
+        run: cat ./*.tar.gz.sha256 > SHA256SUMS && cat SHA256SUMS && sha256sum -c SHA256SUMS
+      - name: SLSA build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: out/*.tar.gz
+      - name: Upload to the release of the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # a release made with `gh release create` before the tag push exists already; otherwise
+          # a draft is made, for the maintainer to publish
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft --verify-tag \
+                 --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber out/*.tar.gz out/SHA256SUMS

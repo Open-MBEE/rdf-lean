@@ -596,3 +596,14 @@ A session starts with `initialize` (the client proposes a protocol version, the 
 - source:: Model Context Protocol specification, revision 2025-06-18: Base Protocol, Lifecycle, Transports (stdio), Server Features › Tools
 - constrains:: [[decisions#Line-delimited JSON-RPC without a library]] {strength: must}
 - constrains:: [[decisions#Only input errors are tool errors]] {strength: should, note: "isError is for errors of the tool's execution"}
+
+## No Lean toolchain to check
+
+Checking a certificate, deciding, validating or serving the checkers over MCP must not need elan, Lean or Lake on the user's machine.
+
+The roadmap's F13 states it for releases on macOS and Linux, a container image, and Python and TypeScript wrappers over the `--json` command lines. Building from source, the libraries and the Elpi tools still need the toolchain.
+
+- source:: docs/ROADMAP.md, F13 · Distribution
+- constrains:: [[decisions#Statically linked executables in a tarball]] {strength: must}
+- constrains:: [[decisions#Release the checkers, not the Elpi tools]] {strength: should}
+- constrains:: [[openspec:distribution#No Lean toolchain needed]] {strength: must}

@@ -459,3 +459,11 @@ F3, its MCP half: `leanrdf-mcp`, an MCP server over stdio whose tools are LeanRD
 Capabilities `mcp-server`, `shacl-core` and `sparql-syntax` (`--json` for `leanrdf-shacl` and `leanrdf-sparql`), and `release` (the package list). Depends on [[changes#add-policy-decisions]]. Implemented on `feat/add-mcp-server`: the package `mcp/` (`leanrdf-mcp`), `examples/mcp/`, and the CI job `mcp`. See [[decisions#The MCP server passes verdicts through]], [[decisions#Only input errors are tool errors]], [[decisions#JSON verdicts for SHACL and SPARQL]] and [[simplifications#No classify or explain tools]].
 
 - status:: applied
+
+## add-distribution
+
+F13: LeanRDF's checkers and MCP server without a Lean toolchain: release tarballs for Linux x86_64 and macOS arm64, a container image, and Python and TypeScript wrappers over the `--json` command lines.
+
+Capability `distribution`. Depends on [[changes#add-mcp-server]]. Implemented on `feat/add-distribution`: `scripts/dist.sh`, `scripts/dist-smoke.sh`, `.github/workflows/release.yaml`, `Dockerfile`, `wrappers/python/`, `wrappers/typescript/`, and the CI job `dist`. See [[decisions#Release the checkers, not the Elpi tools]], [[decisions#Statically linked executables in a tarball]], [[decisions#Publish only on a tag push]], [[decisions#A container image without an entrypoint]], [[decisions#Wrappers spawn the command lines]] and [[simplifications#No Windows builds]].
+
+- status:: applied

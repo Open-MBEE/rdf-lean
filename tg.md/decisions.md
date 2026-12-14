@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server, distribution]
 ---
 # Decisions
 
@@ -3064,3 +3064,74 @@ The server reads and writes one JSON-RPC 2.0 message per line with `Lean.Json`, 
 - motivated_by:: [[constraints#Model Context Protocol 2025-06-18]] {weight: primary}
 - motivated_by:: [[decisions#Dependency-free core package]] {weight: secondary, note: "no dependency beyond Lean core"}
 - introduced_by:: [[changes#add-mcp-server]]
+
+## Release the checkers, not the Elpi tools
+
+The release tarballs and the image ship the seven command lines with `--json` and `leanrdf-mcp`; the Elpi tools and the maintainers' tools are built from source.
+
+**Context.** F13 asks that no Lean toolchain be needed to *check*. The checkers are `leanrdf-check`, `leanrdf-decide`, `leanrdf-shacl`, `leanrdf-sparql`, `leanrdf-gate`, `leanrdf-policy` and `leanrdf-sg`; `leanrdf-mcp` serves them to agents. `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` search with lean-elpi, whose native Elpi build would have to be made on every release platform.
+
+**Decision.** `scripts/dist.sh` lists the eight executables by package; `scripts/check_release.py` fails if it names an executable of `elpi/`, `fuzz/` or `trust/`. Rejected: shipping every `lean_exe`, which brings lean-elpi's native build into the release for tools whose answers the shipped checkers check anyway.
+
+**Consequences.** A user who needs certificates from a search builds `leanrdf-elpi`, or uses `leanrdf-decide`, which needs no Elpi, and checks the result with the shipped `leanrdf-check` ([[simplifications#No Elpi tools in the release]]).
+
+- motivated_by:: [[constraints#No Lean toolchain to check]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary, note: "the checker is what must travel"}
+- motivated_by:: [[decisions#An MCP server package without Elpi]] {weight: secondary}
+- introduced_by:: [[changes#add-distribution]]
+
+## Statically linked executables in a tarball
+
+Each release platform gets one tarball of stripped executables that link only the system's C and C++ libraries, with the licences, a README and `SHA256SUMS`.
+
+**Context.** Lean's `leanc` links the Lean runtime and the compiled libraries statically: on macOS arm64, `otool -L` shows only `/usr/lib/libc++.dylib` and `/usr/lib/libSystem.B.dylib`; on Linux, `ldd` shows only the C library and its companions. An executable is about 120 MB, 86 MB stripped.
+
+**Decision.** `scripts/dist.sh` builds each executable in its package, strips it (on macOS then signs it ad hoc, as arm64 requires a valid signature), fails if a shared library outside the system's is linked, and writes `leanrdf-VERSION-OS-ARCH.tar.gz` and its `.sha256`, VERSION being `LeanRDF.release`. `scripts/dist-smoke.sh` runs the unpacked executables with an empty environment and `PATH=/usr/bin:/bin`. Rejected: shipping the toolchain's shared libraries, which nothing links; a multi-call executable, which would rename every command line; xz or zstd, which not every `tar` reads.
+
+**Consequences.** No Lean toolchain is needed to check; the linkage check keeps it so. The tarballs are large (about 250 MB compressed). Stripping removes symbols only; the code is the code CI tests.
+
+- motivated_by:: [[constraints#No Lean toolchain to check]] {weight: primary}
+- introduced_by:: [[changes#add-distribution]]
+
+## Publish only on a tag push
+
+`.github/workflows/release.yaml` builds and tests on every run, and publishes (provenance, release assets, the image) only for a pushed tag `v*` that names the release version.
+
+**Context.** Release assets are what third parties trust without building; an asset from an untagged commit would carry a version it does not have.
+
+**Decision.** Every run builds tarballs on `ubuntu-latest` and `macos-latest` with the pinned toolchain, smoke-tests them, uploads them as workflow artifacts, and builds and runs the image. A tag push (or a dispatch on a tag with `dry_run` false; `dry_run` defaults to true) also checks that the tag is `v` + `LeanRDF.release`, records SLSA build provenance with `actions/attest-build-provenance`, attaches the tarballs and `SHA256SUMS` with `gh release upload`, making a draft release if none exists, and pushes `ghcr.io/volland/rdf-lean:VERSION` and `:latest`. Write permissions are granted to the publishing jobs only. Rejected: publishing from `main`; signing with a long-lived key, which provenance tied to the workflow makes unnecessary.
+
+**Consequences.** `gh attestation verify` ties each tarball to this workflow and the tagged commit. `scripts/check_release.py` checks the triggers, guards, permissions and action majors.
+
+- motivated_by:: [[decisions#Dual licence, CI and a tagged release]] {weight: primary}
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary, note: "one version, one tag, one set of assets"}
+- introduced_by:: [[changes#add-distribution]]
+
+## A container image without an entrypoint
+
+The image `ghcr.io/volland/rdf-lean` holds the eight executables on `PATH` in a slim Debian, run as a non-root user in `/work`; the command names the executable.
+
+**Context.** Agents and CI systems that cannot install a tarball run containers; MCP hosts start servers as commands.
+
+**Decision.** A multi-stage `Dockerfile`: the build stage installs elan and the pinned toolchain and runs `scripts/dist.sh`, so the image and the Linux tarball are built the same way; the final stage is `debian:bookworm-slim` with the staged directory, a user with uid 10001, and `CMD ["leanrdf-check", "--help"]`. Rejected: `ENTRYPOINT ["leanrdf-mcp"]`, which would hide the checkers behind `--entrypoint`; an image per executable.
+
+**Consequences.** `docker run IMAGE leanrdf-check …` and `docker run -i IMAGE leanrdf-mcp` both work. The image is linux/amd64 only on the registry.
+
+- motivated_by:: [[constraints#No Lean toolchain to check]] {weight: primary}
+- motivated_by:: [[decisions#Statically linked executables in a tarball]] {weight: secondary}
+- introduced_by:: [[changes#add-distribution]]
+
+## Wrappers spawn the command lines
+
+The Python and TypeScript wrappers build each command line from the MCP server's parameter lists, run the executable with `--json` and return its verdict; only exit 3 raises.
+
+**Context.** Python and TypeScript agent frameworks call libraries, not processes. LeanRDF's verdicts are already JSON, and `leanrdf-mcp` already fixes argument names and flags for every tool.
+
+**Decision.** `leanrdf` (Python ≥ 3.9, standard library) and `@leanrdf/client` (Node.js ≥ 18, no runtime dependencies) copy the MCP server's tools as data (keys, flags, kinds, order), spawn the executable found in `LEANRDF_BIN` or on `PATH`, and return `verdict`, `exit`, `theorem` and `raw`. Exit 3 raises an input error, as only input errors are tool errors in the MCP server; `unknown`, `rejected`, `inconsistent` and `refuted` are returned. Rejected: an MCP client inside each wrapper, a protocol layer that adds no guarantee; a native binding through Lean's FFI, which needs a Lean toolchain to build.
+
+**Consequences.** The wrappers add nothing to the trusted base and no verdict of their own. Their tests check the MCP server's own argument-mapping expectations and every tool on `examples/`, so a drift from the server's mapping fails them.
+
+- motivated_by:: [[decisions#The MCP server passes verdicts through]] {weight: primary}
+- motivated_by:: [[decisions#Only input errors are tool errors]] {weight: primary}
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]] {weight: secondary}
+- introduced_by:: [[changes#add-distribution]]

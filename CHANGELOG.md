@@ -4,7 +4,7 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 
 ## Unreleased
 
-The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Context Protocol tools.
+The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Context Protocol tools. Distribution (F13, `add-distribution`): the checkers and the MCP server without a Lean toolchain.
 
 ### Added
 
@@ -12,6 +12,11 @@ The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Conte
 - `leanrdf-shacl validate --json`: the report as a JSON verdict, `proven` (exit 0) or `rejected` (exit 1) with its results, undetermined focus nodes and theorems; `input-error` (exit 3).
 - `leanrdf-sparql query --json`: the answer as a JSON verdict, `proven` with `executeRows_answer`, the form, and SPARQL Query Results JSON or N-Triples; `input-error` (exit 3) on standard output.
 - `examples/mcp/`: a recorded MCP session, replayed by `scripts/examples.sh mcp`, and a client configuration. CI builds and tests `mcp/` and replays the session.
+- **Release tarballs** (`add-distribution`): `scripts/dist.sh` builds `leanrdf-check`, `leanrdf-decide`, `leanrdf-shacl`, `leanrdf-sparql`, `leanrdf-gate`, `leanrdf-policy`, `leanrdf-sg` and `leanrdf-mcp`, strips them, checks that they link only system libraries, and packs `leanrdf-VERSION-OS-ARCH.tar.gz` with the licences, a README and `SHA256SUMS`; `scripts/dist-smoke.sh` runs them with an empty environment. The Elpi tools are not included.
+- `.github/workflows/release.yaml`: tarballs for Linux x86_64 and macOS arm64 and the container image on every run; on a tag push only, the tarballs and `SHA256SUMS` are attached to the release with SLSA build provenance, and the image is pushed to `ghcr.io/volland/rdf-lean`. A manual run is a dry run by default.
+- `Dockerfile`: a multi-stage image, the pinned toolchain in the build stage and only the executables in a slim Debian, run as a non-root user, with no entrypoint.
+- **Wrappers** over the `--json` command lines, mapping arguments as `leanrdf-mcp` does: `leanrdf` for Python 3.9+ (`wrappers/python/`, standard library only) and `@leanrdf/client` for Node.js 18+ (`wrappers/typescript/`, no runtime dependencies). Only `input-error` raises; `unknown` never means `refuted`. Not published to PyPI or npm.
+- CI job `dist`: builds and smoke-tests the tarball on Linux and runs both wrappers' tests against it. Docs page [Install without Lean](site/content/docs/install.md).
 
 ## 0.9.0 — 2026-12-14
 

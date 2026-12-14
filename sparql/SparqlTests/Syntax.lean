@@ -130,6 +130,27 @@ private def reified : Dataset := Dataset.ofGraph (Graph.ofList
   let (code, _) ← runCommand ["query", "--location", "missing.ttl", "--query", "ASK {}"]
   unless code == 3 do throw (IO.userError s!"missing file: exit {code}")
 
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL JSON verdict#JSON verdict of a SELECT]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "../elpi/BridgeTests/data/oxilite/pets/data.ttl",
+    "--query", "SELECT ?s WHERE { ?s a <http://example.org/Cat> }", "--json"]
+  let j ← IO.ofExcept (Lean.Json.parse out)
+  let field (k : String) := (j.getObjVal? k).toOption
+  let row := (field "results").bind fun r => (r.getObjVal? "results").toOption.bind fun r =>
+    (r.getObjVal? "bindings").toOption.bind fun b => (b.getArr?.toOption.bind (·[0]?))
+  unless code == 0 && field "verdict" == some (.str "proven") && field "form" == some (.str "solutions") &&
+      field "theorem" == some (.str "executeRows_answer") &&
+      (row.bind fun r => (r.getObjVal? "s").toOption.bind fun s => (s.getObjVal? "value").toOption) ==
+        some (.str "http://example.org/tom") do
+    throw (IO.userError s!"exit {code}: {out}")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL JSON verdict#JSON input error]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "missing.ttl", "--query", "ASK {}", "--json"]
+  let j ← IO.ofExcept (Lean.Json.parse out)
+  unless code == 3 && (j.getObjVal? "verdict").toOption == some (.str "input-error") do
+    throw (IO.userError s!"exit {code}: {out}")
+
 -- @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#RDF/XML data]] {level: e2e}
 #eval show IO Unit from do
   let (code, out) ← runCommand ["query", "--location", "SparqlTests/data/sparql11/subquery/sq01.rdf",

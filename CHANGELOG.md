@@ -2,6 +2,17 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+The agent surface (F3, `add-mcp-server`): LeanRDF's command lines as Model Context Protocol tools.
+
+### Added
+
+- **`leanrdf-mcp`**, a new package (`mcp/`, requires `leanrdf`, `leanrdf-sparql`, `leanrdf-shacl`, `leanrdf-check`, `leanrdf-decide`, `leanrdf-gate` and `leanrdf-policy`; no Elpi): an MCP server over stdio (JSON-RPC 2.0, one message per line) with the tools `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`. Each tool calls a command line's `run` in-process with `--json`; its result is that JSON, unchanged, as text and as `structuredContent`, with `isError` only for an input error. The server adds no verdict or theorem, and nothing to the trusted base beyond the mapping of arguments to flags.
+- `leanrdf-shacl validate --json`: the report as a JSON verdict, `proven` (exit 0) or `rejected` (exit 1) with its results, undetermined focus nodes and theorems; `input-error` (exit 3).
+- `leanrdf-sparql query --json`: the answer as a JSON verdict, `proven` with `executeRows_answer`, the form, and SPARQL Query Results JSON or N-Triples; `input-error` (exit 3) on standard output.
+- `examples/mcp/`: a recorded MCP session, replayed by `scripts/examples.sh mcp`, and a client configuration. CI builds and tests `mcp/` and replays the session.
+
 ## 0.9.0 — 2026-12-14
 
 Policy decisions (F9, `add-policy-decisions`): an agent's tool call is decided against an ODRL-style policy base, and PERMIT, DENY and INCONSISTENT are each a theorem about the decision graph. The release also carries the ontology and verification track: lexical checks, triple-term sorts, an RDFS decision procedure, RDF/XML, SPARQL datasets, differential testing against oxilite, a smaller trusted base with a trust manifest, RDFC-1.0 canonicity, recursive SHACL, the full OWL 2 conditions, list rules of every length, and D-entailment with datatype rules, countermodels and value comparisons. Every package is at version 0.9.0.

@@ -451,3 +451,11 @@ PR #10, by Nicolas Rouquette: the rule files of `leanrdf-owl` are exposed and th
 Done without an OpenSpec change. Depends on [[changes#add-owl-property-chains]] and [[changes#lean-module-system]]. See [[decisions#Core, OWL and SHACL libraries are Lean modules]].
 
 - status:: applied
+
+## add-mcp-server
+
+F3, its MCP half: `leanrdf-mcp`, an MCP server over stdio whose tools are LeanRDF's command lines, each result the command line's JSON verdict.
+
+Capabilities `mcp-server`, `shacl-core` and `sparql-syntax` (`--json` for `leanrdf-shacl` and `leanrdf-sparql`), and `release` (the package list). Depends on [[changes#add-policy-decisions]]. Implemented on `feat/add-mcp-server`: the package `mcp/` (`leanrdf-mcp`), `examples/mcp/`, and the CI job `mcp`. See [[decisions#The MCP server passes verdicts through]], [[decisions#Only input errors are tool errors]], [[decisions#JSON verdicts for SHACL and SPARQL]] and [[simplifications#No classify or explain tools]].
+
+- status:: applied

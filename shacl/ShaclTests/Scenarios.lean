@@ -124,6 +124,26 @@ theorem people_not_conform : ¬ DataConforms people (shapesOf nameShapes) := fun
       (out.splitOn "sh:focusNode <http://example.org/a>").length == 2 do
     throw (IO.userError s!"exit {code}\n{out}")
 
+-- @tg: verifies:: [[openspec:shacl-core#SHACL JSON verdict#JSON verdict of a violation]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["validate", "--data", "ShaclTests/data/samples/people.ttl",
+    "--shapes", "ShaclTests/data/samples/people-shapes.ttl", "--json"]
+  let j ← IO.ofExcept (Lean.Json.parse out)
+  let field (k : String) := (j.getObjVal? k).toOption
+  let results := (field "results").bind (·.getArr?.toOption) |>.getD #[]
+  unless code == 1 && field "verdict" == some (.str "rejected") && field "exit" == some (Lean.toJson (1 : Nat)) &&
+      field "conforms" == some (.bool false) && results.size == 1 &&
+      (results[0]!.getObjVal? "focus").toOption == some (.str "<http://example.org/bob>") &&
+      ((field "theorems").bind (·.getArr?.toOption) |>.getD #[]).contains (.str "validateSchema_sound") do
+    throw (IO.userError s!"exit {code}\n{out}")
+
+-- @tg: verifies:: [[openspec:shacl-core#SHACL JSON verdict#JSON input error]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["validate", "--json", "--data", "missing.ttl", "--shapes", "missing.ttl"]
+  let j ← IO.ofExcept (Lean.Json.parse out)
+  unless code == 3 && (j.getObjVal? "verdict").toOption == some (.str "input-error") do
+    throw (IO.userError s!"exit {code}\n{out}")
+
 /-! ## Triple terms -/
 
 /-- `ex:r rdf:reifies <<( ex:a ex:p ex:b )>>`, built directly: SHACL's own test data is Turtle,

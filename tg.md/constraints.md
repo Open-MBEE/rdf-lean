@@ -586,3 +586,13 @@ The policy vocabulary of `leanrdf-policy` maps a subset of it; the mapping table
 - source:: ODRL Information Model 2.2 (W3C Recommendation, 2018), §2.3–§2.6
 - constrains:: [[decisions#Classes, not individuals, in rules]] {strength: should, note: "the ODRL mapping of the policy vocabulary"}
 - constrains:: [[decisions#Value classes as computed facts]] {strength: should, note: "ODRL comparison operators lt … gt"}
+
+## Model Context Protocol 2025-06-18
+
+MCP is JSON-RPC 2.0 between a client and a server; over stdio, each message is one line of JSON, and the server writes nothing else to standard output.
+
+A session starts with `initialize` (the client proposes a protocol version, the server answers one it supports, with its capabilities and `serverInfo`) and the `notifications/initialized` notification. A server with the tools capability lists tools with a name, a description and a JSON Schema `inputSchema` (`tools/list`), and answers `tools/call` with `content`, optional `structuredContent`, and `isError` for errors of the tool's own execution; unknown tools and invalid arguments are JSON-RPC errors. Notifications get no response.
+
+- source:: Model Context Protocol specification, revision 2025-06-18: Base Protocol, Lifecycle, Transports (stdio), Server Features › Tools
+- constrains:: [[decisions#Line-delimited JSON-RPC without a library]] {strength: must}
+- constrains:: [[decisions#Only input errors are tool errors]] {strength: should, note: "isError is for errors of the tool's execution"}

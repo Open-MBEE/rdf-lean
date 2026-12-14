@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the examples under examples/ and compare each output with its recorded copy.
-# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate|policy]
+# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate|policy|mcp]
 # Every example writes examples/<dir>/expected/<name>.txt: the command's output, then a line
 # "# exit N" with its exit code. --update rewrites those files instead of comparing. The oxilite
 # examples replay outputs recorded with scripts/examples-record.sh, so oxilite is not needed.
@@ -160,6 +160,15 @@ if [ "$WHICH" = all ] || [ "$WHICH" = policy ]; then
   check policy-guard value-class-refused "$GUARD" ex:ada ex:read ex:q3 ex:audit -- echo "tool: read ex:q3"
   check policy-guard deny-json "$LEANRDF_POLICY" decide --policies policies.ttl --data data.nt \
     --agent ex:ada --action ex:read --target ex:payroll --purpose ex:review --deny payroll-deny.json --json
+fi
+
+# @tg: implements:: [[openspec:mcp-server#MCP session example]]
+# @tg: verifies:: [[openspec:mcp-server#MCP session example#The recorded session is checked in CI]] {level: e2e}
+if [ "$WHICH" = all ] || [ "$WHICH" = mcp ]; then
+  build mcp leanrdf-mcp
+  LEANRDF_MCP="$ROOT/mcp/.lake/build/bin/leanrdf-mcp"
+  export LEANRDF_MCP
+  check mcp session "$ROOT/examples/mcp/session.sh" session.jsonl
 fi
 
 [ $UPDATE = 1 ] || { [ $FAIL = 0 ] && echo "examples: all match" || echo "examples: some differ"; }

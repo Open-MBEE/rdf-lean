@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server implemented (`add-mcp-server`, unreleased), without `classify` and `explain`.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -131,6 +131,8 @@ Score = 0.25·A + 0.20·V + 0.15·C + 0.15·G + 0.10·U + 0.15·E.
 ### F3 · Agent surface: `--json` verdicts and an MCP server (3.55)
 
 **What.** Every CLI gets `--json`: `{verdict, exit, theorem, envelope, certificate | countermodel | report}`. `leanrdf-mcp` exposes `entail`, `check`, `validate`, `query`, `classify`, `gate` and `explain` as MCP tools whose results are those JSON verdicts.
+
+**Status.** `--json` shipped with F1 in `leanrdf-check`, then in `leanrdf-gate`, `leanrdf-decide` and `leanrdf-policy`, and in `leanrdf-shacl` and `leanrdf-sparql` with `add-mcp-server`. The MCP server `leanrdf-mcp` (`add-mcp-server`) serves `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`; `classify` needs Elpi and `explain` does not exist yet (see `tg.md/simplifications.md`).
 
 **Why.** It is cheap, and it removes the step where an LLM parses human text, the place where certified results would turn back into untrusted ones. Ship `--json` together with F1, and the MCP server after F4 and F5, so the tool contract carries all four verdicts from day one.
 

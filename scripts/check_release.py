@@ -17,7 +17,8 @@ VERSION = "0.9.0"
 RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.9.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
             "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
-            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean", "trust/lakefile.lean", "policy/lakefile.lean")
+            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean", "trust/lakefile.lean", "policy/lakefile.lean",
+            "mcp/lakefile.lean")
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
@@ -67,6 +68,8 @@ def check_ci_workflow():
                    "lake-package-directory: decide", "! grep -q lean-elpi decide/lake-manifest.json",
                    "lake-package-directory: policy", "! grep -q lean-elpi policy/lake-manifest.json",
                    "scripts/examples.sh policy",
+                   "lake-package-directory: mcp", "! grep -q lean-elpi mcp/lake-manifest.json",
+                   "scripts/examples.sh mcp",
                    "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt",
                    "lake-package-directory: fuzz", "timeout-minutes: 15"):
         if needle not in s:
@@ -176,9 +179,24 @@ def check_online():
             errs.append(f"no v{version} release")
     return errs
 
+# The MCP server serves checkers, not searches: no lean-elpi in its dependency tree.
+# @tg: verifies:: [[openspec:mcp-server#MCP server package#The package has no Elpi]] {level: integration}
+def check_mcp_package():
+    errs = []
+    if "lean-elpi" in read("mcp/lake-manifest.json"):
+        errs.append("mcp/lake-manifest.json names lean-elpi")
+    lf = read("mcp/lakefile.lean")
+    for needle in ("lean_exe «leanrdf-mcp»", f'license := "{LICENCE}"', 'require «leanrdf-check» from "../check"',
+                   'require «leanrdf-policy» from "../policy"'):
+        if needle not in lf:
+            errs.append(f"mcp/lakefile.lean lacks `{needle}`")
+    if read("mcp/lean-toolchain") != read("lean-toolchain"):
+        errs.append("mcp/lean-toolchain differs from the root's")
+    return errs
+
 def main():
     checks = [check_licence, check_metadata, check_ci_workflow, check_trusted_base_jobs, check_trust_job,
-              check_toolchain_job, check_pages_actions, check_fuzz_workflow]
+              check_toolchain_job, check_pages_actions, check_fuzz_workflow, check_mcp_package]
     if "--online" in sys.argv:
         checks.append(check_online)
     errs = [e for c in checks for e in c()]

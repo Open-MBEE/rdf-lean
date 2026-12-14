@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions, mcp-server]
 ---
 # Decisions
 
@@ -2993,3 +2993,74 @@ Policy decisions live in a new package, `policy/` (`leanrdf-policy`), requiring 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
 - introduced_by:: [[changes#add-policy-decisions]]
+
+## An MCP server package without Elpi
+
+The MCP server lives in a new package, `mcp/` (`leanrdf-mcp`), requiring by path the packages whose command lines it serves, and not lean-elpi.
+
+**Context.** The agent surface of F3 serves the command lines of `leanrdf-check`, `leanrdf-decide`, `leanrdf-shacl`, `leanrdf-sparql`, `leanrdf-gate` and `leanrdf-policy`. The search tools of `leanrdf-elpi` need lean-elpi's native code.
+
+**Decision.** One package with the library `LeanRDFMcp` (the tools and the server), the executable `leanrdf-mcp` and its tests, at the release version. Rejected: adding the server to `leanrdf-check`, which would put the other packages into the trusted checker's dependency tree; and serving `leanrdf-classify`, which would bring in lean-elpi.
+
+**Consequences.** An agent installs one program with the checkers and no search engine. CI builds it and checks that its manifest has no lean-elpi. `classify` is not served ([[simplifications#No classify or explain tools]]).
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary, note: "the agent's tool runs checkers, not searches"}
+- introduced_by:: [[changes#add-mcp-server]]
+
+## The MCP server passes verdicts through
+
+Each tool calls a command line's `run` in-process with `--json` and returns its output unchanged; the server adds no verdict, theorem or claim of its own.
+
+**Context.** Every command line already prints a JSON verdict in one vocabulary, naming the theorem it stands for. An MCP server that rephrased, merged or summarized verdicts would be a new place where a certified answer turns back into an uncertified one.
+
+**Decision.** `tools/call` maps the arguments to flags (`Tool.args`), calls the `run` function of the command line (`LeanRDF.Check.Cli.run`, `runImpact` through it, `Decide.Cli.run`, `Shacl.runCommand`, `Sparql.runCommand`, `Gate.Cli.run`, `Policy.Cli.run`), and returns its output as the text content and, parsed, as `structuredContent`. Rejected: spawning the executables, which needs their paths and a process per call, and gives nothing the in-process call does not; a verdict object of the server's own.
+
+**Consequences.** The server adds nothing to the trusted base beyond the mapping of argument names to flags. A mapping bug can make a tool read the wrong file or fail, never turn a rejection into a proof: the verdict's digests name what was read. `trust/theorems.json` needs no new theorem. The server's tests compare each tool's `structuredContent` with the command line's own output.
+
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary, note: "the trusted part stays the checker"}
+- introduced_by:: [[changes#add-mcp-server]]
+
+## Only input errors are tool errors
+
+A tool result has `isError` true exactly when the command line exits with 3, `input-error`; every other verdict is a normal result.
+
+**Context.** MCP clients treat a tool error as a failure of the call, often retried or hidden from the model. A refutation, a rejected certificate, an undecided policy or a SHACL violation is an answer the agent must act on.
+
+**Decision.** `isError` is `code == 3`. `proven`, `unknown`, `rejected`, `inconsistent`, `refuted` and the policy decisions permit, deny and not decided are results. Protocol mistakes (an unknown tool, a missing, unknown or ill-typed argument) are JSON-RPC errors -32602, before anything runs.
+
+**Consequences.** `unknown` never surfaces as an error, so it is never read as a refusal of the tool or a no. An agent branches on `structuredContent.verdict`, as it would on the command line's output.
+
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]] {weight: primary}
+- motivated_by:: [[decisions#Demo never claims non-entailment]] {weight: secondary}
+- introduced_by:: [[changes#add-mcp-server]]
+
+## JSON verdicts for SHACL and SPARQL
+
+`leanrdf-shacl validate` and `leanrdf-sparql query` gain `--json`, a verdict in the shared vocabulary, so that the MCP server can pass their output through like the others.
+
+**Context.** The two oldest command lines print a Turtle report and SPARQL result formats, with no verdict and no theorem.
+
+**Decision.** SHACL: `proven` (exit 0) when the data conforms, by `validateSchema_conforms`; otherwise `rejected` with the exit code 1 the command line already had (as `leanrdf-gate` reports a shape rejection), its results (`validateSchema_sound`) and undetermined focus nodes (`validateSchema_undetermined`). SPARQL: `proven` with `executeRows_answer`, which covers the rows; the parser, the query form and the writers stay untrusted, and the documentation says so. Input errors are `input-error` (exit 3), on standard output with `--json`. Without `--json` both command lines are unchanged; their logic already lived in library functions, `runCommand`, so nothing moved.
+
+**Consequences.** Every tool of the server has one JSON shape to branch on. A SPARQL answer is not an entailment: the description of `query` says that a missing row is not a refutation.
+
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]] {weight: primary}
+- motivated_by:: [[decisions#Undetermined is a third outcome, not a violation]] {weight: secondary}
+- introduced_by:: [[changes#add-mcp-server]]
+
+## Line-delimited JSON-RPC without a library
+
+The server reads and writes one JSON-RPC 2.0 message per line with `Lean.Json`, and answers `initialize`, `ping`, `tools/list` and `tools/call`.
+
+**Context.** MCP's stdio transport is newline-delimited JSON-RPC. Lean has a JSON parser in core and no MCP library.
+
+**Decision.** `handle`, `handleLine` and `serve` in `LeanRDFMcp/Server.lean`: notifications get no answer; a line that is not JSON is -32700 with `id` null, a batch or a message without a method -32600, an unknown method -32601. `initialize` echoes the client's protocol version when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, and answers `2025-06-18` otherwise. Standard output carries protocol messages only; the one log line goes to standard error. Each tool's input schema is built from the same parameter list as its flag mapping. Rejected: an SDK in another language around the executables, which would add a runtime and a second implementation of the argument mapping.
+
+**Consequences.** No new dependency. The server ignores what it does not serve (resources, prompts, cancellation), which MCP allows for a server that declares only the tools capability.
+
+- motivated_by:: [[constraints#Model Context Protocol 2025-06-18]] {weight: primary}
+- motivated_by:: [[decisions#Dependency-free core package]] {weight: secondary, note: "no dependency beyond Lean core"}
+- introduced_by:: [[changes#add-mcp-server]]

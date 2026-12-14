@@ -1,7 +1,7 @@
 ---
 title: Packages and installation
 order: 2
-summary: The twelve Lake packages, what each one contains and requires, and how to depend on them from your own project.
+summary: The thirteen Lake packages, what each one contains and requires, and how to depend on them from your own project.
 ---
 # Packages and installation
 
@@ -17,10 +17,11 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | `leanrdf-check` | `check/` | `leanrdf`, `leanrdf-owl`, `leanrdf-statements` | the regimes `simple`, `rdf`, `rdfs`, `owl` and `el` under `checkRegime_sound`, the verdict vocabulary, envelope verification, memory checks in a view (`checkMemRegime_sound`) and `leanrdf-check`, with `impact`; no search |
 | `leanrdf-decide` | `decide/` | `leanrdf`, `leanrdf-check` | `decideEntailment` for simple, RDF and RDFS entailment: saturation in Lean, certificates and countermodels from the closure, checked by the trusted checkers, the decidable fragment `fragment?`, and `leanrdf-decide`; no Elpi |
 | `leanrdf-policy` | `policy/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-check`, `leanrdf-decide` | policy decisions for tool calls: the `pol:` vocabulary with value classes, the policy shapes, `decide` with `decide_permit_sound`, `decide_deny_sound`, `permit_consistent` and `decide_inconsistent_sound`, `decideAuto` with `decideAuto_total`, and `leanrdf-policy`; no Elpi |
+| `leanrdf-mcp` | `mcp/` | `leanrdf`, `leanrdf-sparql`, `leanrdf-shacl`, `leanrdf-check`, `leanrdf-decide`, `leanrdf-gate`, `leanrdf-policy` | the MCP server `leanrdf-mcp`: the command lines as Model Context Protocol tools over stdio, each result the command line's JSON verdict; no theorems of its own, no Elpi |
 | `leanrdf-gate` | `gate/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check` | the write gate: deltas and manifests, `admit` with `admit_conforms`, `admit_derived`, `admit_consistent` and `reject_sound`, record emission with provenance, and `leanrdf-gate`; no search |
 | `leanrdf-elpi` | `elpi/` | `leanrdf`, `leanrdf-owl`, `leanrdf-statements`, lean-elpi v0.3.3 | Elpi saturation from the proven rules, certificates from closures (with citations over statement graphs, `memCertificate`), `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` |
 | `leanrdf-fuzz` | `fuzz/` | `leanrdf`, `leanrdf-sparql`, `leanrdf-check` | seeded differential fuzzing of the parsers against oxilite and certificate mutation testing (`leanrdf-fuzz`); a test tool, not a dependency for users |
-| `leanrdf-trust` | `trust/` | every package except `leanrdf-elpi`, `leanrdf-fuzz` and `leanrdf-policy` | the trust-base manifest (`leanrdf-trust manifest`): main theorems with their axioms, `native_decide` dependencies and source digests; a release tool |
+| `leanrdf-trust` | `trust/` | every package except `leanrdf-elpi`, `leanrdf-fuzz`, `leanrdf-policy` and `leanrdf-mcp` | the trust-base manifest (`leanrdf-trust manifest`): main theorems with their axioms, `native_decide` dependencies and source digests; a release tool |
 
 All packages use Lean 4.37.0-rc1, are version 0.9.0 and are licensed MIT OR Apache-2.0.
 
@@ -41,6 +42,7 @@ require «leanrdf-shacl» from git "https://github.com/Volland/rdf-lean" @ "main
 require «leanrdf-statements» from git "https://github.com/Volland/rdf-lean" @ "main" / "statements"
 require «leanrdf-gate» from git "https://github.com/Volland/rdf-lean" @ "main" / "gate"
 require «leanrdf-policy» from git "https://github.com/Volland/rdf-lean" @ "main" / "policy"
+require «leanrdf-mcp» from git "https://github.com/Volland/rdf-lean" @ "main" / "mcp"
 require «leanrdf-elpi» from git "https://github.com/Volland/rdf-lean" @ "main" / "elpi"
 ```
 
@@ -73,5 +75,6 @@ Smaller imports work too, for example `import LeanRDF.Parse.Turtle.Parser` alone
 | `leanrdf-sg` | `leanrdf-statements` | check, export, decode, peel and quote statement records |
 | `leanrdf-decide` | `leanrdf-decide` | decide simple, RDF or RDFS entailment, with checked evidence |
 | `leanrdf-policy` | `leanrdf-policy` | decide an agent's tool call against a policy base, with checked evidence |
+| `leanrdf-mcp` | `leanrdf-mcp` | serve the command lines as MCP tools over stdio, for agents ([MCP server](/docs/mcp/)) |
 
 Run them with `lake exe NAME ARGS` in their package directory, or from `.lake/build/bin/NAME` after `lake build`. See [Command-line tools](/docs/cli/).

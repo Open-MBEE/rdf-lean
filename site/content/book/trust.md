@@ -47,7 +47,7 @@ Every place where LeanRDF covers less than the specification is recorded in `tg.
 | A subset of the OWL 2 RDF-Based conditions, some only in the direction the rules use | soundness carries over to full OWL 2 entailment |
 | OWL 2 RL without list rules | those inferences are not derived |
 | EL intersections of two or three classes | longer intersections are not derived |
-| Recursive SHACL shapes are rejected when read | §3.4 leaves them undefined |
+| Recursive SHACL shapes get a chosen fixpoint semantics, with `undetermined` as a third outcome | §3.4 leaves them undefined |
 
 ## The tools never overclaim
 

@@ -73,7 +73,7 @@ With this split, `violOp_mono` and `violOp_anti` hold occurrence by occurrence. 
 `Schema` (new) is an array of `RShape`. An `RShape` is a `Shape` whose references are indices into the schema. `Schema.ofShapes S` numbers every subshape of the trees in `S`. The tree type `Shape`, `Conforms`, `readShapes`, `validate`, `results_nil`, `validate_conforms` and `validate_sound` are not changed.
 
 ```lean
--- new, CorrectSchema.lean
+-- new, Agreement.lean (with the other agreement theorems, apart from the validator's proofs)
 theorem typing_ofShapes (S : List Shape) (s : Shape) (hs : s ∈ Schema.subshapes S) (x : Term) :
     (Typing G (Schema.ofShapes S) x (Schema.idx S s) = .conforms ↔ Conforms G s x) ∧
     (Typing G (Schema.ofShapes S) x (Schema.idx S s) = .violates ↔ ¬ Conforms G s x)
@@ -86,7 +86,7 @@ theorem schemaConforms_ofShapes (S : List Shape) :
 
 ### A finite domain for the computation
 
-`validateSchema` computes `certain` and `possible` over the domain `D = graphTerms G ∪ targetNodeTerms Σ`. Every value node of a node in `D` is in `D`: a node shape's value node is the focus node itself, and a property shape's value nodes are terms of `G` by `valueNodes_iff`. Each `lfp` is computed by iterating from the empty assignment, at most `|D| · |Σ|` times. The alternation `stable ∘ stable` is iterated at most `|D| · |Σ|` times too.
+`validateSchema` computes `certain` and `possible` over the domain `D = graphTerms G ∪ targetNodeTerms Σ`. Every value node of a node in `D` is in `D`: a node shape's value node is the focus node itself, and a property shape's value nodes are terms of `G` by `valueNodes_iff`. Each `lfp` is computed by iterating from the empty assignment, at most `|D| · |Σ|` times. The alternation `stable ∘ stable` is iterated at most `|D| · |Σ|` times too. As implemented, the iteration runs on the pairs of `D × indices` that the focus pairs reach through the pairs a violation reads (each value node with each referenced shape): that set is closed, so the operators restricted to it are exact (`violOp_local`, `lfp_onU`), and it keeps `shacl-shacl` fast. Since a closed set can be grown from any seed pair, `typingB_eq` holds for every pair, without the hypothesis `x ∈ D`.
 
 ```lean
 -- new

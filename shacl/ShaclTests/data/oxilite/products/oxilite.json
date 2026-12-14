@@ -19,6 +19,22 @@
     {
       "file": "data.ttl",
       "focus": "http://example.org/p2",
+      "line": 6,
+      "message": "In constraint not satisfied. Expected one of [Iri {IriS { iri: NamedNode { iri: \"http://example.org/Active\" } }}, Iri {IriS { iri: NamedNode { iri: \"http://example.org/Retired\" } }}]",
+      "path": "http://example.org/status",
+      "severity": "Violation"
+    },
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/p2",
+      "line": 6,
+      "message": "Unique lang failed for lang de with values: \"Stuhl\"@de, \"Sessel\"@de",
+      "path": "http://example.org/label",
+      "severity": "Violation"
+    },
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/p2",
       "line": 7,
       "message": "MinExclusive(\"0\"^^xsd:integer) not satisfied",
       "path": "http://example.org/price",
@@ -34,17 +50,9 @@
     },
     {
       "file": "data.ttl",
-      "focus": "http://example.org/p2",
-      "line": 6,
-      "message": "In constraint not satisfied. Expected one of [Iri {IriS { iri: NamedNode { iri: \"http://example.org/Active\" } }}, Iri {IriS { iri: NamedNode { iri: \"http://example.org/Retired\" } }}]",
-      "path": "http://example.org/status",
-      "severity": "Violation"
-    },
-    {
-      "file": "data.ttl",
-      "focus": "http://example.org/p2",
-      "line": 6,
-      "message": "Unique lang failed for lang de with values: \"Sessel\"@de, \"Stuhl\"@de",
+      "focus": "http://example.org/p3",
+      "line": 8,
+      "message": "LanguageIn constraint not satisfied. Expected one of en, de",
       "path": "http://example.org/label",
       "severity": "Violation"
     },
@@ -54,14 +62,6 @@
       "line": 9,
       "message": "OR not satisfied",
       "path": "http://example.org/maker",
-      "severity": "Violation"
-    },
-    {
-      "file": "data.ttl",
-      "focus": "http://example.org/p3",
-      "line": 8,
-      "message": "LanguageIn constraint not satisfied. Expected one of en, de",
-      "path": "http://example.org/label",
       "severity": "Violation"
     }
   ]

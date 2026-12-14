@@ -8,7 +8,8 @@ import LeanRDFGate.Records
 `(pre ∪ asserted additions) \ removals`, where `pre` is the memory's triples live now, and
 admits the delta exactly when:
 
-1. the post-state with the derived triples conforms to the shapes (proven SHACL validator);
+1. the post-state with the derived triples conforms to the shapes schema, recursive or not,
+   under the proven schema validator `validateSchema`, with no undetermined focus node;
 2. every derived triple has a certificate that `checkRegime` accepts against the asserted
    post-state under its rule set, with an envelope whose graph digest is the post-state's;
 3. no supplied clash certificate is accepted on the post-state with the derived triples;
@@ -18,7 +19,8 @@ admits the delta exactly when:
 It runs only verified checkers and never searches. Validation and certificates run on the
 post-state, not on the delta, because a removal can break a shape or a derivation.
 
-The theorems: `admit_conforms`, `admit_derived`, `admit_consistent` and `reject_sound`.
+The theorems: `admit_conforms` (with `admit_conforms_shapes` for a schema of tree shapes),
+`admit_derived`, `admit_consistent` and `reject_sound`.
 -/
 
 namespace LeanRDF.Gate
@@ -119,7 +121,7 @@ def Policy.ofName? (s : String) : Option Policy :=
 structure Input where
   store : List Record
   delta : Delta
-  shapes : List Shape
+  schema : Schema
   clashes : List (Regime × Cert.Certificate) := []
   model : Option Model.Countermodel := none
   policy : Policy := .default
@@ -167,6 +169,8 @@ def ModelReason.text : ModelReason → String
 structure Rejection where
   /-- SHACL validation results of the post-state with the derived triples. -/
   shacl : List Result := []
+  /-- Focus nodes, with their shape, whose typing is undetermined. -/
+  undetermined : List (Term × Term) := []
   /-- Derived triples whose certificate is not accepted, with the checker's error. -/
   certificates : List (Triple × String) := []
   /-- Accepted clash certificates: the regime and the clash rule. -/
@@ -178,16 +182,17 @@ structure Rejection where
   deriving Inhabited
 
 /-- The exit code of a rejection: 4 inconsistent, 2 a certificate or model rejected, 1 rejected
-by shapes or a missing model, 3 records that cannot be written. -/
+by shapes (a violation or an undetermined focus node) or a missing model, 3 records that
+cannot be written. -/
 def Rejection.exitCode (r : Rejection) : UInt32 :=
   if !r.clashes.isEmpty then 4
   else if !r.certificates.isEmpty || r.model.any (· != .missing) then 2
-  else if !r.shacl.isEmpty || r.model.isSome then 1
+  else if !r.shacl.isEmpty || !r.undetermined.isEmpty || r.model.isSome then 1
   else 3
 
 /-- The checks of a delta, before records are built. -/
 structure Checks where
-  report : Shacl.Report
+  report : Shacl.SchemaReport
   certificates : List (Triple × String)
   clashes : List (Regime × String)
   model : Option ModelReason
@@ -199,7 +204,7 @@ def clashName (c : Cert.Certificate) : String := (c.clash.map (·.rule)).getD "c
 def checks (i : Input) : Checks :=
   let post := i.post
   let full := i.full
-  { report := validate full i.shapes
+  { report := validateSchema full i.schema
     certificates := i.delta.derived.filterMap fun d =>
       match checkDerived post d with
       | .ok () => none
@@ -231,8 +236,9 @@ def admit (i : Input) : Except Rejection (List Record) :=
     | .ok rs => .ok rs
     | .error es => .error { records := es }
   else
-    .error { shacl := c.report.results, certificates := c.certificates, clashes := c.clashes,
-             model := c.model }
+    .error { shacl := c.report.results,
+             undetermined := c.report.undetermined.map fun (x, k) => (x, (i.schema.get k).id),
+             certificates := c.certificates, clashes := c.clashes, model := c.model }
 
 /-! ## Soundness -/
 
@@ -248,10 +254,23 @@ theorem pass_parts {c : Checks} (h : c.pass = true) :
   exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
 
 -- @tg: implements:: [[openspec:write-gate#Admission soundness]]
-/-- An admitted post-state with its derived triples conforms to the shapes. -/
+/-- An admitted post-state with its derived triples conforms to the shapes schema. -/
 theorem admit_conforms {i : Input} {rs : List Record} (h : admit i = .ok rs) :
-    DataConforms i.full i.shapes :=
-  (validate_conforms i.full i.shapes).1 (pass_parts (pass_of_admit h)).1
+    SchemaConforms i.full i.schema :=
+  (validateSchema_conforms i.full i.schema).1 (pass_parts (pass_of_admit h)).1
+
+-- @tg: implements:: [[openspec:write-gate#Admission soundness]]
+/-- For a schema of tree shapes, an admitted post-state with its derived triples conforms to
+the shapes in the sense of `Conforms`. -/
+theorem admit_conforms_shapes {i : Input} {rs : List Record} {S : List Shape}
+    (h : admit i = .ok rs) (hs : i.schema = Schema.ofShapes S) : DataConforms i.full S :=
+  (schemaConforms_ofShapes (G := i.full) S).1 (hs ▸ admit_conforms h)
+
+/-- A violation under a schema of tree shapes is a violation of the tree semantics
+(`Shacl.violationR_ofShapes`). -/
+theorem violationR_ofShapes {G : Graph} {S : List Shape} {r : Result}
+    (h : ViolationR G (Schema.ofShapes S) r) : Violation G r :=
+  Shacl.violationR_ofShapes h
 
 theorem checkDerived_sound {post : Graph} {d : Derived} (h : checkDerived post d = .ok ()) :
     d.regime.Entails post d.query := by
@@ -287,10 +306,11 @@ theorem admit_consistent {i : Input} {rs : List Record} (h : admit i = .ok rs)
     · rename_i ok; exact checkModel_sound ok
     · cases hm
 
+-- @tg: implements:: [[openspec:write-gate#Rejection reports]]
 /-- Every SHACL result in a rejection is a real violation of the post-state with the derived
-triples. -/
+triples under the schema. -/
 theorem reject_sound {i : Input} {rej : Rejection} (h : admit i = .error rej) :
-    ∀ r ∈ rej.shacl, Violation i.full r := by
+    ∀ r ∈ rej.shacl, ViolationR i.full i.schema r := by
   intro r hr
   by_cases hp : (checks i).pass = true
   · simp only [admit, hp, ite_true] at h
@@ -299,6 +319,6 @@ theorem reject_sound {i : Input} {rej : Rejection} (h : admit i = .error rej) :
     · cases h; simp at hr
   · simp only [admit, hp] at h
     cases h
-    exact validate_sound i.full i.shapes hr
+    exact validateSchema_sound i.full i.schema hr
 
 end LeanRDF.Gate

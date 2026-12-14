@@ -301,9 +301,9 @@ Capabilities `owl-rl` and `certificate-check`.
 
 O4: recursive shapes graphs validated under a well-founded fixpoint semantics, with a second proven validator; the tree validator and its theorems stay. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
-Capabilities `shacl-core` and `write-gate`.
+Capabilities `shacl-core` and `write-gate`. `readSchema`, `Typing` and `validateSchema` with `validateSchema_conforms`, `validateSchema_sound` and `validateSchema_undetermined`; the gate validates against a `Schema`. See [[decisions#Recursive shapes by the well-founded violation fixpoint]].
 
-- status:: proposed
+- status:: applied
 
 ## add-triple-term-sorts
 

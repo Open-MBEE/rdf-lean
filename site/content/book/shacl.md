@@ -9,7 +9,7 @@ SHACL checks data against shapes: every person has exactly one name, every price
 
 ## Shapes, paths and value nodes
 
-A shape has targets (which nodes to check), a path for a property shape, and constraint components. In Lean a shape is a finite tree: `sh:node`, `sh:property`, `sh:and` and the other references hold the shapes themselves. SHACL leaves recursive shapes undefined (§3.4), and LeanRDF rejects them when it reads the shapes graph.
+A shape has targets (which nodes to check), a path for a property shape, and constraint components. In Lean a shape is a finite tree: `sh:node`, `sh:property`, `sh:and` and the other references hold the shapes themselves. SHACL leaves recursive shapes undefined (§3.4), and the tree reader rejects them; a second representation, `Schema`, holds them, under a well-founded fixpoint semantics ([SHACL docs](/docs/shacl/#recursive-shapes)).
 
 A property path says which nodes are reached from a focus node. The semantics is an inductive relation: `ValueNode G p x y` holds when `y` is reached from `x` by `p`, for predicate, inverse, sequence, alternative and the `*`, `+` and `?` paths. The validator computes value nodes, with a fixpoint for `*` and `+`, and a theorem says it computes exactly the relation:
 

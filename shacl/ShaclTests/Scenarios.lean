@@ -113,6 +113,17 @@ theorem people_not_conform : ¬ DataConforms people (shapesOf nameShapes) := fun
   let (code, _) ← runCommand ["validate", "--data", "missing.ttl", "--shapes", "missing.ttl"]
   unless code == 3 do throw (IO.userError s!"a missing file gives exit {code}")
 
+-- @tg: verifies:: [[openspec:shacl-core#SHACL command line and oxilite comparison#Undetermined from the command line]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["validate", "--data", "ShaclTests/data/samples/undetermined.ttl",
+    "--shapes", "ShaclTests/data/samples/undetermined-shapes.ttl"]
+  unless code == 1 && (out.splitOn "sh:conforms false").length == 2 &&
+      (out.splitOn "lrsh:reason \"undetermined\"").length == 2 &&
+      (out.splitOn "a sh:ValidationResult").length == 1 &&
+      (out.splitOn "a lrsh:UndeterminedResult").length == 2 &&
+      (out.splitOn "sh:focusNode <http://example.org/a>").length == 2 do
+    throw (IO.userError s!"exit {code}\n{out}")
+
 /-! ## Triple terms -/
 
 /-- `ex:r rdf:reifies <<( ex:a ex:p ex:b )>>`, built directly: SHACL's own test data is Turtle,

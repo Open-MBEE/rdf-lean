@@ -1,0 +1,44 @@
+{
+  "conforms": false,
+  "errors": [],
+  "files": 2,
+  "passed": false,
+  "profile": "none",
+  "root": ".",
+  "tests": [],
+  "triples": 8,
+  "violations": [
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/a",
+      "line": 4,
+      "message": "Shape _:e0d8b57c8a80aba1e48c046257f0873d: Node(NodeShape http://example.org/PersonShape\nTargets:\n - targetClass(http://example.org/Person)\n Property Shapes: [1, 0]\n) constraint not satisfied for <http://example.org/b>",
+      "path": "http://example.org/knows",
+      "severity": "Violation"
+    },
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/b",
+      "line": 5,
+      "message": "Shape _:e0d8b57c8a80aba1e48c046257f0873d: Node(NodeShape http://example.org/PersonShape\nTargets:\n - targetClass(http://example.org/Person)\n Property Shapes: [1, 0]\n) constraint not satisfied for <http://example.org/a>",
+      "path": "http://example.org/knows",
+      "severity": "Violation"
+    },
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/b",
+      "line": 6,
+      "message": "MinCount(1) not satisfied",
+      "path": "http://example.org/name",
+      "severity": "Violation"
+    },
+    {
+      "file": "data.ttl",
+      "focus": "http://example.org/c",
+      "line": 6,
+      "message": "Shape _:e0d8b57c8a80aba1e48c046257f0873d: Node(NodeShape http://example.org/PersonShape\nTargets:\n - targetClass(http://example.org/Person)\n Property Shapes: [1, 0]\n) constraint not satisfied for <http://example.org/c>",
+      "path": "http://example.org/knows",
+      "severity": "Violation"
+    }
+  ]
+}

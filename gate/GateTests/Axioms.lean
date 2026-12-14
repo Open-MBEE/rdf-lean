@@ -23,3 +23,11 @@ import LeanRDFGate
 /-- info: 'LeanRDF.Gate.checkModel_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Gate.checkModel_sound
+
+/-- info: 'LeanRDF.Gate.admit_conforms_shapes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Gate.admit_conforms_shapes
+
+/-- info: 'LeanRDF.Gate.violationR_ofShapes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Gate.violationR_ofShapes

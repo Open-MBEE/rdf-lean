@@ -48,6 +48,7 @@ lean_lib TrustTests where
 the whole project. -/
 lean_exe trustTests where
   root := `TrustTestsMain
+  supportInterpreter := true
 
 /-- `lake exe leanrdf-trust manifest [--out FILE] [--update-lock] | comparator --out DIR`. -/
 @[default_target] lean_exe «leanrdf-trust» where

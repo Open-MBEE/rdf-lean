@@ -76,6 +76,14 @@ sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify leanrdf-0.10.0-linux-x86_64.tar.gz -R Volland/rdf-lean
 ```
 
+The same executables are in a container image, run as a non-root user with no entrypoint, so the command names the tool:
+
+```bash
+docker run --rm -v "$PWD:/work" ghcr.io/volland/rdf-lean:0.10.0 \
+  leanrdf-check --data d.nt --query q.nt --cert c.json --json
+docker run --rm -i -v "$PWD:/work" ghcr.io/volland/rdf-lean:0.10.0 leanrdf-mcp   # MCP over stdio
+```
+
 For programs rather than agents, thin wrappers call the same command lines with the same argument names as the MCP tools. `leanrdf` is for Python 3.9 and later and uses only the standard library. `@leanrdf/client` is for Node.js 18 and later and has no runtime dependencies. Both raise only on an input error and return every other verdict:
 
 ```python

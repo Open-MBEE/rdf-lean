@@ -349,7 +349,7 @@ Capabilities `rdf-canonicalization`.
 
 V4 (part of roadmap F12): a machine-readable trust-base manifest generated in CI from the axioms of every main theorem. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
-Capabilities `trust-manifest`.
+Capabilities `trust-manifest`. Implemented on `feat/add-trust-manifest`: the package `trust/` (`leanrdf-trust manifest` and `comparator`), `trust/theorems.json` with 78 main theorems, the committed `trust/manifest.lock.json`, the library axiom check, the pin check and the `trust` CI job.
 
 - status:: proposed
 

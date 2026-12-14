@@ -12,7 +12,7 @@
 - **THEN** it contains the 17 theorems of `docs/perf-10x/paranoid/comparator/2e68357/`, among them `LeanRDF.Cert.checkQuery_sound` and `LeanRDF.Canon.canonical_iso`
 
 ### Requirement: Manifest generation
-`lake exe leanrdf-trust manifest [--out FILE]`, in the new package `trust/`, SHALL import the libraries and test libraries of the seven proven packages and write `trust-manifest.json` with the fields `manifestVersion`, `commit`, `toolchain`, `packages`, `permittedAxioms`, `theorems`, `nativeDecide`, `executables` and `simplifications`. The output SHALL be valid against `trust/manifest.schema.json`.
+`lake exe leanrdf-trust manifest [--out FILE]`, in the new package `trust/`, SHALL import the libraries and test libraries of the eight proven packages (`leanrdf-decide` included) and write `trust-manifest.json` with the fields `manifestVersion`, `commit`, `toolchain`, `packages`, `permittedAxioms`, `theorems`, `nativeDecide`, `executables` and `simplifications`. The output SHALL be valid against `trust/manifest.schema.json`.
 
 #### Scenario: A manifest is written
 - **WHEN** `lake exe leanrdf-trust manifest --out m.json` runs on a clean build
@@ -63,7 +63,7 @@ For `leanrdf-check`, `leanrdf-sparql`, `leanrdf-shacl`, `leanrdf-sg` and `leanrd
 - **THEN** they are equal
 
 ### Requirement: Manifest lock
-`trust/manifest.lock.json` SHALL hold the `theorems` and `nativeDecide` sections, sorted. A `trust` CI job SHALL regenerate the manifest, fail on any difference from the lock, print the difference, and upload the full manifest as a build artifact. `--update-lock` SHALL rewrite the lock.
+`trust/manifest.lock.json` SHALL hold the `theorems` and `nativeDecide` sections, sorted, without the fields that change with an unrelated edit (claims, files, source positions). A `trust` CI job SHALL regenerate the manifest, fail on any difference from the lock, print the difference, and upload the full manifest as a build artifact. `--update-lock` SHALL rewrite the lock.
 
 #### Scenario: A changed axiom fails CI
 - **WHEN** a change makes a listed theorem depend on a new axiom and the lock is not updated

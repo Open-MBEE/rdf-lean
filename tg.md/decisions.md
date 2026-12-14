@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, kernel-check]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, kernel-check, trust-manifest]
 ---
 # Decisions
 
@@ -196,9 +196,10 @@ Library theorems use only `propext`, `Quot.sound` and `Classical.choice`; `nativ
 
 **Decision.** A test runs `#print axioms` on `Derives.sound`, `check_sound` and the other key theorems and fails on any other axiom. Golden tests may use `native_decide` to state `Derives rdfsRules g t` and `g.RDFSEntails h` for concrete graphs. The demo trusts the compiled checker and says so. No kernel-reducible checker in v0.x; amended by `shrink-trusted-base`: small certificates on literal data now have a kernel path (`LeanRDF.Cert.Kernel`, `decide +kernel`), and each remaining `native_decide` names its reason.
 
-**Consequences.** The library claims exactly what is proven; tests show the propositions are obtainable; the compiler is a named part of the runtime trust base.
+**Consequences.** The library claims exactly what is proven; tests show the propositions are obtainable; the compiler is a named part of the runtime trust base. Since `add-trust-manifest` the rule is checked over the whole library by the `trust` CI job ([[decisions#Library code uses the three axioms only]]), not only by the pins.
 
 - motivated_by:: [[constraints#String hash is opaque to the kernel]] {weight: primary}
+- changed_by:: [[changes#add-trust-manifest]] {note: "checked over every library declaration by the trust job"}
 
 ## N-Triples first, native Turtle later
 
@@ -1941,3 +1942,124 @@ The `datalog` CI job builds CertifyingDatalog at the commit pinned in `crosschec
 - motivated_by:: [[constraints#CertifyingDatalog needs Mathlib]] {weight: primary}
 - motivated_by:: [[decisions#Dependency-free core package]] {weight: secondary}
 - introduced_by:: [[changes#shrink-trusted-base]]
+
+## The manifest is generated from the environment
+
+`leanrdf-trust manifest` imports every proven package with its test library and reads each axiom list with `Lean.collectAxioms`, the function `#print axioms` runs; nothing in the manifest is written by hand.
+
+**Context.** The axioms of the main theorems were pinned in 61 `#print axioms` checks across 16 test files, and the `perf/10x` audit listed its 17 theorems by hand, once. The message format of `#print axioms` is not an interface.
+
+**Decision.** `trust/TrustAll.lean` imports every module of the eight proven packages' libraries and test libraries; the generator loads it with `importModules` (`loadExts := true`, so the per-module axiom tables are read) and writes `trust-manifest.json`: theorems with axioms, `native_decide` dependencies, trusted executables with source digests, toolchain, package versions, `lake-manifest.json` digests, the commit and the simplifications. It is checked against `trust/manifest.schema.json`.
+
+**Consequences.** The manifest says what `#print axioms` says. A module missing from `TrustAll` fails the run, so the import list cannot fall behind.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- motivated_by:: [[constraints#native_decide adds an axiom per use]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## A declared list of main theorems
+
+`trust/theorems.json` lists the theorems LeanRDF claims, each with its package, a one-line claim and the requirement it implements; the run fails when a name does not resolve to a theorem of its package.
+
+**Context.** Every theorem of the library would bury the claims among thousands of lemmas, and `implements` edges sit on helper lemmas too.
+
+**Decision.** 78 entries: the 17 theorems of the comparator run, every theorem pinned in an `Axioms.lean`, and the clash, countermodel, kernel, gate and decision-procedure theorems. Adding a theorem is one entry. Theorems of changes not yet merged are added with them.
+
+**Consequences.** The list is the project's claim and is reviewed like code. A theorem nobody lists is still covered by the library axiom check.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## native_decide found by its axioms
+
+A declaration depends on `native_decide` when one of its axioms has the name components `_native` and `native_decide`, or is `Lean.ofReduceBool`; the manifest lists each such public declaration with its `-- native:` reasons.
+
+**Context.** Text search counts docstrings and comments (`checkQueryB`'s docstring mentions the tactic) and misses indirect uses: `pets_not_tom_dog_rdf` uses `pets_not_tom_dog`.
+
+**Decision.** Every declaration of every project module, library and test, is scanned through its axioms. The reason is read from the comment above the use inside the declaration the axiom is named after, as `scripts/native_decide.py` reads it.
+
+**Consequences.** 19 declarations today, indirect ones included, each with its module, line and reason.
+
+- motivated_by:: [[constraints#native_decide adds an axiom per use]] {weight: primary}
+- motivated_by:: [[decisions#decide +kernel for concrete proofs]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Library code uses the three axioms only
+
+Every declaration of a library module of a proven package may depend only on `propext`, `Classical.choice` and `Quot.sound`; the `trust` job fails on `sorryAx`, a `native_decide` axiom or a user `axiom` and names each.
+
+**Context.** The pins check samples. A helper lemma with `sorry` would be found only if a pinned theorem used it.
+
+**Decision.** The check runs over all library declarations (13 673 project declarations are read in well under a second). Test modules are exempt. The check is a function of the declarations and their axioms, tested on a fixture library with a `sorry` and a `native_decide`.
+
+**Consequences.** The rule of [[decisions#Axiom-clean library]] is checked over the whole library, not over 61 samples.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## A lock for the axiom part only
+
+`trust/manifest.lock.json` holds the theorems with their axioms and the `native_decide` declarations with their reasons, sorted; the `trust` job fails on any difference and prints it.
+
+**Context.** Digests, the commit, line numbers and claims change with unrelated edits; a lock of the whole manifest would change with every commit.
+
+**Decision.** The lock keeps name, package, axioms and `clean` per theorem, and name, module, axioms and reasons per `native_decide` declaration. `--update-lock` rewrites it. The generator writes it with sorted keys and two-space indentation; the comparison is by entries.
+
+**Consequences.** A change of trust shows in review as a diff of one small file, for example `~ theorems X: axioms [..] -> [.., sorryAx]`.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Hand pins stay
+
+The `#print axioms` pins under `#guard_msgs` stay in the test files, and the `trust` job checks that each agrees with what `collectAxioms` reports; a pin in an `Axioms.lean` must name a listed theorem.
+
+**Context.** Without pins, only the `trust` job, which builds every package, would see an axiom change; a package's own `lake test` would not.
+
+**Decision.** The generator reads every `info:` docstring of `#guard_msgs` in the test libraries that names `'X' depends on axioms: [..]` and compares it with `collectAxioms X`.
+
+**Consequences.** Pins fail fast in the package that changed; the manifest gives the overview; neither can drift from the other.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Source digests per executable
+
+For each trusted executable (`leanrdf-check`, `-sparql`, `-shacl`, `-sg`, `-gate`) the manifest lists every project source file its root module imports, with its SHA-256, and one digest over their `sha256sum` lines.
+
+**Context.** Binary digests depend on the machine and the C compiler; a digest of the whole repository says nothing about one tool.
+
+**Decision.** The generator follows `import` lines from `CheckMain`, `SparqlMain`, `ShaclMain`, `SgMain` and `GateMain` within the project and hashes with `LeanRDF.Canon.sha256`. Each entry also names the main theorems its verdicts stand for. The `trust` job compares five digests with `sha256sum`.
+
+**Consequences.** An auditor can rebuild from the listed sources and compare; the unproven SHA-256 code is tested against coreutils on every run.
+
+- motivated_by:: [[constraints#SHA-256 (FIPS 180-4)]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## A trust package above the proven packages
+
+The generator is its own Lake package, `trust/` (`leanrdf-trust`), requiring the eight proven packages by path and not `leanrdf-elpi`; nothing requires it.
+
+**Context.** In `check/` it would make the small trusted tool require SPARQL, SHACL, statements and gate.
+
+**Decision.** `trust/` requires `leanrdf`, `-owl`, `-sparql`, `-shacl`, `-statements`, `-check`, `-gate` and `-decide`. Test modules read their data relative to their own package, so `scripts/trust-prebuild.sh` builds each test library in its own directory before `trust/` is built.
+
+**Consequences.** Only users of `leanrdf-trust` build every package; the `trust` CI job does.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[constraints#Lake requires per package]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Comparator configuration from the list
+
+`leanrdf-trust comparator --out DIR` writes each package's `comparator.json` from `trust/theorems.json`, in the layout of `docs/perf-10x/paranoid/comparator/`; the challenge modules stay hand-written.
+
+**Context.** The paranoid comparator run of `perf/10x` named its 17 theorems in hand-written configurations.
+
+**Decision.** `theorem_names` are the `Challenge` copies (`LeanRDF.Cert.Challenge.checkQuery_sound`) of the listed theorems of the package; `permitted_axioms` are `propext`, `Quot.sound`, `Classical.choice`. The run is on demand, not in CI.
+
+**Consequences.** The comparator run and the manifest claim the same theorems.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]

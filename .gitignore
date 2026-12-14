@@ -3,3 +3,4 @@
 _site/
 crosscheck/datalog/.cache/
 __pycache__/
+trust-manifest.json

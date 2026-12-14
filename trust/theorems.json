@@ -1,0 +1,473 @@
+{
+  "description": "The main theorems of LeanRDF: what the project claims. Each entry names a theorem, its package, the claim in one line and the requirement it implements. leanrdf-trust reads this file, checks that every name is a theorem of its package, and reports each theorem's axioms. Add a theorem with one entry.",
+  "theorems": [
+    {
+      "name": "LeanRDF.Cert.check_sound",
+      "package": "leanrdf",
+      "claim": "An accepted certificate yields a derivation of its goal.",
+      "requirement": "openspec:certificates#Checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQuery_sound",
+      "package": "leanrdf",
+      "claim": "A query certificate accepted under rdfsRules proves that the data RDFS-entails the query.",
+      "requirement": "openspec:certificates#Checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQuery_sound_rdf",
+      "package": "leanrdf",
+      "claim": "A query certificate accepted under rdfRules proves that the data RDF-entails the query.",
+      "requirement": "openspec:certificates#Checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQuery_sound_simple",
+      "package": "leanrdf",
+      "claim": "A query certificate accepted under simpleRules for a well-formed query proves simple entailment.",
+      "requirement": "openspec:certificates#Checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound",
+      "package": "leanrdf",
+      "claim": "With sound rules and clash rules, an accepted clash certificate proves that no interpretation satisfies the graph.",
+      "requirement": "openspec:inconsistency#Clash checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_rdfs",
+      "package": "leanrdf",
+      "claim": "A clash certificate accepted under rdfsRules and rdfsClashRules proves that no RDFS interpretation satisfies the graph.",
+      "requirement": "openspec:inconsistency#Clash checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkK_ok",
+      "package": "leanrdf",
+      "claim": "The kernel checker accepts a goal only when the compiled checker does.",
+      "requirement": "openspec:kernel-check#Kernel checker refines the checker"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryK_ok",
+      "package": "leanrdf",
+      "claim": "The kernel checker accepts a query certificate only when the compiled checker does.",
+      "requirement": "openspec:kernel-check#Kernel checker refines the checker"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClashK_ok",
+      "package": "leanrdf",
+      "claim": "The kernel checker accepts a clash certificate only when the compiled clash checker does.",
+      "requirement": "openspec:kernel-check#Kernel checker refines the checker"
+    },
+    {
+      "name": "LeanRDF.Cert.checkK_sound",
+      "package": "leanrdf",
+      "claim": "An accepted kernel check gives a derivation of the goal.",
+      "requirement": "openspec:kernel-check#Kernel checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryK_sound",
+      "package": "leanrdf",
+      "claim": "An accepted kernel check under rdfsRules gives RDFS entailment of the literal query.",
+      "requirement": "openspec:kernel-check#Kernel checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryK_sound_rdf",
+      "package": "leanrdf",
+      "claim": "An accepted kernel check under rdfRules gives RDF entailment of the literal query.",
+      "requirement": "openspec:kernel-check#Kernel checker soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryK_sound_simple",
+      "package": "leanrdf",
+      "claim": "An accepted kernel check under simpleRules for a well-formed query gives simple entailment.",
+      "requirement": "openspec:kernel-check#Kernel checker soundness"
+    },
+    {
+      "name": "LeanRDF.Derives.sound",
+      "package": "leanrdf",
+      "claim": "Every triple derivable by rdfsRules is RDFS-entailed (RDF 1.1 Semantics 9.2).",
+      "requirement": "openspec:rdfs-entailment#Soundness"
+    },
+    {
+      "name": "LeanRDF.Derives.sound_graph",
+      "package": "leanrdf",
+      "claim": "A graph whose triples, under a blank-node mapping, are all derivable is RDFS-entailed.",
+      "requirement": "openspec:rdfs-entailment#Soundness"
+    },
+    {
+      "name": "LeanRDF.rdfsRules_sound",
+      "package": "leanrdf",
+      "claim": "Every rule of rdfsRules is sound in the RDFS interpretations.",
+      "requirement": "openspec:rdfs-entailment#Soundness"
+    },
+    {
+      "name": "LeanRDF.rdfRules_sound",
+      "package": "leanrdf",
+      "claim": "Every rule of rdfRules is sound under the RDF core conditions.",
+      "requirement": "openspec:rdfs-entailment#Regime rule sets"
+    },
+    {
+      "name": "LeanRDF.DInterp.IsRDFS.toCore",
+      "package": "leanrdf",
+      "claim": "Every RDFS interpretation satisfies the core conditions.",
+      "requirement": "openspec:rdf-semantics#RDFS interpretations"
+    },
+    {
+      "name": "LeanRDF.DInterp.isWellTyped",
+      "package": "leanrdf",
+      "claim": "Every D-interpretation leaves ill-typed xsd:string literals without a value.",
+      "requirement": "openspec:inconsistency#Datatype clash"
+    },
+    {
+      "name": "LeanRDF.DInterp.strVal_isSome_iff",
+      "package": "leanrdf",
+      "claim": "strVal is defined exactly on the lexical space of xsd:string.",
+      "requirement": "openspec:inconsistency#Datatype clash"
+    },
+    {
+      "name": "LeanRDF.Graph.mem_insert",
+      "package": "leanrdf",
+      "claim": "A triple is in g.insert t exactly when it is t or in g.",
+      "requirement": "openspec:rdf-core#Graph membership API"
+    },
+    {
+      "name": "LeanRDF.Graph.mem_union",
+      "package": "leanrdf",
+      "claim": "A triple is in a union exactly when it is in one of the graphs.",
+      "requirement": "openspec:rdf-core#Graph membership API"
+    },
+    {
+      "name": "LeanRDF.Graph.mem_singleton",
+      "package": "leanrdf",
+      "claim": "A triple is in a singleton graph exactly when it is that triple.",
+      "requirement": "openspec:rdf-core#Graph membership API"
+    },
+    {
+      "name": "LeanRDF.Graph.mem_ofList",
+      "package": "leanrdf",
+      "claim": "A triple is in Graph.ofList l exactly when it is in l.",
+      "requirement": "openspec:rdf-core#Graph membership API"
+    },
+    {
+      "name": "LeanRDF.Graph.mem_toList",
+      "package": "leanrdf",
+      "claim": "A triple is in g.toList exactly when it is in g.",
+      "requirement": "openspec:rdf-core#Graph membership API"
+    },
+    {
+      "name": "LeanRDF.Graph.mem_empty",
+      "package": "leanrdf",
+      "claim": "No triple is in the empty graph.",
+      "requirement": "openspec:rdf-core#Graph membership API"
+    },
+    {
+      "name": "LeanRDF.Graph.Iso.refl",
+      "package": "leanrdf",
+      "claim": "Every graph is isomorphic to itself, by the identity on blank nodes.",
+      "requirement": "openspec:rdf-core#Blank node isomorphism"
+    },
+    {
+      "name": "LeanRDF.Literal.mk?_wellFormed",
+      "package": "leanrdf",
+      "claim": "A literal built by the smart constructor is well formed.",
+      "requirement": "openspec:rdf-core#Literal forms"
+    },
+    {
+      "name": "LeanRDF.Triple.mk?_wellFormed",
+      "package": "leanrdf",
+      "claim": "A triple built by the smart constructor is well formed.",
+      "requirement": "openspec:rdf-core#Generalized triples"
+    },
+    {
+      "name": "LeanRDF.Bcp47.isWellFormed_iff",
+      "package": "leanrdf",
+      "claim": "The language-tag decider agrees with the BCP 47 grammar.",
+      "requirement": "openspec:rdf-core#Language tag conformance"
+    },
+    {
+      "name": "LeanRDF.Canon.canonical_iso",
+      "package": "leanrdf",
+      "claim": "The RDFC-1.0 canonical dataset is isomorphic to its input.",
+      "requirement": "openspec:rdf-canonicalization#Canonical isomorphism"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodel_sound_simple",
+      "package": "leanrdf",
+      "claim": "A countermodel accepted under simple proves non-entailment.",
+      "requirement": "openspec:countermodels#Countermodel soundness"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodel_sound_rdf",
+      "package": "leanrdf",
+      "claim": "A countermodel accepted under rdf proves non-entailment.",
+      "requirement": "openspec:countermodels#Countermodel soundness"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodel_sound_rdfs",
+      "package": "leanrdf",
+      "claim": "A countermodel accepted under rdfs proves non-entailment.",
+      "requirement": "openspec:countermodels#Countermodel soundness"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodel_consistent",
+      "package": "leanrdf",
+      "claim": "A countermodel accepted under rdfs gives an RDFS model of the data.",
+      "requirement": "openspec:countermodels#Countermodel soundness"
+    },
+    {
+      "name": "LeanRDF.Derives.owl_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every triple derivable by owlRules is OWL-entailed.",
+      "requirement": "openspec:owl-rl#OWL soundness"
+    },
+    {
+      "name": "LeanRDF.Owl.owlRules_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every rule of owlRules is sound in the OWL interpretations.",
+      "requirement": "openspec:owl-rl#OWL soundness"
+    },
+    {
+      "name": "LeanRDF.Owl.sameAs_iff",
+      "package": "leanrdf-owl",
+      "claim": "owl:sameAs is identity on resources.",
+      "requirement": "openspec:owl-rl#OWL conditions"
+    },
+    {
+      "name": "LeanRDF.Owl.Tests.Model.inverse_not_equivalent",
+      "package": "leanrdf-owl",
+      "claim": "Inverse properties need not be equivalent: a model of the OWL conditions separates them.",
+      "requirement": "openspec:owl-rl#OWL non-vacuity"
+    },
+    {
+      "name": "LeanRDF.Owl.Tests.Model.type_not_sameAs",
+      "package": "leanrdf-owl",
+      "claim": "Sharing a class does not make two resources the same: a model of the OWL conditions separates them.",
+      "requirement": "openspec:owl-rl#OWL non-vacuity"
+    },
+    {
+      "name": "LeanRDF.Derives.el_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every triple derivable by owlELRules is OWL-entailed.",
+      "requirement": "openspec:owl-el#EL soundness"
+    },
+    {
+      "name": "LeanRDF.Owl.elRules_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every rule of elRules is sound in the OWL interpretations.",
+      "requirement": "openspec:owl-el#EL soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_owl",
+      "package": "leanrdf-owl",
+      "claim": "An accepted OWL clash certificate proves that no OWL interpretation satisfies the graph.",
+      "requirement": "openspec:owl-rl#OWL clash soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_explodes_owl",
+      "package": "leanrdf-owl",
+      "claim": "A graph with an accepted OWL clash certificate OWL-entails every graph.",
+      "requirement": "openspec:owl-rl#OWL clash soundness"
+    },
+    {
+      "name": "LeanRDF.Sparql.evalN_perm",
+      "package": "leanrdf-sparql",
+      "claim": "The evaluator's solutions are a permutation of the specification's, for every fuel.",
+      "requirement": "openspec:sparql-algebra#Proven evaluator"
+    },
+    {
+      "name": "LeanRDF.Sparql.runQuery_answer",
+      "package": "leanrdf-sparql",
+      "claim": "The evaluator's answer to a query is a correct answer.",
+      "requirement": "openspec:sparql-algebra#Proven evaluator"
+    },
+    {
+      "name": "LeanRDF.Shacl.validate_conforms",
+      "package": "leanrdf-shacl",
+      "claim": "The report conforms exactly when the data graph conforms to the shapes.",
+      "requirement": "openspec:shacl-core#Proven validator"
+    },
+    {
+      "name": "LeanRDF.Shacl.validate_sound",
+      "package": "leanrdf-shacl",
+      "claim": "Every result of the report is a real violation.",
+      "requirement": "openspec:shacl-core#Proven validator"
+    },
+    {
+      "name": "LeanRDF.Shacl.valueNodes_iff",
+      "package": "leanrdf-shacl",
+      "claim": "The computed value nodes are exactly those of the path relation.",
+      "requirement": "openspec:shacl-core#Proven validator"
+    },
+    {
+      "name": "LeanRDF.Shacl.results_nil",
+      "package": "leanrdf-shacl",
+      "claim": "A focus node has no results exactly when it conforms to the shape.",
+      "requirement": "openspec:shacl-core#Proven validator"
+    },
+    {
+      "name": "LeanRDF.Statements.decode_toRDF",
+      "package": "leanrdf-statements",
+      "claim": "Every well-formed statement graph is read back from its own export.",
+      "requirement": "openspec:statement-graphs#Exact decoding"
+    },
+    {
+      "name": "LeanRDF.Statements.toRDF_decode",
+      "package": "leanrdf-statements",
+      "claim": "Whatever decode accepts is well formed and exports to exactly the input graph.",
+      "requirement": "openspec:statement-graphs#Exact decoding"
+    },
+    {
+      "name": "LeanRDF.Statements.StatementGraph.criterion",
+      "package": "leanrdf-statements",
+      "claim": "A direct Statement Graph export exists iff the records are closed and acyclic.",
+      "requirement": "openspec:statement-graphs#Statement Graph criterion"
+    },
+    {
+      "name": "LeanRDF.Statements.StatementGraph.kernel_greatest",
+      "package": "leanrdf-statements",
+      "claim": "Every closed, acyclic set of records of the graph lies in the export kernel.",
+      "requirement": "openspec:statement-graphs#Export kernel"
+    },
+    {
+      "name": "LeanRDF.Check.checkRegime_sound",
+      "package": "leanrdf-check",
+      "claim": "An accepted certificate proves the regime's entailment of the query.",
+      "requirement": "openspec:certificate-check#Regime checker soundness"
+    },
+    {
+      "name": "LeanRDF.Check.checkRegimeK_sound",
+      "package": "leanrdf-check",
+      "claim": "An accepted kernel check proves the regime's entailment of the literal query by the literal data.",
+      "requirement": "openspec:kernel-check#Kernel checker soundness"
+    },
+    {
+      "name": "LeanRDF.Gate.admit_conforms",
+      "package": "leanrdf-gate",
+      "claim": "An admitted post-state with its derived triples conforms to the shapes.",
+      "requirement": "openspec:write-gate#Admission soundness"
+    },
+    {
+      "name": "LeanRDF.Gate.admit_derived",
+      "package": "leanrdf-gate",
+      "claim": "Every admitted derived triple is entailed by the asserted post-state in its regime.",
+      "requirement": "openspec:write-gate#Admission soundness"
+    },
+    {
+      "name": "LeanRDF.Gate.admit_consistent",
+      "package": "leanrdf-gate",
+      "claim": "Under require-model, the admitted post-state with its derived triples has a model.",
+      "requirement": "openspec:write-gate#Admission soundness"
+    },
+    {
+      "name": "LeanRDF.Gate.reject_sound",
+      "package": "leanrdf-gate",
+      "claim": "Every SHACL result in a rejection is a real violation of the post-state.",
+      "requirement": "openspec:write-gate#Rejection reports"
+    },
+    {
+      "name": "LeanRDF.Gate.checkModel_sound",
+      "package": "leanrdf-gate",
+      "claim": "An accepted model proves that the graph has a model in the regime.",
+      "requirement": "openspec:write-gate#Consistency policy"
+    },
+    {
+      "name": "LeanRDF.Decide.saturate_sound",
+      "package": "leanrdf-decide",
+      "claim": "Every triple of the closure is derivable from the data under the rules.",
+      "requirement": "openspec:entailment-decision#Lean saturation"
+    },
+    {
+      "name": "LeanRDF.Decide.saturate_closed",
+      "package": "leanrdf-decide",
+      "claim": "The closure is closed under every rule whose guards check.",
+      "requirement": "openspec:entailment-decision#Lean saturation"
+    },
+    {
+      "name": "LeanRDF.Decide.saturate_fixpoint",
+      "package": "leanrdf-decide",
+      "claim": "The fuel is enough: one more round adds no node.",
+      "requirement": "openspec:entailment-decision#Lean saturation"
+    },
+    {
+      "name": "LeanRDF.Decide.certifyQuery_accepted",
+      "package": "leanrdf-decide",
+      "claim": "The checker accepts the certificate of a found instance.",
+      "requirement": "openspec:entailment-decision#Certificates from the closure"
+    },
+    {
+      "name": "LeanRDF.Decide.certifyClash_accepted",
+      "package": "leanrdf-decide",
+      "claim": "The checker accepts the clash certificate of a found clash, under any rule list.",
+      "requirement": "openspec:entailment-decision#Certificates from the closure"
+    },
+    {
+      "name": "LeanRDF.Decide.findInstance_none",
+      "package": "leanrdf-decide",
+      "claim": "When the search finds nothing, no mapping of the query's blank nodes puts every query triple in the closure.",
+      "requirement": "openspec:entailment-decision#Decision completeness"
+    },
+    {
+      "name": "LeanRDF.Decide.decideEntailment_proven",
+      "package": "leanrdf-decide",
+      "claim": "PROVEN means entailment.",
+      "requirement": "openspec:entailment-decision#Decision soundness"
+    },
+    {
+      "name": "LeanRDF.Decide.decideEntailment_refuted",
+      "package": "leanrdf-decide",
+      "claim": "REFUTED means non-entailment.",
+      "requirement": "openspec:entailment-decision#Decision soundness"
+    },
+    {
+      "name": "LeanRDF.Decide.decideEntailment_inconsistent",
+      "package": "leanrdf-decide",
+      "claim": "INCONSISTENT means the regime has no model of the data.",
+      "requirement": "openspec:entailment-decision#Decision soundness"
+    },
+    {
+      "name": "LeanRDF.Decide.decideEntailment_inconsistent_entails",
+      "package": "leanrdf-decide",
+      "claim": "An inconsistent graph entails every query.",
+      "requirement": "openspec:entailment-decision#Decision soundness"
+    },
+    {
+      "name": "LeanRDF.Decide.dClashString_sound_rdf",
+      "package": "leanrdf-decide",
+      "claim": "The datatype clash is sound in every RDF interpretation.",
+      "requirement": "openspec:entailment-decision#Decision soundness"
+    },
+    {
+      "name": "LeanRDF.Decide.checkClash_sound_rdf",
+      "package": "leanrdf-decide",
+      "claim": "A clash certificate accepted under rdfRules and rdfsClashRules proves that no RDF interpretation satisfies the graph.",
+      "requirement": "openspec:entailment-decision#Decision soundness"
+    },
+    {
+      "name": "LeanRDF.Decide.decideEntailment_complete",
+      "package": "leanrdf-decide",
+      "claim": "On the fragment the procedure never returns UNKNOWN.",
+      "requirement": "openspec:entailment-decision#Decision completeness"
+    },
+    {
+      "name": "LeanRDF.Decide.entails_iff_proven",
+      "package": "leanrdf-decide",
+      "claim": "On the fragment, entailment holds exactly when the procedure proves it or finds the data inconsistent.",
+      "requirement": "openspec:entailment-decision#Decision completeness"
+    },
+    {
+      "name": "LeanRDF.Decide.candidate_accepted",
+      "package": "leanrdf-decide",
+      "claim": "On the fragment, with no clash and no instance, the candidate countermodel is accepted within its budget.",
+      "requirement": "openspec:entailment-decision#Decision completeness"
+    },
+    {
+      "name": "LeanRDF.Decide.queryFails",
+      "package": "leanrdf-decide",
+      "claim": "When the query has no instance in the closure, no assignment satisfies it in the candidate.",
+      "requirement": "openspec:entailment-decision#Decision completeness"
+    },
+    {
+      "name": "LeanRDF.Decide.checkCountermodel_ok",
+      "package": "leanrdf-decide",
+      "claim": "The checker accepts a presentation that meets every condition it checks.",
+      "requirement": "openspec:entailment-decision#Decision completeness"
+    }
+  ]
+}

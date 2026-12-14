@@ -43,6 +43,8 @@ Each phase below is an OpenSpec change, implemented, archived (`openspec/changes
 | F4 Inconsistency certificates | `add-inconsistency-certificates` | `leanrdf`, `leanrdf-owl`, `leanrdf-elpi`, `leanrdf-check` | Clash rules proven sound; INCONSISTENT (exit 4) before any entailment | Done: 12 OWL 2 RL clash rules; 27 W3C OWL 2 inconsistency tests decided |
 | F5 Countermodels | `add-countermodels` | `leanrdf`, `leanrdf-elpi`, `leanrdf-check` | Finite presentations, a verified model checker, REFUTED (exit 5) for simple, RDF and RDFS; `v0.5.0` | Done: `checkCountermodel_sound_rdfs`; no W3C positive test refuted |
 | F6 Write gate | `add-write-gate` | `leanrdf-gate` | One verdict for an agent's write: SHACL on the post-state, certified derivations, clash and model checks, statement records with provenance; `v0.6.0` | Done: `admit_conforms`, `admit_derived`, `admit_consistent`, `reject_sound`; an admitted write and three refusals in `examples/write-gate/` |
+| F7 Proof-carrying memory | `add-proof-carrying-memory` | `leanrdf-statements`, `leanrdf-check`, `leanrdf-elpi` | Certificates that cite statement records, checked in a view of a tiramemsu store; exact retraction impact; `v0.8.0` | Done: `checkMem_sound`, `checkMemRDF_sound`, `unimpacted_checks`, `impacted_rejected`; impact checked on 12,312,696 small cases; a correction in `examples/certified-memory/` |
+| F9 Policy decisions | `add-policy-decisions` | `leanrdf-policy`, `leanrdf` | A tool-call guard: ODRL-style permissions and prohibitions over classes, value classes compared by value, PERMIT, DENY and INCONSISTENT as theorems, decisions total in V1's fragment; `v0.9.0` | Done: `decide_permit_sound`, `decide_deny_sound`, `permit_consistent`, `decideAuto_total`, `allowed_iff_permit`; four guarded calls in `examples/policy-guard/` |
 
 ## Proven, not just certified
 
@@ -51,8 +53,7 @@ A certificate proves that a found answer is right. It cannot prove that nothing 
 ## Next
 
 The agentic roadmap (`docs/ROADMAP.md`) continues with:
-- proof-carrying memory over tiramemsu (v0.7);
-- policy decisions for tool calls (v0.8).
+- the MCP tools (F3) and the assurance pack (F12).
 
 Each is an OpenSpec change in `openspec/changes/`.
 

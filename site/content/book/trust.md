@@ -1,6 +1,6 @@
 ---
 title: What is proven, what is trusted
-order: 18
+order: 19
 summary: The exact guarantee of each package, the trusted base, the recorded simplifications, and what remains open.
 ---
 # What is proven, what is trusted

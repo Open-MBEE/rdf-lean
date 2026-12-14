@@ -4,7 +4,8 @@
 Offline checks (run in CI): licence files and README, package metadata in both lakefiles, the
 CI workflow's jobs and the Pages workflow's action versions. With `--online` it also asks GitHub,
 through `gh`, that the repository is public, that the latest CI run on `main` succeeded and that
-the `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.6.1` and `v0.7.0` releases exist.
+the `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.6.1`, `v0.7.0`, `v0.8.0` and
+`v0.9.0` releases exist.
 Usage: python3 scripts/check_release.py [--online]
 """
 import json, re, subprocess, sys
@@ -12,11 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "Volland/rdf-lean"
-VERSION = "0.7.0"
-RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0")
+VERSION = "0.9.0"
+RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.9.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
             "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
-            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean", "trust/lakefile.lean")
+            "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean", "trust/lakefile.lean", "policy/lakefile.lean")
 LICENCE = "MIT OR Apache-2.0"
 # The first major version of each action that runs on Node 24, not Node 20.
 NODE24 = {"actions/checkout": 5, "actions/setup-python": 6, "actions/upload-pages-artifact": 4,
@@ -64,6 +65,8 @@ def check_ci_workflow():
                    "test: true", "scripts/examples.sh statements",
                    "lake-package-directory: gate", "scripts/examples.sh gate",
                    "lake-package-directory: decide", "! grep -q lean-elpi decide/lake-manifest.json",
+                   "lake-package-directory: policy", "! grep -q lean-elpi policy/lake-manifest.json",
+                   "scripts/examples.sh policy",
                    "lake exe leanrdf-demo examples/pets.nt examples/query-mammal-owner.nt",
                    "lake-package-directory: fuzz", "timeout-minutes: 15"):
         if needle not in s:
@@ -152,6 +155,10 @@ def gh(*args):
 # @tg: verifies:: [[openspec:release#Contributors' release#Release v0.6.1 exists]] {level: e2e}
 # @tg: implements:: [[openspec:release#OWL contributors' release]] {note: "checks the release made with gh"}
 # @tg: verifies:: [[openspec:release#OWL contributors' release#Release v0.7.0 exists]] {level: e2e}
+# @tg: implements:: [[openspec:release#Proof-carrying memory release]] {note: "checks the release made with gh"}
+# @tg: verifies:: [[openspec:release#Proof-carrying memory release#Release v0.8.0 exists]] {level: e2e}
+# @tg: implements:: [[openspec:release#Policy decisions release]] {note: "checks the release made with gh"}
+# @tg: verifies:: [[openspec:release#Policy decisions release#Release v0.9.0 exists]] {level: e2e}
 def check_online():
     errs = []
     if json.loads(gh("repo", "view", REPO, "--json", "visibility"))["visibility"] != "PUBLIC":

@@ -5,7 +5,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VERSION=${1:?usage: scripts/toolchain.sh vX.Y.Z}
-PACKAGES=". owl shacl sparql statements check gate decide elpi fuzz trust"
+PACKAGES=". owl shacl sparql statements check gate decide policy elpi fuzz trust"
 cd "$ROOT"
 restore() { for p in $PACKAGES; do mv "$p/lean-toolchain.pinned" "$p/lean-toolchain" 2>/dev/null || true; done; }
 trap restore EXIT

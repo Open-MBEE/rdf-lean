@@ -1,0 +1,27 @@
+# The shapes of a well-formed policy base (leanrdf-policy, add-policy-decisions).
+@prefix pol: <https://volland.github.io/rdf-lean/ns/policy#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+pol:RuleShape a sh:NodeShape ;
+  sh:targetClass pol:Permission, pol:Prohibition ;
+  sh:property
+    [ sh:path pol:assignee ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+    [ sh:path pol:action ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+    [ sh:path pol:target ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+    [ sh:path pol:purpose ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+pol:ValueClassShape a sh:NodeShape ;
+  sh:targetSubjectsOf pol:onProperty, pol:operator, pol:value ;
+  sh:property
+    [ sh:path pol:onProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+    [ sh:path pol:operator ; sh:minCount 1 ; sh:maxCount 1 ;
+      sh:in ( pol:lt pol:le pol:eq pol:ne pol:ge pol:gt ) ] ,
+    [ sh:path pol:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] .
+
+pol:SubPropertyShape a sh:NodeShape ;
+  sh:targetNode pol:assignee, pol:action, pol:target, pol:purpose, pol:onProperty, pol:operator,
+    pol:value ;
+  sh:property
+    [ sh:path rdfs:subPropertyOf ; sh:maxCount 0 ] ,
+    [ sh:path [ sh:inversePath rdfs:subPropertyOf ] ; sh:maxCount 0 ] .

@@ -183,3 +183,15 @@ The fragment excludes inputs whose entailments have no witness in the closure (u
 - impact:: incompleteness
 - deviates_from:: [[constraints#RDFS interpretation conditions]]
 - explained_by:: [[decisions#Completeness relative to a decidable fragment]]
+
+## Policy constraints limited to purpose classes and value classes
+
+The policy vocabulary covers permissions and prohibitions over classes, a purpose class, and value classes comparing an asserted value with a constant; it has no duties, refinements, logical constraints or conflict strategies.
+
+ODRL 2.2 constraints compare any left operand with any right operand and combine them with `odrl:and`, `odrl:or` and `odrl:xone`; rules can carry duties. LeanRDF keeps one pattern per rule kind so that a decision needs one certificate and one countermodel. Value classes read asserted triples only, not derived values or literals inside triple terms. Soundness is unaffected: a policy outside the subset cannot be written, so nothing is decided about it.
+
+- source:: ODRL 2.2 Information Model §2.5
+- impact:: scope
+- deviates_from:: [[constraints#ODRL 2.2 policies]]
+- explained_by:: [[decisions#Classes, not individuals, in rules]]
+- explained_by:: [[decisions#Value classes as computed facts]]

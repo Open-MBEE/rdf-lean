@@ -1,0 +1,42 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<http://example.org/bob>",
+    "<http://example.org/memberOf>",
+    "<http://example.org/staff>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 1,
+   "conclusion":
+   ["<http://example.org/memberOf>",
+    "<http://www.w3.org/2000/01/rdf-schema#domain>",
+    "<http://example.org/Person>"]},
+  {"rule": "rdfs2",
+   "premises": [1, 0],
+   "id": 2,
+   "conclusion":
+   ["<http://example.org/bob>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/Person>"]}],
+ "mapping": [],
+ "goals": [2],
+ "envelope":
+ {"view": {"tx": "now"},
+  "toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkMem_sound",
+  "rules":
+  {"id": "rdfs",
+   "digest":
+   "sha256:3f141744e87a45ff3f53143c7ec7108de3bd0f6393c030b72d5b1bb1c3a3e9d0"},
+  "regime": "rdfs",
+  "query":
+  "sha256:6e301205631ac5f019b77df6c4b5b36cb09c074a5f25164d31d9f3d3e2307d1e",
+  "graph":
+  "sha256:a084d48ed9d02453127b1d2939892a8629ad8e83aef03d63de4663e0da39786a",
+  "export":
+  "sha256:a084d48ed9d02453127b1d2939892a8629ad8e83aef03d63de4663e0da39786a",
+  "citations": [[0, 5], [1, 1]],
+  "checker": "leanrdf-check 0.8.0"}}

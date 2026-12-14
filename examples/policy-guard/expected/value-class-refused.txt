@@ -1,0 +1,10 @@
+Guard: ex:ada asks to call: echo tool: read ex:q3
+Finder: no prohibition applies (countermodel)
+Finder: no permission applies (countermodel)
+LeanRDF policy: agent <http://example.org/ada>, action <http://example.org/read>, target <http://example.org/q3>, purpose <http://example.org/audit>
+Decision graph: 33 triples, 1 value fact; the policy base conforms to the policy shapes
+Absence countermodel: accepted (81 sorts, bound to the decision graph by its envelope)
+  Reason: no certificate for the permission pattern
+Decision: NOT DECIDED. The evidence proves neither a permit nor a deny; a guard refuses the call.
+Guard: not permitted (exit 1); the tool is not run
+# exit 1

@@ -20,6 +20,38 @@ Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the m
 - **`OWLConds` gains seven fields** (`unionOf`, `oneOf`, `hasKey`, `allDisjointClasses`, `allDisjointProperties`, `allDifferent`, `allDifferentDistinct`). A hand-built `OWLConds`, PROV-O code downstream included, must supply them, or build `OWLConds.ofNoLists base noLists` from the 0.7.0 fields (now `OWLConds.Base`) and an interpretation whose list vocabulary is empty. Each field follows from `OWLCondsFull` (`OWLCondsFull.toOWLConds`).
 - **The `owl` and `el` rules digests change** (`Regime.digest = rulesDigestWith rules templates caps`; the `simple`, `rdf` and `rdfs` digests do not). An `owl` or `el` certificate written by 0.7.0 is rejected with `envelope: rules digest mismatch`; re-bind it: check it without its envelope and `--emit-envelope`, or write it again.
 
+## 0.9.0 — unreleased
+
+Policy decisions (F9, `add-policy-decisions`): an agent's tool call is decided against an ODRL-style policy base, and PERMIT, DENY and INCONSISTENT are each a theorem about the decision graph. Every package is at version 0.9.0.
+
+### Added
+
+- **`leanrdf-policy`**, a new package (`policy/`, requires `leanrdf`, `leanrdf-shacl`, `leanrdf-check` and `leanrdf-decide`; no Elpi): the vocabulary `pol:` (`policy/vocab.ttl`) of permissions, prohibitions and value classes, and the policy shapes (`policy/policy-shapes.ttl`), checked with the verified SHACL validator (`checkPolicies_conforms`).
+- **Value classes**: `pol:onProperty`, `pol:operator` (`pol:lt` … `pol:gt`) and `pol:value` define a class by a comparison of an asserted value, decided by the O1d comparison guards (`mem_valueFacts`), so numeric and temporal conditions such as a clearance level or an expiry date are policy constraints.
+- **Decisions**: `decide policies data R ev` over the decision graph (policy base, data, purpose and value facts), with `decide_permit_sound`, `decide_deny_sound`, `permit_consistent` and `decide_inconsistent_sound`. Prohibitions override permissions; missing or rejected evidence is NOT DECIDED.
+- **Decisions within the fragment**: `findEvidence` and `decideAuto` take their evidence from `leanrdf-decide`; `decideAuto_total` and `allowed_iff_permit` say that a request in V1's fragment is always decided, and allowed exactly when permitted.
+- **`leanrdf-policy decide | patterns | graph`**, with JSON output and exit codes 0 permit, 1 not decided, 2 evidence rejected, 3 input error, 4 inconsistent, 5 deny. `examples/policy-guard/`: a tool-call guard with `leanrdf-decide` as finder.
+
+### Changed
+
+- **The countermodel checker prunes its query search** (`LeanRDF/Model/Check.lean`): `firstAssignmentP` skips every assignment whose assigned part already falsifies a query triple, proven equal to the full search (`firstAssignmentP_eq`), so `countermodelFailure_eq_spec` and every countermodel theorem are unchanged. A five-blank query over a 62-sort model is checked in 0.06 s instead of over two minutes.
+
+## 0.8.0 — unreleased
+
+Certified memory (F7, `add-proof-carrying-memory`): certificates that cite tiramemsu statement records, checked in a view of the store, with exact retraction impact. Every package is at version 0.8.0.
+
+### Added
+
+- **Memory certificates** (`leanrdf-statements`, `LeanRDFStatements.Memory`): `Citation`, `MemCert`, `checkMem rules sg v q mc` (citations against the records, the certificate against `sg.toRDF v`), with `checkMem_ok`, `checkMem_sound`, `checkMem_sound_rdf`, `checkMem_sound_simple`, `checkMem_cites` and `checkMemRDF_sound` (an exported file that decodes in the view entails the query).
+- **Strict citations and retraction impact**: `isStrict` (`isStrict_iff`), `impact sg v₁ v₂ cs`, `unimpacted_checks` and `impacted_rejected`; `checkCert_congr` (the checker reads the graph only through its facts). An exhaustive impact test over 12,312,696 small cases.
+- **Memory envelope fields** `view`, `export` and `citations` (`LeanRDFStatements.MemoryJson`).
+- **`leanrdf-check --statements FILE.jsonl --view VIEW`** and **`leanrdf-check impact`**; `checkMemRegime_sound`, `unimpacted_checks_regime`. `examples/certified-memory/`.
+- **`memCertificate`** in `leanrdf-elpi`: Elpi certificates with citations.
+
+### Changed
+
+- `leanrdf-check` and `leanrdf-elpi` require `leanrdf-statements`.
+
 ## 0.7.0 — 2026-12-12
 
 A contributors' release, contributed by Nicolas Rouquette (@NicolasRouquette), with Devin (Cognition AI) as collaborator, in #10 and #11: OWL 2 RL property chains, and OWL rule definitions that importing packages can unfold, both needed to prove PROV-O entailments downstream. Every package is at version 0.7.0. The digest of `owlRules` changes, so a certificate issued against the 0.6.x rule set is rejected; reissue it.

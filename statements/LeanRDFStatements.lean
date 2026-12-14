@@ -12,4 +12,6 @@ import LeanRDFStatements.Criterion
 import LeanRDFStatements.History
 import LeanRDFStatements.Quote
 import LeanRDFStatements.Json
+import LeanRDFStatements.Memory
+import LeanRDFStatements.MemoryJson
 import LeanRDFStatements.Cli

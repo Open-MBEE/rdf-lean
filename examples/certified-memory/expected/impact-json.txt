@@ -1,0 +1,2 @@
+{"certificates":[{"cert":"ada-person.json","status":"holds"},{"cert":"dist-665.json","eids":[4],"reason":"eid 4 live in asof:5, not in now","status":"impacted"},{"cert":"claim-665.json","status":"holds"}],"exit":0,"from":"asof:5","regime":"rdfs","to":"now"}
+# exit 0

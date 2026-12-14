@@ -16,6 +16,8 @@ There are two kinds of examples, and both are tested.
 | `examples/shacl-employees/` | `leanrdf-shacl` | a conforming and a non-conforming graph, six kinds of violation |
 | `examples/owl-rl-family/` | `leanrdf-oxilite` | oxilite's OWL 2 RL answers and closure certified from a recording, including a wrong explanation |
 | `examples/owl-el-anatomy/` | `leanrdf-classify` | a SNOMED-style EL ontology classified, with an unsatisfiable class |
+| `examples/certified-memory/` | `leanrdf-check` | memory certificates citing statement records, checked in a view, and the impact of a correction |
+| `examples/policy-guard/` | `leanrdf-policy` | a tool-call guard that runs a tool only on a proven PERMIT: a permit through a class hierarchy, a deny, a refusal, and a permit through a value class |
 | `elpi/examples/` | `leanrdf-demo` | the pet ontology used throughout the book |
 
 The Lean snippets share these helpers (the test files define their own equivalents):
@@ -362,3 +364,21 @@ statement 5: triple <urn:tiramemsu:stmt:4> <http://example.org/source> <http://e
 
 As of transaction 3 the wrong distance 665 is still asserted; with `--now` it is only reified, and 655 is asserted. Every record is reified with its clocks, so `decode` recovers all five records from any view. Delete one base triple and decoding fails, naming the record. `toRDF_decode` proves that whatever decodes is exactly an export.
 
+
+## 18. Certified memory
+
+*examples/certified-memory/*. A memory of seven statement records in which a distance is corrected from 665 to 655 km in transaction 6, and three certificates issued as of transaction 5 that cite the records their facts come from.
+
+```
+$ leanrdf-check --statements store.jsonl --view asof:5 --query query-ada-person.nt --cert ada-person.json
+LeanRDF check: 7 statement records, view asof:5: 20 exported triples, 1 query triples
+...
+Verdict: PROVEN. The verified checker accepted the certificate and its citations under rdfs: by checkMem_sound, the export of the view asof:5 RDFSEntails the query.
+$ leanrdf-check impact --statements store.jsonl --from asof:5 --to now ada-person.json dist-665.json claim-665.json
+Impact from asof:5 to now over 7 statement records, under rdfs:
+holds    ada-person.json
+impacted dist-665.json (eid 4 live in asof:5, not in now)
+holds    claim-665.json
+```
+
+The correction impacts only the certificate that cites record 4. The other two are strict, so they are accepted in `now` by `unimpacted_checks`; the third shows that the *claim* of 665 km, a reifying triple, survives the correction.

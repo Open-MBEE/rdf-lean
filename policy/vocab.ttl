@@ -1,0 +1,36 @@
+# The LeanRDF policy vocabulary (leanrdf-policy, add-policy-decisions).
+@prefix pol: <https://volland.github.io/rdf-lean/ns/policy#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+pol:Permission a rdfs:Class ;
+  rdfs:comment "A rule that allows the requests it applies to, unless a prohibition applies." .
+pol:Prohibition a rdfs:Class ;
+  rdfs:comment "A rule that denies the requests it applies to; it overrides every permission." .
+
+pol:assignee a rdf:Property ;
+  rdfs:comment "The class of agents a rule applies to." .
+pol:action a rdf:Property ;
+  rdfs:comment "The class of actions a rule applies to." .
+pol:target a rdf:Property ;
+  rdfs:comment "The class of targets a rule applies to." .
+pol:purpose a rdf:Property ;
+  rdfs:comment "The class of purposes a rule applies to." .
+pol:AnyPurpose a rdfs:Class ;
+  rdfs:comment "The class of every purpose: the decision graph types the request's purpose with it." .
+
+pol:ValueClass a rdfs:Class ;
+  rdfs:comment "A class whose members are the subjects of an attribute whose value compares with a constant." .
+pol:onProperty a rdf:Property ;
+  rdfs:comment "The attribute a value class compares." .
+pol:operator a rdf:Property ;
+  rdfs:comment "The comparison of a value class: pol:lt, pol:le, pol:eq, pol:ne, pol:ge or pol:gt." .
+pol:value a rdf:Property ;
+  rdfs:comment "The constant a value class compares with, a literal of a recognized XSD datatype." .
+
+pol:lt rdfs:comment "less than" .
+pol:le rdfs:comment "less than or equal" .
+pol:eq rdfs:comment "equal values" .
+pol:ne rdfs:comment "different values" .
+pol:ge rdfs:comment "greater than or equal" .
+pol:gt rdfs:comment "greater than" .

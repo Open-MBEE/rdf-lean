@@ -16,6 +16,7 @@ A simple interpretation has a non-empty set IR, a set IP that may overlap IR, IE
 - source:: RDF 1.1 Semantics §5 (Simple Interpretations)
 - constrains:: [[decisions#Single-carrier interpretations]] {strength: must}
 - constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Memory checks run on the export]] {strength: must, note: "binds openspec:certified-memory#Memory soundness; the requirement resolves once add-proof-carrying-memory is archived"}
 
 ## Entailed blank nodes are existential
 
@@ -41,6 +42,8 @@ An RDFS interpretation adds ICEXT and IC and the conditions on `rdfs:domain`, `r
 - source:: RDF 1.2 Semantics §9 (RDFS Interpretations); RDF 1.1 Semantics §9 before add-rdf12-semantics
 - constrains:: [[decisions#Layered interpretations with a core]] {strength: must}
 - constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Applicability is entailment of a match pattern]] {strength: must, note: "decision soundness of openspec:policy-decisions; tg check does not resolve unarchived requirements"}
+- constrains:: [[decisions#Absence by countermodel, not by query]] {strength: must, note: "decision soundness of openspec:policy-decisions"}
 
 ## Entailment rules use generalized RDF
 
@@ -455,6 +458,7 @@ Views combine `now`, `asOf t` or `history` with an optional valid-time point. Th
 - constrains:: [[decisions#Admit tiramemsu's sets]] {strength: must}
 - constrains:: [[decisions#Provenance as statements about statements]] {strength: must}
 - constrains:: [[decisions#Removals retract by exact match]] {strength: must}
+- constrains:: [[decisions#Citations live beside the certificate]] {strength: must, note: "binds openspec:certified-memory#Citations (eid meaning, liveness, clocks); the requirement resolves once add-proof-carrying-memory is archived"}
 
 ## RDF 1.2 RDF interpretations
 
@@ -572,3 +576,13 @@ The flags of `oxilite load` and `oxilite query` that `leanrdf-fuzz` relies on, a
 
 - source:: `crates/oxilite-cli/src/main.rs` at `fuzz/OXILITE_REV`
 - constrains:: [[decisions#oxilite through its command line]] {strength: must, note: "requirements differential-testing › Document differential against oxilite and SPARQL differential against oxilite"}
+
+## ODRL 2.2 policies
+
+ODRL 2.2 expresses policies as permissions, prohibitions and duties over parties, actions and assets, refined by constraints with operators and combined by logical constraints and conflict strategies.
+
+The policy vocabulary of `leanrdf-policy` maps a subset of it; the mapping table is in the package documentation.
+
+- source:: ODRL Information Model 2.2 (W3C Recommendation, 2018), §2.3–§2.6
+- constrains:: [[decisions#Classes, not individuals, in rules]] {strength: should, note: "the ODRL mapping of the policy vocabulary"}
+- constrains:: [[decisions#Value classes as computed facts]] {strength: should, note: "ODRL comparison operators lt … gt"}

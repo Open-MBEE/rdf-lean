@@ -82,4 +82,107 @@ def run : IO UInt32 := do
 
 end LeanRDF.Statements.Exhaustive
 
-def main : IO UInt32 := LeanRDF.Statements.Exhaustive.run
+namespace LeanRDF.Statements.MemoryExhaustive
+
+open Cert
+
+private def ex (n : String) : Term := .iri ⟨"http://example.org/" ++ n⟩
+private def p : IRI := ⟨"http://example.org/p"⟩
+
+/-- The two base triples of the alphabet, each the mirror of the other. -/
+private def ab : Triple := ⟨ex "a", .iri p, ex "b"⟩
+private def ba : Triple := ⟨ex "b", .iri p, ex "a"⟩
+
+/-- The test rule set: `p` is symmetric. -/
+private def sym : Rule :=
+  { name := "sym", body := [⟨.var "x", .const (.iri p), .var "y"⟩]
+    head := ⟨.var "y", .const (.iri p), .var "x"⟩ }
+private def rules : List Rule := [sym]
+
+/-- The record with eid `e` over a base triple and one of four lifecycles: added in 1; added in 1
+and retracted in 2; added in 2; added in 1 with a valid interval ending at 5. -/
+private def recordOf (e : Nat) (t : Triple) : Fin 4 → Record
+  | 0 => { eid := e, s := .term t.s, p, o := .term t.o, txAdded := 1 }
+  | 1 => { eid := e, s := .term t.s, p, o := .term t.o, txAdded := 1, txRetracted := some 2 }
+  | 2 => { eid := e, s := .term t.s, p, o := .term t.o, txAdded := 2 }
+  | 3 => { eid := e, s := .term t.s, p, o := .term t.o, txAdded := 1, validTo := some 5 }
+
+/-- All stores of eids `1..n` over the alphabet: 8 records per eid. -/
+private def stores : Nat → List (List Record)
+  | 0 => [[]]
+  | n + 1 => (stores n).flatMap fun rs =>
+    [ab, ba].flatMap fun t => (List.finRange 4).map fun k => rs ++ [recordOf (n + 1) t k]
+
+/-- The views: `now`, `asOf 1`, `history`, each unfiltered and at valid time 5. -/
+private def views : List View :=
+  [TxSel.now, .asOf 1, .history].flatMap fun tx => [{ tx }, { tx, valid := .at 5 }]
+
+/-- One step of a certificate: a fact citing a record, the reifying triple of the first record,
+the mirror of the previous node by `sym`, or a bogus `sym` node that repeats the previous
+conclusion (accepted only for a triple that is its own mirror, which the alphabet has none of). -/
+private inductive Step where
+  | cite (k : Nat) | reify | mirror | bogus
+
+/-- The certificate of a list of steps over the records `rs`, with the last node as its query. -/
+private def build (rs : List Record) (steps : List Step) : Option (MemCert × Graph) := Id.run do
+  let mut nodes : Array Cert.Node := #[]
+  let mut cits : List Citation := []
+  for s in steps do
+    let i := nodes.size
+    match s with
+    | .cite k =>
+      let some r := rs[k]? | return none
+      nodes := nodes.push { id := i, conclusion := r.base, rule := "fact", premises := [] }
+      cits := cits ++ [⟨i, r.eid⟩]
+    | .reify =>
+      let some r := rs[0]? | return none
+      nodes := nodes.push { id := i, conclusion := r.reifying, rule := "fact", premises := [] }
+    | .mirror | .bogus =>
+      let some prev := nodes.back? | return none
+      let t := prev.conclusion
+      let c := match s with | .mirror => ⟨t.o, t.p, t.s⟩ | _ => t
+      nodes := nodes.push { id := i, conclusion := c, rule := "sym", premises := [i - 1] }
+  let some last := nodes.back? | return none
+  return some ({ cert := { nodes := nodes.toList, goals := [nodes.size - 1] }, citations := cits },
+    Graph.ofList [last.conclusion])
+
+/-- Every step list of length `1..n` over a store of `m` records. -/
+private def stepLists (m : Nat) : Nat → List (List Step)
+  | 0 => []
+  | n + 1 =>
+    let one := (List.range m).map Step.cite ++ [.reify, .mirror, .bogus]
+    one.map ([·]) ++ (stepLists m n).flatMap fun l => one.map (l ++ [·])
+
+-- @tg: verifies:: [[openspec:certified-memory#Retraction impact#Impact agrees with re-checking on all small stores]] {level: integration}
+/-- On every store of at most three records, every pair of views and every strict certificate of
+at most four nodes: a certificate accepted in `v₁` is outside `impact v₁ v₂` exactly when it is
+accepted in `v₂`. -/
+def run : IO UInt32 := do
+  let mut n := 0
+  let mut accepted := 0
+  for size in [0:4] do
+    for rs in stores size do
+      let some sg := (StatementGraph.ofList? rs).toOption | IO.eprintln "FAIL: store"; return 1
+      for steps in stepLists rs.length 4 do
+        let some (mc, q) := build sg.records steps | continue
+        -- acceptance in each view, once
+        let acc := views.map fun v => (v, checkMemB rules sg v q mc)
+        for (v₁, ok₁) in acc do
+          unless isStrict sg v₁ mc do continue
+          for (v₂, ok₂) in acc do
+            n := n + 1
+            let out := (impact sg v₁ v₂ [mc]).isEmpty
+            if ok₁ then
+              accepted := accepted + 1
+              if out != ok₂ then
+                IO.eprintln s!"FAIL on {repr rs}, {repr v₁} → {repr v₂}: outside impact {out}, accepted {ok₂}"
+                return 1
+  IO.println s!"memory exhaustive: {n} (store, view pair, strict certificate) cases checked ({accepted} accepted in the first view)"
+  return 0
+
+end LeanRDF.Statements.MemoryExhaustive
+
+def main : IO UInt32 := do
+  let r ← LeanRDF.Statements.Exhaustive.run
+  if r != 0 then return r
+  LeanRDF.Statements.MemoryExhaustive.run

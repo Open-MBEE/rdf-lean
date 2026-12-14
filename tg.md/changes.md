@@ -233,17 +233,17 @@ Capabilities `write-gate` and `release`. Depends on [[changes#add-countermodels]
 
 F7: certificates whose facts cite statement records, checked in a view of a statement graph, with retraction impact. Release v0.8.0.
 
-Capabilities `certified-memory` and `release`. Depends on [[changes#add-write-gate]].
+Capabilities `certified-memory` and `release`. Depends on [[changes#add-write-gate]]. Built on the commit after `add-rdfs-decision-procedure`, so the version bump covers `leanrdf-decide` too. See [[decisions#Citations live beside the certificate]], [[decisions#Memory checks run on the export]], [[decisions#Strict citations make impact exact]] and [[decisions#Memory in the statements package, its command in check]].
 
-- status:: proposed
+- status:: applied
 
 ## add-policy-decisions
 
 F9: a minimal policy vocabulary and certified PERMIT, DENY and NOT DECIDED decisions for an agent's tool calls. Release v0.9.0.
 
-Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]].
+Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]], [[changes#add-value-comparison-guards]] and `add-rdfs-decision-procedure` (V1). Implemented on `feat/add-policy-decisions`: the package `policy/` (`leanrdf-policy`), value classes, decisions within V1's fragment, a pruned query search in `LeanRDF/Model/Check.lean`, and `examples/policy-guard/`. See [[decisions#Applicability is entailment of a match pattern]], [[decisions#Value classes as computed facts]], [[decisions#Decisions within the fragment]] and [[concepts#Policy decision]].
 
-- status:: proposed
+- status:: applied
 
 ## add-d-entailment
 

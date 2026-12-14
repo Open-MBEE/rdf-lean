@@ -45,6 +45,7 @@ end LeanRDF.Tests.TurtleW3C
 
 namespace LeanRDF.Tests.TurtleW3C
 
+-- @tg: verifies:: [[openspec:turtle#Lexical checks in Turtle and TriG#The W3C Turtle and TriG suites still pass]] {level: integration}
 -- @tg: verifies:: [[openspec:turtle#W3C conformance#Positive syntax tests parse]] {level: integration}
 /-- info: 74 -/
 #guard_msgs in

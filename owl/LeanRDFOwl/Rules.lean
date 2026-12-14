@@ -11,11 +11,12 @@ a triple as conclusion, as `Rule` values. A rule with several conclusions is spl
 per conclusion (`eq-ref-s`, `eq-ref-p`, …). Rules equal to RDFS patterns are not repeated:
 `prp-dom` is rdfs2, `prp-rng` rdfs3, `prp-spo1` rdfs7, `cax-sco` rdfs9, `scm-sco` rdfs11 and
 `scm-spo` rdfs5. `prp-spo2`, whose premise is a list, is included for chains of two and of three
-properties (`prp-spo2-2`, `prp-spo2-3`). Not included: the other rules over lists (`prp-key`,
-`prp-adp`, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `cax-adc`, `eq-diff2`, `eq-diff3`, `scm-int`,
-`scm-uni`), the
-rules that conclude `false` (the clash rules of `LeanRDFOwl.Clash`), and the datatype rules.
--- SIMPLIFICATION: [[simplifications#OWL 2 RL without list rules]]
+properties (`prp-spo2-2`, `prp-spo2-3`, the instances of `prpSpo2T` at 2 and 3). The other rules
+over lists (`prp-key`, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni`, and
+`prp-spo2` at other lengths) are templates of `LeanRDFOwl.Templates`, expanded per list length
+by `owlRulesFor g`. Not included: the rules that conclude `false` (the clash rules of
+`LeanRDFOwl.Clash`), the datatype rules, and lists over the cap.
+-- SIMPLIFICATION: [[simplifications#OWL 2 RL list rules up to a length cap]]
 -/
 
 namespace LeanRDF.Owl

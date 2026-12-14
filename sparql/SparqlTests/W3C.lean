@@ -33,11 +33,12 @@ partial def listItems (g : Graph) (l : Term) : List Term :=
 def localPath (iri : String) : Option System.FilePath :=
   if iri.startsWith webBase then some (dataDir / (iri.drop webBase.length).toString) else none
 
-/-- Parse an RDF file by extension. -/
+-- @tg: implements:: [[openspec:sparql-syntax#SPARQL W3C conformance]]
+/-- Parse an RDF file by extension: N-Triples, RDF/XML or Turtle. -/
 def parseGraph (path : System.FilePath) (src : String) (base : String) : Except String Graph :=
   match path.extension with
   | some "nt" => (NTriples.parse src).mapError toString
-  | some "rdf" => .error "rdfxml"
+  | some "rdf" => (RdfXml.parse src base).mapError toString
   | _ => (Turtle.parse src base).mapError toString
 
 def loadIri (iri : String) : IO (Except String Graph) := do
@@ -46,68 +47,12 @@ def loadIri (iri : String) : IO (Except String Graph) := do
   | .ok src => return parseGraph p src iri
   | .error e => return .error (toString e)
 
-/-! ## Comparing answers -/
+/-! ## Comparing answers
 
-abbrev BMap := List (String × String)
+The comparison is `LeanRDF.Sparql.Compare`, shared with the differential fuzzer and
+`scripts/SparqlDiff.lean`. -/
 
-/-- Literal equality allowing equal numeric values of the same datatype. -/
-def termMatch (μ : BMap) (a b : Term) : Option BMap :=
-  match a, b with
-  | .bnode x, .bnode y =>
-    match μ.lookup x.label with
-    | some y' => if y' == y.label then some μ else none
-    | none => if μ.any (·.2 == y.label) then none else some ((x.label, y.label) :: μ)
-  | .lit (.typed l₁ d₁), .lit (.typed l₂ d₂) =>
-    if l₁ == l₂ && d₁ == d₂ then some μ
-    else if d₁ == d₂ then
-      match (Literal.typed l₁ d₁).value?, (Literal.typed l₂ d₂).value? with
-      | some v₁, some v₂ => if v₁.compare? v₂ == some .eq then some μ else none
-      | _, _ => none
-    else none
-  | _, _ => if a == b then some μ else none
-
-def rowMatch (vars : List Var) (μ : BMap) (a b : Mapping) : Option BMap :=
-  vars.foldlM (fun m v =>
-    match a.find? v, b.find? v with
-    | none, none => some m
-    | some x, some y => termMatch m x y
-    | _, _ => none) μ
-
-/-- Multiset equality of solution lists up to a blank-node bijection, by backtracking. -/
-partial def rowsMatch (vars : List Var) (μ : BMap) : List Mapping → List Mapping → Bool
-  | [], [] => true
-  | a :: as, bs =>
-    let rec tryEach (before : List Mapping) : List Mapping → Bool
-      | [] => false
-      | b :: rest =>
-        match rowMatch vars μ a b with
-        | some μ' => rowsMatch vars μ' as (before ++ rest) || tryEach (before ++ [b]) rest
-        | none => tryEach (before ++ [b]) rest
-    tryEach [] bs
-  | [], _ :: _ => false
-
-def tripleMatch (μ : BMap) (a b : Triple) : Option BMap := do
-  termMatch (← termMatch (← termMatch μ a.s b.s) a.p b.p) a.o b.o
-
-partial def triplesMatch (μ : BMap) : List Triple → List Triple → Bool
-  | [], [] => true
-  | a :: as, bs =>
-    let rec tryEach (before : List Triple) : List Triple → Bool
-      | [] => false
-      | b :: rest =>
-        match tripleMatch μ a b with
-        | some μ' => triplesMatch μ' as (before ++ rest) || tryEach (before ++ [b]) rest
-        | none => tryEach (before ++ [b]) rest
-    tryEach [] bs
-  | [], _ :: _ => false
-
-def answersMatch (actual expected : Answer) : Bool :=
-  match actual, expected with
-  | .solutions va ra, .solutions ve re =>
-    ra.length == re.length && rowsMatch (dedup (va ++ ve)) [] ra re
-  | .boolean a, .boolean b => a == b
-  | .graph a, .graph b => a.size == b.size && triplesMatch [] a.toList b.toList
-  | _, _ => false
+open LeanRDF.Sparql.Compare
 
 /-- A result set written in RDF with the `rs:` vocabulary. -/
 def answerOfRdf (g : Graph) : Except String Answer := do
@@ -141,7 +86,6 @@ def readExpected (path : System.FilePath) (iri : String) (src : String) : Except
   | some "srx" => Answer.ofXml src
   | some "srj" => Answer.ofJson src
   | some "tsv" => Answer.ofTsv src
-  | some "rdf" => .error "rdfxml"
   | _ => do answerOfRdf (← parseGraph path src iri)
 
 /-! ## Running the suite -/
@@ -196,29 +140,21 @@ def runEntry (dir : String) (g : Graph) (entry : Term) : IO (String × Outcome) 
             else
             match ← loadIri i.val with
             | .ok dg => quads := quads ++ dg.toList.map (Quad.ofTriple · none)
-            | .error e => return (key, if e == "rdfxml" then .unsupported "rdfxml" else .fail e)
+            | .error e => return (key, .fail e)
           | _ => pure ()
         for d in objects g a (qt "graphData") do
           match d with
           | .iri i =>
             match ← loadIri i.val with
             | .ok dg => quads := quads ++ dg.toList.map (Quad.ofTriple · (some d))
-            | .error e => return (key, if e == "rdfxml" then .unsupported "rdfxml" else .fail e)
+            | .error e => return (key, .fail e)
           | _ => pure ()
-        -- FROM graphs, loaded before running
+        -- FROM graphs: a graph of the test's dataset, else the local test file
         let testData := Dataset.ofList quads
-        let mut fromGraphs : List (IRI × Graph) := []
-        for (_, i) in sq.dataset do
-          if testData.graphNames.contains (.iri i) then continue
-          match ← loadIri i.val with
-          | .ok dg => fromGraphs := fromGraphs ++ [(i, dg)]
-          | .error e => return (key, .fail s!"FROM: {e}")
-        let load : IRI → Except String Graph := fun i =>
-          if testData.graphNames.contains (.iri i) then .ok (testData.namedGraph (.iri i))
-          else match fromGraphs.lookup i with
-            | some dg => .ok dg
-            | none => .error s!"unknown graph {i.val}"
-        match execute (Dataset.ofList quads) sq load with
+        let load : IRI → IO (Except String Graph) := fun i =>
+          if testData.graphNames.contains (.iri i) then pure (.ok (testData.namedGraph (.iri i)))
+          else return (← loadIri i.val).mapError (s!"FROM: " ++ ·)
+        match ← execute testData sq load with
         | .error e => return (key, .fail s!"execution failed: {e}")
         | .ok actual =>
           let some rIri := object? g entry (mf "result") | return (key, .fail "no result")
@@ -234,7 +170,6 @@ def runEntry (dir : String) (g : Graph) (entry : Term) : IO (String × Outcome) 
                 | [] => []
               return (key, if norm ours == norm theirs then .pass else .fail s!"CSV differs:\n{actual.toCsv}")
             match readExpected rpath riri rsrc with
-            | .error "rdfxml" => return (key, .unsupported "rdfxml")
             | .error e => return (key, .fail s!"expected result: {e}")
             | .ok expected =>
               return (key, if answersMatch actual expected then .pass else
@@ -265,7 +200,7 @@ def skipList : IO (List (String × String)) := do
       | k :: r :: _ => some (k, r)
       | _ => none
 
-def allowedReasons : List String := ["update", "service", "entailment", "hash-function", "rdfxml"]
+def allowedReasons : List String := ["update", "service", "entailment", "hash-function"]
 
 /-- Run some directories; the counts of passes, and the problems. -/
 def check (dirs : List String) : IO (Nat × Nat × List String) := do
@@ -302,7 +237,8 @@ namespace LeanRDF.Sparql.W3C
 #eval runChecked ["syntax-query"]
 
 -- @tg: verifies:: [[openspec:sparql-syntax#SPARQL W3C conformance#Evaluation tests]] {level: integration}
-/-- info: (257, 10) -/
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL W3C conformance#Subqueries over RDF/XML data pass]] {level: integration}
+/-- info: (267, 0) -/
 #guard_msgs in
 #eval runChecked queryDirs
 

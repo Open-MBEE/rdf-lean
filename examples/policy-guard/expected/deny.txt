@@ -1,0 +1,8 @@
+Guard: ex:ada asks to call: echo tool: read ex:payroll
+Finder: a prohibition applies (certificate)
+LeanRDF policy: agent <http://example.org/ada>, action <http://example.org/read>, target <http://example.org/payroll>, purpose <http://example.org/review>
+Decision graph: 33 triples, 1 value fact; the policy base conforms to the policy shapes
+Prohibition certificate: accepted (11 nodes, bound to the decision graph by its envelope; rule <http://example.org/n1> (assignee <http://example.org/Staff>, action <http://example.org/Read>, target <http://example.org/Payroll>, purpose <https://volland.github.io/rdf-lean/ns/policy#AnyPurpose>))
+Decision: DENY. By decide_deny_sound, the decision graph RDFS-entails the prohibition pattern: a prohibition applies, and it overrides every permission.
+Guard: not permitted (exit 5); the tool is not run
+# exit 5

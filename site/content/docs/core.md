@@ -1,7 +1,7 @@
 ---
 title: The core library
 order: 4
-summary: Terms, literals, triples, graphs and datasets; parsing and writing N-Triples, Turtle, N-Quads and TriG; XSD values.
+summary: Terms, literals, triples, graphs and datasets; parsing and writing N-Triples, Turtle, N-Quads and TriG, and parsing RDF/XML; XSD values.
 ---
 # The core library
 
@@ -32,6 +32,21 @@ def age : Term := .lit (.typed "36" ⟨Xsd.ns ++ "integer"⟩)
 | `Vocab.rdf.*`, `rdfs.*`, `xsd.string`, `rdf.member n` | the RDF, RDFS and XSD IRIs, `rdf:_n` |
 
 Term equality is syntactic: `"01"^^xsd:integer` and `"1"^^xsd:integer` are different terms. Values are a separate layer (below).
+
+### IRI and language-tag checks
+
+`IRI` and the literal constructors store their strings unchecked, so a term built in Lean code is not validated. Text is checked where it enters and where it leaves:
+- The N-Triples, N-Quads, Turtle and TriG parsers reject an IRI that is not an RFC 3987 IRI (§2.2), after relative resolution and prefix expansion in Turtle and TriG. The error names the IRI and the failing part, such as `path`, `host` or `IP literal`.
+- They also reject a language tag that is not well-formed by BCP 47 §2.1. `en-a-b` is rejected, because the singleton `a` needs an extension subtag of two to eight characters.
+- The canonical serializers refuse to write the same IRIs and tags.
+
+| Definition | Meaning |
+|---|---|
+| `Rfc3987.check s`, `Rfc3987.isAbsoluteIri s` | the `IRI` production of RFC 3987 §2.2, naming the failing part; tested, not proven |
+| `Bcp47.isWellFormed s`, `Bcp47.WellFormed s` | the `Language-Tag` production of BCP 47 §2.1, case-insensitive |
+| `Bcp47.isWellFormed_iff` | the decider equals the grammar |
+
+Only well-formedness is checked, not BCP 47 validity (the subtag registry).
 
 ## Triples and graphs
 
@@ -82,8 +97,9 @@ def parsed : Graph := (Turtle.parse turtle).toOption.getD ∅
 | Turtle | `Turtle.parse src base` (base defaults to `""`) | through N-Triples |
 | N-Quads | `NQuads.parse src` | `Dataset.toNQuads` |
 | TriG | `TriG.parse src base` | through N-Quads |
+| RDF/XML | `RdfXml.parse src base` (RDF 1.1 XML Syntax, with the RDF 1.2 productions) | through N-Triples |
 
-`Graph.toNTriples` writes sorted, canonical N-Triples and returns `Except String String`, because a generalized triple (a literal subject, say) has no N-Triples form. Relative IRIs are resolved by RFC 3986 §5.2 (`Turtle.resolve`). All W3C N-Triples, N-Quads, Turtle and TriG syntax and evaluation tests pass, including the isomorphism checks of the evaluation tests.
+`Graph.toNTriples` writes sorted, canonical N-Triples and returns `Except String String`, because a generalized triple (a literal subject, say) has no N-Triples form. Relative IRIs are resolved by RFC 3986 §5.2 (`Turtle.resolve`). All W3C N-Triples, N-Quads, Turtle, TriG and RDF/XML syntax and evaluation tests pass, including the isomorphism checks of the evaluation tests.
 
 ## Datasets
 
@@ -113,7 +129,7 @@ def g2 : Graph := (NTriples.parse "_:b <http://example.org/p> <http://example.or
 #guard (g1.digest.toOption.map (·.startsWith "sha256:")) == some true
 ```
 
-`canonical_iso` proves that the canonical dataset is isomorphic to its input. That isomorphic inputs give equal output is tested on the W3C rdf-canon suite. RDFC-1.0 predates triple terms, and LeanRDF canonicalizes blank nodes inside them by an extension of its own. `LeanRDF.Hash` has SHA-256, SHA-384, SHA-512, SHA-1 and MD5 over UTF-8 strings.
+`canonical_iso` proves that the canonical dataset is isomorphic to its input. That isomorphic inputs give equal output is proven where distinct blank nodes have distinct first-degree hashes (`canonicalNQuadsWith_iso`, `Dataset.digest_iso`, `Graph.digest_iso`, for every hash function), decided by `firstDegreeDistinct`; there Hash N-Degree Quads never runs (`canonicalLabelsWith_distinct`). Beyond that fragment it is tested on the W3C rdf-canon suite. RDFC-1.0 predates triple terms, and LeanRDF canonicalizes blank nodes inside them by an extension of its own. `LeanRDF.Hash` has SHA-256, SHA-384, SHA-512, SHA-1 and MD5 over UTF-8 strings.
 
 ## XSD values
 

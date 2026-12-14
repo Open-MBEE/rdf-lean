@@ -231,17 +231,151 @@ Capabilities `write-gate` and `release`. Depends on [[changes#add-countermodels]
 
 ## add-proof-carrying-memory
 
-F7: certificates whose facts cite statement records, checked in a view of a statement graph, with retraction impact. Release v0.7.0.
+F7: certificates whose facts cite statement records, checked in a view of a statement graph, with retraction impact. Release v0.8.0.
 
-Capabilities `certified-memory` and `release`. Depends on [[changes#add-write-gate]].
+Capabilities `certified-memory` and `release`. Depends on [[changes#add-write-gate]]. Built on the commit after `add-rdfs-decision-procedure`, so the version bump covers `leanrdf-decide` too. See [[decisions#Citations live beside the certificate]], [[decisions#Memory checks run on the export]], [[decisions#Strict citations make impact exact]] and [[decisions#Memory in the statements package, its command in check]].
 
-- status:: proposed
+- status:: applied
 
 ## add-policy-decisions
 
-F9: a minimal policy vocabulary and certified PERMIT, DENY and NOT DECIDED decisions for an agent's tool calls. Release v0.8.0.
+F9: a minimal policy vocabulary and certified PERMIT, DENY and NOT DECIDED decisions for an agent's tool calls. Release v0.9.0.
 
-Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]].
+Capabilities `policy-decisions` and `release`. Depends on [[changes#add-proof-carrying-memory]], [[changes#add-value-comparison-guards]] and `add-rdfs-decision-procedure` (V1). Implemented on `feat/add-policy-decisions`: the package `policy/` (`leanrdf-policy`), value classes, decisions within V1's fragment, a pruned query search in `LeanRDF/Model/Check.lean`, and `examples/policy-guard/`. See [[decisions#Applicability is entailment of a match pattern]], [[decisions#Value classes as computed facts]], [[decisions#Decisions within the fragment]] and [[concepts#Policy decision]].
+
+- status:: applied
+
+## add-d-entailment
+
+O1a (roadmap F8): five XSD datatypes recognized in the semantics: `XsdInterp ds`, entailment over a chosen datatype set, and value normalization. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Ill-typed `xsd:string` literals have no value, so XSD interpretations over `xsd:string` exist.
+
+Capabilities `xsd-values` and `rdf-semantics`. Implemented on `feat/add-d-entailment`: `LeanRDF/Xsd/Recognized.lean`, `LeanRDF/Semantics/Xsd.lean`, `DateTime.parse_canonical` (the canonical `dateTime` now keeps its timezone), the small-model field `ds` and `Tests/Semantics/XsdModel.lean`.
+
+- status:: proposed
+
+## add-datatype-rules
+
+O1b: datatype rules over recognized datatypes, GrdfD1 in every position inside `rdfsRulesOver`, checking modulo values, ill-typed literal clashes and `--datatypes`. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+`rdfsRules` and its digest are unchanged.
+
+Capabilities `rdfs-entailment`, `certificates`, `inconsistency`, `certificate-check` and `rdf-semantics`. Depends on [[changes#add-d-entailment]]. Implemented on `feat/add-datatype-rules`: the guards `valueIn` and `containsIllTyped`, `rdfRulesOver`, `rdfsRulesOver`, `checkQueryOver`, `dClashRulesOver`, `leanrdf-check --datatypes`, and the W3C tests `opaque-literal` and `malformed-literal`.
+
+- status:: proposed
+
+## add-value-comparison-guards
+
+O1d: comparison guards over exact XSD values in rules, for the numeric and temporal conditions of policy decisions (F9). Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `xsd-values` and `rdfs-entailment`. Depends on [[changes#add-datatype-rules]]. Implemented on `feat/add-value-comparison-guards`: `DateTime.Lt` and `DateTime.compare?_spec`, `DValue.Lt`, `DValue.compare?` and `DValue.compare?_spec`, the guard `valueCompare` with `CmpOp` and `GArg`, its rendering, the Elpi tables `rdf.cmp-<op>`, `Guard.valueCompare_denote` and `checkQueryOver_sound_with`.
+
+- status:: proposed
+
+## add-datatype-countermodels
+
+O1c: countermodels over recognized datatypes, so that REFUTED can be stated over a chosen `ds`. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `countermodels` and `certificate-check`. Depends on [[changes#add-datatype-rules]], [[changes#add-triple-term-sorts]] and [[changes#add-rdfs-decision-procedure]].
+
+Implemented on `feat/add-datatype-countermodels`: the value kinds and `kindOfLitOver`, `WellFormedOver ds` (with `WellFormed := WellFormedOver []`), `dinterpOver`, `checkCountermodelOver` with its soundness and consistency theorems, `findCountermodelOver` on normalized graphs, the `datatypes` field of the countermodel JSON, countermodels with `leanrdf-check --datatypes`, and the suite runner over each test's `ds`.
+
+- status:: proposed
+
+## add-list-rule-expansion
+
+O2: OWL 2 RL and EL rules with `rdf:List` premises expanded per list length occurring in the data, from templates whose every instance is proven sound. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `owl-rl`, `owl-el`, `certificate-check` and `elpi-bridge`.
+
+- status:: proposed
+
+## complete-owl-conditions
+
+O3: the OWL 2 RDF-Based conditions transcribed in full as `OWLCondsFull`, with both directions of every iff, and `OWLCondsFull.toOWLConds`. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `owl-rl` and `certificate-check`.
+
+- status:: proposed
+
+## add-shacl-recursion
+
+O4: recursive shapes graphs validated under a well-founded fixpoint semantics, with a second proven validator; the tree validator and its theorems stay. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `shacl-core` and `write-gate`. `readSchema`, `Typing` and `validateSchema` with `validateSchema_conforms`, `validateSchema_sound` and `validateSchema_undetermined`; the gate validates against a `Schema`. See [[decisions#Recursive shapes by the well-founded violation fixpoint]].
+
+- status:: applied
+
+## add-triple-term-sorts
+
+O5: countermodel presentations key triple-term sorts by the sorts of their components. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `countermodels`.
+
+- status:: proposed
+
+## tighten-lexical-checks
+
+O6: well-typed strings become part of `DInterp`, so the RDFS clash theorem loses its assumption; RFC 3987 IRIs and BCP 47 language tags. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `rdf-semantics`, `inconsistency`, `countermodels`, `rdf-core`, `ntriples` and `turtle`.
+
+- status:: proposed
+
+## add-rdfs-decision-procedure
+
+V1: `leanrdf-decide`, a decision procedure for simple, RDF and RDFS entailment that is never UNKNOWN on a stated fragment. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `entailment-decision`.
+
+- status:: proposed
+
+## shrink-trusted-base
+
+V2: a kernel-checkable path for small certificates and the CertifyingDatalog cross-check of the certificate corpus in CI. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `kernel-check`, `certificates` and `certificate-check`. Implemented on `feat/shrink-trusted-base`: `LeanRDF.Cert.Kernel`, `checkRegimeK`, `--emit-lean` with nine kernel replays in `check/CheckTests/Kernel/`, `scripts/native_decide.py`, the full Datalog export and the `datalog` CI job. It closes the simplification *Proposition rules are not exported to Datalog*.
+
+- status:: proposed
+
+## prove-rdfc-canonicity
+
+V3: RDFC-1.0 canonicity proven for datasets whose first-degree hashes are distinct. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `rdf-canonicalization`. Steps 2 to 4 of §4.4.3 became pure functions with byte-identical output; `canonicalNQuadsWith_iso`, `Dataset.digest_iso` and `Graph.digest_iso` hold for isomorphic datasets in the fragment, which `firstDegreeDistinct` decides (33 of 64 W3C evaluation tests).
+
+- status:: proposed
+
+## add-trust-manifest
+
+V4 (part of roadmap F12): a machine-readable trust-base manifest generated in CI from the axioms of every main theorem. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `trust-manifest`. Implemented on `feat/add-trust-manifest`: the package `trust/` (`leanrdf-trust manifest` and `comparator`), `trust/theorems.json` with 78 main theorems, the committed `trust/manifest.lock.json`, the library axiom check, the pin check and the `trust` CI job.
+
+- status:: proposed
+
+## add-differential-testing
+
+V5: seeded differential fuzzing of the parsers against oxilite, and certificate mutation testing for `leanrdf-check`. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `differential-testing`; also changes `rdf-xml`, `turtle`, `sparql-syntax` and `certificate-check` for the seven LeanRDF bugs the fuzzer found. Depends on [[changes#add-rdf-xml]] and [[changes#complete-sparql-datasets]].
+
+- status:: applied
+
+## add-rdf-xml
+
+V6a: an RDF/XML reader in the core on its own XML reader, checked on the W3C RDF/XML suites; the W3C SPARQL skip list becomes empty. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `rdf-xml` and `sparql-syntax`.
+
+- status:: proposed
+
+## complete-sparql-datasets
+
+V6b: SPARQL `FROM` and `FROM NAMED` with a proven query dataset, loaded from the store or from files; every W3C evaluation test compared with oxilite. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
+
+Capabilities `sparql-algebra` and `sparql-syntax`. Depends on [[changes#add-rdf-xml]].
 
 - status:: proposed
 

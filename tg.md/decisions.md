@@ -3,7 +3,7 @@ type: Decision
 status: accepted
 date: 2026-10-29
 owner: Volodymyr Pavlyshyn
-openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate]
+openspec: [rdf-core, ntriples, rdf-semantics, rdfs-entailment, elpi-bridge, certificates, demo, turtle, release, datasets, xsd-values, oxilite-bridge, sparql-algebra, sparql-syntax, owl-rl, shacl-core, owl-el, statement-graphs, certificate-check, rdf-canonicalization, inconsistency, countermodels, write-gate, entailment-decision, rdf-xml, differential-testing, kernel-check, trust-manifest, certified-memory, policy-decisions]
 ---
 # Decisions
 
@@ -57,7 +57,7 @@ LeanRDF defines its own certificate: nodes with ids, a rule name and premise ids
 
 **Decision.** Own format and checker in core Lean. Terms serialize as `<iri>`, `_:b`, `"lex"^^<dt>`, `"lex"@lang`, reusing the N-Triples parser. A separate exporter encodes triples as `triple(s,p,o)` and the rules as Datalog for the CertifyingDatalog binary, used as an independent test, not a trust dependency. Rejected: depending on CertifyingDatalog and bridging its Datalog semantics to `Derives`.
 
-**Consequences.** Checking is one pass with one match per node. The project has no Mathlib anywhere, which removes the handoff's exception for `LeanRDF.Cert`. As built: `check_sound` gives `Derives`, `checkQuery_sound` gives RDFS entailment, and Boolean forms (`checkB`, `checkQueryB`) let tests obtain both with `native_decide`, because `Except` has no decidable equality.
+**Consequences.** Checking is one pass with one match per node. The project has no Mathlib anywhere, which removes the handoff's exception for `LeanRDF.Cert`. As built: `check_sound` gives `Derives`, `checkQuery_sound` gives RDFS entailment, and Boolean forms (`checkB`, `checkQueryB`) let tests obtain both with `native_decide`, because `Except` has no decidable equality. Since `shrink-trusted-base` the export covers every rule (guards and triple terms as facts), and the `datalog` CI job runs CertifyingDatalog on every recorded certificate; small certificates are also proven with `decide +kernel` through the kernel checker.
 
 - motivated_by:: [[constraints#CertifyingDatalog needs Mathlib]] {weight: primary}
 - motivated_by:: [[decisions#Dependency-free core package]]
@@ -194,11 +194,12 @@ Library theorems use only `propext`, `Quot.sound` and `Classical.choice`; `nativ
 
 **Context.** `check` returns `Except String Triple`. Kernel `decide` cannot evaluate it on hash-set graphs; `native_decide` adds `Lean.ofReduceBool` and trusts the compiler.
 
-**Decision.** A test runs `#print axioms` on `Derives.sound`, `check_sound` and the other key theorems and fails on any other axiom. Golden tests may use `native_decide` to state `Derives rdfsRules g t` and `g.RDFSEntails h` for concrete graphs. The demo trusts the compiled checker and says so. No kernel-reducible checker in v0.x.
+**Decision.** A test runs `#print axioms` on `Derives.sound`, `check_sound` and the other key theorems and fails on any other axiom. Golden tests may use `native_decide` to state `Derives rdfsRules g t` and `g.RDFSEntails h` for concrete graphs. The demo trusts the compiled checker and says so. No kernel-reducible checker in v0.x; amended by `shrink-trusted-base`: small certificates on literal data now have a kernel path (`LeanRDF.Cert.Kernel`, `decide +kernel`), and each remaining `native_decide` names its reason.
 
-**Consequences.** The library claims exactly what is proven; tests show the propositions are obtainable; the compiler is a named part of the runtime trust base.
+**Consequences.** The library claims exactly what is proven; tests show the propositions are obtainable; the compiler is a named part of the runtime trust base. Since `add-trust-manifest` the rule is checked over the whole library by the `trust` CI job ([[decisions#Library code uses the three axioms only]]), not only by the pins.
 
 - motivated_by:: [[constraints#String hash is opaque to the kernel]] {weight: primary}
+- changed_by:: [[changes#add-trust-manifest]] {note: "checked over every library declaration by the trust job"}
 
 ## N-Triples first, native Turtle later
 
@@ -277,11 +278,11 @@ The repository holds two Lake packages: `leanrdf` at the root with no dependenci
 
 ## Static site from a standard-library generator
 
-The documentation site (home, a fifteen-chapter book, a documentation section, examples, reference, roadmap) is Markdown in `site/content/`, built by `site/build.py` with the Python standard library and published to GitHub Pages by a workflow.
+The documentation site (home, a fifteen-chapter book, a documentation section, examples, reference, roadmap, blog) is Markdown in `site/content/`, built by `site/build.py` with the Python standard library and published to GitHub Pages by a workflow.
 
 **Context.** The library needs an introduction to RDF semantics in Lean that people can read without a checkout. lean-elpi already uses a small standard-library generator; `docs/` here holds design files, not site output.
 
-**Decision.** Reuse lean-elpi's generator design with a Lean highlighter, write output to the ignored `_site/`, and deploy it with `actions/deploy-pages` on pushes that touch `site/`. The logo is an SVG entailment turnstile whose bars end in graph nodes. Book examples are adapted from the test suite, and demo output is copied from a real run. The book and the documentation are ordered sections with a contents sidebar, built by one `section` function; the documentation is the manual (tools, API per package, formats, testing, contributing) and the book explains the ideas. The German legal pages (Impressum, Datenschutzerklärung, AGB) and an English privacy page are copied from pavlyshyn.me, adapted to this site's links and fonts, linked from every page's footer and served with `lang: de` where German. Snippets on the documentation pages are compiled from `Tests/Guide/`, `SparqlTests/Examples.lean`, `ShaclTests/Examples.lean`, `BridgeTests/CustomRule.lean` and `StatementsTests/Guide.lean`. The Lean of the standalone article `docs/articles/statement-graphs-in-lean.html` (self-contained HTML, meant to be pasted into a blog) is compiled from `StatementsTests/Article.lean`, theorems included.
+**Decision.** Reuse lean-elpi's generator design with a Lean highlighter, write output to the ignored `_site/`, and deploy it with `actions/deploy-pages` on pushes that touch `site/`. The logo is an SVG entailment turnstile whose bars end in graph nodes. Book examples are adapted from the test suite, and demo output is copied from a real run. The book and the documentation are ordered sections with a contents sidebar, built by one `section` function; the documentation is the manual (tools, API per package, formats, testing, contributing) and the book explains the ideas. The German legal pages (Impressum, Datenschutzerklärung, AGB) and an English privacy page are copied from pavlyshyn.me, adapted to this site's links and fonts, linked from every page's footer and served with `lang: de` where German. Snippets on the documentation pages are compiled from `Tests/Guide/`, `SparqlTests/Examples.lean`, `ShaclTests/Examples.lean`, `BridgeTests/CustomRule.lean` and `StatementsTests/Guide.lean`. The Lean of the standalone article `docs/articles/statement-graphs-in-lean.html` (self-contained HTML, meant to be pasted into a blog) is compiled from `StatementsTests/Article.lean`, theorems included. A blog (`site/content/blog/`, one dated post per file, newest first, with an Atom feed at `/blog/atom.xml`) announces each finished change; its Lean snippets quote the library's statements and are not compiled.
 
 **Consequences.** No build dependencies and no committed output. A change to the library's API must be reflected in the book by hand.
 
@@ -397,11 +398,12 @@ Integers are `Int`, decimals `Rat`, floats and doubles `Float`, and the lexical 
 
 **Decision.** `Literal.value?` maps the supported datatypes; `XsdValue.compare?` promotes along integer, decimal, float and double. Proven: `parseInteger_canonical`, `parseDecimal_canonical`, `parseBoolean_canonical`, and `compare_integer_iff`/`compare_decimal_iff` (agreement with the order of `Int` and `Rat`). Floats are tested, not proven; the canonical double is the shortest decimal that reads back to the same float. `dateTime` compares on the UTC timeline with the XSD 1.1 rule for a missing timezone.
 
-**Consequences.** Values live beside the model theory, not in it; see [[simplifications#Three recognized datatypes with abstract values]].
+**Consequences.** Values live beside the base model theory; see [[simplifications#Three recognized datatypes with abstract values]]. Since [[changes#add-d-entailment]] the semantics uses them too: `Literal.dvalue?` gives values to five recognized datatypes for `XsdInterp`, through the same lexical mappings, and `DateTime.parse_canonical` adds the `dateTime` round trip ([[decisions#Canonical literals as values]]).
 
 - motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
 - motivated_by:: [[constraints#SPARQL operator mapping]]
 - motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: secondary}
+- changed_by:: [[changes#add-d-entailment]] {note: "values used by the semantics"}
 
 ## Two ways to certify oxilite's answers
 
@@ -437,13 +439,15 @@ SPARQL 1.1 queries are parsed by a hand-written recursive-descent parser, transl
 
 **Context.** The proven core needs real queries: the W3C suite and oxilite both speak full SPARQL, with property paths, aggregates and subqueries that the core semantics leaves out.
 
-**Decision.** Paths, grouping with aggregates and subqueries are pattern constructors whose operators are shared by the specification and the evaluator, applied to the evaluator's sub-results on both sides, so `evalN_perm` stays unconditional and says nothing about them. MD5 and the SHA functions are implemented, so the only skips are subqueries whose expected results are RDF/XML. A test on the skip list that passes fails the build. `scripts/sparql-diff.sh` runs every evaluation test on oxilite too; the committed `sparql/diff-report.md` lists the differences, and a difference counts as a LeanRDF bug only if oxilite matches the expected result and LeanRDF does not.
+**Decision.** Paths, grouping with aggregates and subqueries are pattern constructors whose operators are shared by the specification and the evaluator, applied to the evaluator's sub-results on both sides, so `evalN_perm` stays unconditional and says nothing about them. MD5 and the SHA functions are implemented, and RDF/XML data is read with `RdfXml.parse`, so the skip list is empty. A test on the skip list that passes fails the build. `scripts/sparql-diff.sh` runs every evaluation test on oxilite too; the committed `sparql/diff-report.md` lists the differences, and a difference counts as a LeanRDF bug only if oxilite matches the expected result and LeanRDF does not.
 
-**Consequences.** 97 of 97 syntax tests and 257 evaluation tests pass (10 skipped for RDF/XML). Against oxilite 0.9.1, 234 tests agree, LeanRDF has no bug, and five oxilite differences and one oxilite parse error are leads for oxilite.
+**Consequences.** 97 of 97 syntax tests and 267 evaluation tests pass, none skipped. Against oxilite 0.10.0 every one of the 254 evaluation tests is compared: 246 agree, the ten RDF/XML subqueries and two of the four `FROM` tests among them; LeanRDF has no bug; seven oxilite differences (two of them `FROM NAMED` tests, `bindings/graph-from-named-1` and `-3`) and one oxilite parse error are leads for oxilite. Results of a query with ORDER BY are compared as sequences.
 
 - motivated_by:: [[decisions#A proven reference evaluator for SPARQL]] {weight: primary}
 - motivated_by:: [[constraints#SPARQL grammar]]
 - motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]]
+- changed_by:: [[changes#add-rdf-xml]] {note: "no rdfxml skips; the subqueries are compared"}
+- changed_by:: [[changes#complete-sparql-datasets]] {note: "FROM tests compared; every evaluation test compared"}
 
 ## OWL 2 RL as sound rules over a subset of the RDF-Based conditions
 
@@ -699,11 +703,12 @@ flowchart TD
 
 **Decision.** No mode switch, and no rejection of unknown labels. If a W3C negative test requires otherwise, the test wins and this decision is amended.
 
-**Consequences.** One parser for every document. Basic conformance is a property of the result, decided by `Graph.Basic`.
+**Consequences.** One parser for every document. Basic conformance is a property of the result, decided by `Graph.Basic`. This holds for Turtle and TriG; RDF/XML gates two RDF 1.2 productions on the announcement ([[decisions#The version announcement gates RDF 1.2 in RDF/XML]]).
 
 - motivated_by:: [[constraints#Turtle 1.2 grammar]] {weight: primary}
 - motivated_by:: [[constraints#RDF 1.2 conformance levels]]
 - introduced_by:: [[changes#add-rdf12-syntax]]
+- changed_by:: [[changes#add-rdf-xml]] {note: "now for Turtle and TriG only"}
 
 ## Generated reifiers share the genid scheme
 
@@ -1161,10 +1166,11 @@ Rejected: a `checkQuery` that takes a digest. That would put hashing into the so
 
 **Decision.** `canonicalLabels` returns the canonical issue order. The relabeling swaps the `i`-th blank node's current image with `_:c14n<i>`, one by one (`swapsFor`). A composition of swaps is a bijection (`applySwaps_bijective`), so `canonicalLabels_injective` and `canonical_iso` hold for every labeling and need no proof about the hashing. N-degree hashing counts its work, which is calls and permutations, and fails past `10000 + 100·n`. The W3C poison graphs that are computable need 3,348 units; the 10-clique needs far more.
 
-**Consequences.** The proven part covers every input. Canonicity is tested on the W3C suite. Relabeling costs O(n) swaps per blank-node occurrence, which is fine for certificate-sized graphs.
+**Consequences.** The proven part covers every input. Canonicity is proven where first-degree hashes are distinct and tested on the W3C suite beyond. Relabeling costs O(n) swaps per blank-node occurrence, which is fine for certificate-sized graphs.
 
 - motivated_by:: [[decisions#Dependency-free core package]] {weight: primary}
 - introduced_by:: [[changes#add-certificate-envelope]]
+- changed_by:: [[changes#prove-rdfc-canonicity]] {note: "canonicity proven where first-degree hashes are distinct"}
 
 ## Rules digest from a canonical rendering
 
@@ -1255,7 +1261,7 @@ With three recognized datatypes, the only ill-typed literals are `xsd:string` li
 
 **Decision.** The design's fallback. `SimpleInterp.WellTypedStrings` and `DInterp.IsWellTyped` state that ill-typed strings denote nothing, and `checkClash_sound_rdfs` assumes it beside `IsRDFS`. `Xsd.isStringLexical` decides the lexical space, and the guard `illTypedString` has a `check_sound` case like every guard.
 
-**Consequences.** The RDFS clash theorem is about RDFS interpretations with well-typed strings, recorded as a simplification. When XSD values enter the semantics (roadmap F8), more clash rules only add to `rdfsClashRules`.
+**Consequences.** The RDFS clash theorem is about RDFS interpretations with well-typed strings, recorded as a simplification. When XSD values enter the semantics (roadmap F8), more clash rules only add to `rdfsClashRules`. Since [[changes#tighten-lexical-checks]], the fallback is no longer used: `DInterp` states §7.1 for `xsd:string` itself, and `checkClash_sound_rdfs` has no extra assumption ([[decisions#Ill-typed strings in every D-interpretation]]).
 
 - motivated_by:: [[constraints#Ill-typed literals have no denotation]] {weight: primary}
 - motivated_by:: [[constraints#RDF 1.2 RDF interpretations]]
@@ -1279,14 +1285,15 @@ With three recognized datatypes, the only ill-typed literals are `xsd:string` li
 
 The approved W3C OWL 2 inconsistency tests in which the fixed-arity clash rules find a clash are vendored and run. Every other test is listed with the reason it is not run.
 
-**Context.** The OWL 2 test suite is a static RDF/XML manifest whose premises are RDF/XML literals. LeanRDF reads no RDF/XML, and most inconsistency tests need list rules, datatypes or reasoning outside OWL 2 RL.
+**Context.** The OWL 2 test suite is a static RDF/XML manifest whose premises are RDF/XML literals. LeanRDF read no RDF/XML when the tests were selected, and most inconsistency tests need list rules, datatypes or reasoning outside OWL 2 RL.
 
 **Decision.** The premises were converted to N-Triples once, offline, with oxigraph 0.5.7, and the clash search was run over every approved premise. The 27 it decides are vendored in `elpi/BridgeTests/data/owl2-inconsistency/`. `index.tsv` lists all 128 tests, and the bridge tests require an accepted clash certificate for each of the 27.
 
-**Consequences.** The selection is reproducible, and a regression in the search or the checker fails the build. The 78 approved tests without a clash are recorded as not decided, never as consistent. They use 11 of the 12 clash rules; `cls-maxqc2` is exercised by the unit tests only.
+**Consequences.** The selection is reproducible, and a regression in the search or the checker fails the build. The 78 approved tests without a clash are recorded as not decided, never as consistent. They use 11 of the 12 clash rules; `cls-maxqc2` is exercised by the unit tests only. The core now reads RDF/XML ([[decisions#RDF/XML in the core package on its own XML reader]]); the offline conversion stays until a follow-up reads the suite directly.
 
 - motivated_by:: [[decisions#Inconsistency is checked before entailment]]
 - introduced_by:: [[changes#add-inconsistency-certificates]]
+- changed_by:: [[changes#add-rdf-xml]] {note: "LeanRDF reads RDF/XML; the conversion stays for now"}
 
 ## Countermodels as finite presentations
 
@@ -1360,13 +1367,14 @@ A REFUTED verdict names the regime and D = {xsd:string, rdf:langString, rdf:dirL
 
 **Context.** Under a larger D, an ill-typed literal can make the data unsatisfiable, and then everything follows.
 
-**Decision.** Every REFUTED says so. `checkCountermodel_consistent` proves that an accepted RDFS countermodel is an RDFS model of the data, so REFUTED and INCONSISTENT are never both returned for one graph. The demo runs the finder only when no instance is derived and no clash was found.
+**Decision.** Every REFUTED says so; since `add-datatype-countermodels`, a REFUTED from `checkCountermodelOver ds` names D₀ and `ds`, and holds for every subset of `ds` and for D₀ (`RDFEntails.over`, `RDFEntailsOver.mono`), not for larger lists. `checkCountermodel_consistent` proves that an accepted RDFS countermodel is an RDFS model of the data, so REFUTED and INCONSISTENT are never both returned for one graph. The demo runs the finder only when no instance is derived and no clash was found.
 
 **Consequences.** The demo's rule that it never claims non-entailment becomes: it claims non-entailment only from a checked countermodel.
 
 - motivated_by:: [[decisions#Three recognized datatypes with abstract values]] {weight: primary}
 - amends:: [[decisions#Demo never claims non-entailment]] {note: "non-entailment only from a checked countermodel"}
 - introduced_by:: [[changes#add-countermodels]]
+- changed_by:: [[changes#add-datatype-countermodels]] {note: "REFUTED names ds"}
 
 ## Lean-driven rounds over interned terms
 
@@ -1621,3 +1629,1353 @@ Hash N-Degree Quads reads the orders of a group of related blank nodes by index,
 
 - motivated_by:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {weight: primary}
 - motivated_by:: [[constraints#OWL 2 RL rules]]
+- changed_by:: [[changes#add-list-rule-expansion]] {note: "superseded by the prp-spo2 template; the two rules stay as its instances"}
+- status:: superseded
+
+## Ill-typed strings in every D-interpretation
+
+`DInterp` defines `strVal` exactly on the lexical space of `xsd:string`: `strVal_lex` makes an ill-typed string denote nothing, and `strVal_lex_some` makes every well-typed one denote.
+
+**Context.** RDF 1.2 Semantics §7.1 sets `IL("sss"^^xsd:string) = L2V(I(xsd:string))(sss)`, with `L2V` defined exactly on the lexical space. Before, nothing in `DInterp` said where `strVal` was `none`. `strVal ≡ none` was a `DInterp`, and an ill-typed string could have a value, so `checkClash_sound_rdfs` assumed `IsWellTyped`.
+
+**Decision.** Two fields, one per direction of §7.1. `DInterp.strVal_isSome_iff` follows from both, and `DInterp.isWellTyped` from `strVal_lex` and `IL_str`. `checkClash_sound_rdfs` states `¬ ∃ I : DInterp, I.IsRDFS ∧ I.Satisfies g` and gets `RDFSClashCore` from `DInterp.IsRDFS.toClashCore`. `Xsd.isXmlChar` and `Xsd.isStringLexical` moved to `LeanRDF/Core/Literal.lean`, so the semantics can use them. Rejected alternatives:
+- `strVal_lex` alone: it leaves `strVal ≡ none` as a `DInterp`, so the empty graph would not RDF-entail `_:b rdf:type xsd:string`.
+- A total `strVal` with an `if` in `IL_str`: ill-typed strings would have values in the class `xsd:string`.
+
+**Consequences.** For `D = {rdf:langString, rdf:dirLangString, xsd:string}`, `DEntails`, `RDFEntails` and `RDFSEntails` now quantify over the D-interpretations of the spec, and their theorems keep their text. Rule soundness is stated over `SimpleInterp` predicates that do not mention `strVal`, so it is unchanged. The RDFS clash theorem is strictly stronger. `leanrdf-check` reports an RDFS inconsistency as "no RDFS model".
+
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]] {weight: primary}
+- motivated_by:: [[constraints#RDF 1.2 RDF interpretations]]
+- amends:: [[decisions#The datatype clash is about xsd:string only]] {note: "the fallback is no longer used"}
+- introduced_by:: [[changes#tighten-lexical-checks]]
+
+## Ill-typed strings get sort 0 in presentations
+
+In a presentation, an ill-typed `xsd:string` literal is not a value: `litNormal` is false for it, so its carrier element has sort 0, and `IL`, `sden` and `strVal` are undefined on it.
+
+**Context.** `Presentation.dinterp` had a total `strVal` and `IL l := some (lit (normLit l))`. That model is not a `DInterp` once `strVal_lex` holds.
+
+**Decision.** `litDenotes` is false exactly on ill-typed strings. `IL l` is `some (lit (normLit l))` when `litDenotes l` holds, and `none` otherwise. `dinterp` sets `strVal s := if isStringLexical s then some (lit (typed s xsd:string)) else none`. `kind_string_iff` now names the well-typed strings. The finder in `Canonical.lean` gives an ill-typed string no sort. The checker then rejects a countermodel for a graph that contains one by naming the triple that does not hold, not by calling the presentation malformed. A new sort kind for ill-typed strings was rejected: nothing may be in it, so sort 0 does the job.
+
+**Consequences.** The lifting lemmas changed in one place, the same one that handles non-lowercase tags. A graph with an ill-typed string has no countermodel, which is correct, since it has no model.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]] {weight: primary}
+- introduced_by:: [[changes#tighten-lexical-checks]]
+
+## The small model and the OWL model follow
+
+The vacuity model of `Tests/Semantics/SmallModel.lean` gives no value to ill-typed strings, and its class `xsd:string` contains only well-typed ones. The OWL test model is built on it and re-proves with no edits.
+
+**Context.** [[decisions#The datatype clash is about xsd:string only]] chose its fallback because these models had a total `strVal`, and reworking the OWL model's proofs looked costly.
+
+**Decision.** `litDen` and `strV` give the small model both new fields. `Ty x xsd:string` requires a lexical string. No OWL condition mentions literals, so `isOWL` and the sample models in `owl/OwlTests/Model.lean` needed no change. No proof uses `native_decide`.
+
+**Consequences.** The stronger `DInterp` is still satisfiable, by kernel proofs, as [[decisions#Semantics tested against vacuity]] requires.
+
+- motivated_by:: [[decisions#Semantics tested against vacuity]] {weight: primary}
+- motivated_by:: [[decisions#The extended model stays a model]]
+- introduced_by:: [[changes#tighten-lexical-checks]]
+
+## Lexical checks at the syntax boundary
+
+IRIs and language tags are checked where text becomes terms and where terms become text: in the N-Triples, N-Quads, Turtle and TriG parsers and in the canonical serializers. `IRI` and `Literal` stay unvalidated structures.
+
+**Context.** RDF 1.2 Concepts requires RFC 3987 IRIs (§3.2) and BCP 47 well-formed tags (§3.4). The parsers checked the N-Triples `IRIREF` characters and a scheme prefix, and subtag lengths.
+
+**Decision.**
+- **Parsers:** each rejects an IRI that `Rfc3987.check` rejects, after relative resolution and prefix expansion in Turtle and TriG. The error names the IRI and the failing part. Each also rejects a tag that `Bcp47.isWellFormed` rejects.
+- **Serializers:** `isWritableIRI` and `isLangTag` delegate to the same checks.
+- **Speed:** an IRI the parser's interner has seen before is not checked again.
+
+A subtype for `IRI` was rejected: every vocabulary constant, every term producer in seven packages and the Elpi bridge's decoder would carry a proof.
+
+**Consequences.** Terms built in Lean code stay unchecked, recorded in [[simplifications#Lexical checks only at the syntax boundary]]. The W3C N-Triples, N-Quads, Turtle and TriG suites, RDF 1.1 and 1.2, still pass in full. Timings of `leanrdf-io-bench` on 200,000 triples, 5 runs each, on 2026-12-12:
+- With about 2,000 distinct IRIs, N-Triples parsing is unchanged at about 430 ms.
+- In a worst case, where one triple in three introduces a new IRI with a query and a fragment (71,000 distinct IRIs), N-Triples parsing goes from about 635 ms to 860 ms and Turtle from about 1,370 ms to 1,670 ms.
+
+Checking every occurrence instead of each new IRI cost 2,110 and 2,910 ms on the worst case. Caching checked tags gained nothing measurable, so tags are checked at every occurrence.
+
+- motivated_by:: [[constraints#IRIs are RFC 3987 IRIs]] {weight: primary}
+- motivated_by:: [[constraints#Directional language-tagged strings]]
+- amends:: [[decisions#Literals are typed or language-tagged]] {note: "IRIs and tags are checked by the parsers and serializers, not by the types"}
+- introduced_by:: [[changes#tighten-lexical-checks]]
+
+## BCP 47 proven, RFC 3987 tested
+
+The language-tag decider is proven equal to the BCP 47 §2.1 grammar (`Bcp47.isWellFormed_iff`); the RFC 3987 §2.2 IRI recognizer `Rfc3987.check` is tested on vectors, not proven.
+
+**Context.** A language-tag grammar is small and regular. The RFC 3987 grammar has about forty productions, IPv6 and IPvFuture literals among them.
+
+**Decision.**
+- **Tags:** `langtag` and `privateuse` are written as a transition table over lowercased subtags (`Bcp47.trans`), one entry per production, with an inductive `Run`. The 26 grandfathered tags are a list. `runB` tries every transition, so `isWellFormed_iff` is an induction with no disjointness lemma, and its axioms are `propext`, `Classical.choice` and `Quot.sound`.
+- **IRIs:** the recognizer names the part that fails (`scheme`, `userinfo`, `host`, `IP literal`, `port`, `path`, `query`, `fragment`). `IPv4address` is not checked on its own, since its strings are `ireg-name` strings.
+- **Rejected:** proving the IRI recognizer, which is large for a check that does not affect soundness; and a regular expression, which is not proven either and gives no failing part.
+
+**Consequences.** The tag rule of the parsers is a theorem. IRI conformance rests on the tests in `Tests/Core/Rfc3987.lean` (RFC 3986 §1.1.2 and RFC 3987 §3.1 examples) and on the W3C suites. Only well-formedness is checked; BCP 47 validity (§2.2.9: the registry, duplicate variants) is out of scope, as RDF 1.2 asks for well-formedness only.
+
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]] {weight: primary}
+- motivated_by:: [[constraints#Directional language-tagged strings]]
+- introduced_by:: [[changes#tighten-lexical-checks]]
+
+## Triple-term sorts keyed by component sorts
+
+A triple term's sort in a presentation is the table entry for the sorts of its three components, or the default triple sort when the key is not listed.
+
+**Context.** Every triple term had the one sort `tripleSort`, so a countermodel could not put two triple terms in different classes or relations. Three of the four negative tests of the W3C RDF 1.2 semantics suite were reported unknown for this reason.
+
+**Decision.** `Presentation.tripleSorts` maps keys `(s, p, o)` of component sorts to sorts of kind `triple`. `ttSort a b c` is the entry for the key, or `tripleSort`, and `sortOf (.tt x y z) = ttSort (sortOf x) (sortOf y) (sortOf z)` (`sortOf_tt`). `sden` and the indexed `sdenX` compute triple sorts the same way. `IT` stays the free constructor `tt`. Two alternatives were rejected. A sort per triple term would make the query search infinite. A finite quotient carrier would need a proof of `IT_inj` for each presentation.
+
+**Consequences.** Truth still depends only on sorts, so `holds_iff`, the lifting lemmas and every soundness theorem keep their statements. Triple terms whose components have the same sorts still share a sort; the finder gives every closure atom its own sort, so this does not arise for closure terms. All four negative triple-term tests of the suite are refuted.
+
+- motivated_by:: [[constraints#Triple-term denotation]] {weight: primary}
+- motivated_by:: [[decisions#Countermodels as finite presentations]]
+- amends:: [[decisions#Sort-level conditions with lifting lemmas]]
+- introduced_by:: [[changes#add-triple-term-sorts]]
+
+## A default triple sort for unlisted keys
+
+The field `tripleSort` stays, as the sort of every triple term whose key is not in the table, so a countermodel written before the table existed reads and checks as it did.
+
+**Context.** The carrier has infinitely many triple terms, and a table can list only finitely many keys.
+
+**Decision.** Unlisted keys get `tripleSort`. `Canonical.build` never lists the key of the representative triple term `repTriple`, so the default sort carries the facts that every unlisted triple term needs, as the other default sorts do for unlisted IRIs and literals. The JSON form writes `tripleSorts` only when the table is not empty, and reads a missing one as empty. A required entry for every key was rejected: that is `n³` entries for `n` sorts.
+
+**Consequences.** Every recorded countermodel reads with an empty table and keeps its verdict, and renders byte for byte as before.
+
+- motivated_by:: [[decisions#Canonical presentation from the closure]] {weight: primary}
+- introduced_by:: [[changes#add-triple-term-sorts]]
+
+## Conditions over triple terms are checked on every triple sort
+
+`TripleOK` and the RDFS proposition condition range over the default and every table triple sort, not only over the sorts that some triple term inhabits.
+
+**Context.** RDF 1.2 Semantics §9 puts every `IT x y z` in the class of `rdfs:Proposition`, and RDF 1.2 Semantics §5 puts it in IR. With one triple sort, one fact covered every triple term.
+
+**Decision.** `TripleOK` requires every sort in `tripleSortList` to have kind `triple` and be a resource. The new `TripleSortsOK` requires every key component below `n` and no key listed twice. `RDFSSorts.proposition` is `∀ k ∈ tripleSortList, E type k Proposition`, and `isRDFS_of` discharges it through `ttSort_mem`. Checking only keys `(a, b, c)` with `IR a`, `IP b` and `IR c` was rejected: it costs `n³` checks, and checking every triple sort only rejects more.
+
+**Consequences.** No inhabitation proof is needed, as for the other sort-level conditions. A table sort that is not typed `rdfs:Proposition` is rejected under `rdfs` with "RDFS: triple terms are rdfs:Proposition".
+
+- motivated_by:: [[constraints#RDF 1.2 RDFS conditions]] {weight: primary}
+- motivated_by:: [[decisions#Sort-level conditions with lifting lemmas]]
+- introduced_by:: [[changes#add-triple-term-sorts]]
+
+## A decision procedure that only produces checked evidence
+
+`decideEntailment` returns INCONSISTENT, PROVEN, REFUTED or UNKNOWN, and returns evidence only after the trusted checker that stands for it has accepted it.
+
+**Context.** The checkers prove certificates and countermodels sound, but nothing in the library searched for them except the Elpi bridge, whose closure nothing proves complete.
+
+**Decision.** The procedure saturates the data in Lean, tries a clash (rdf and rdfs), then an instance of the query, then the canonical presentation of the closure of the data and the seeds. Each certificate or presentation goes through `checkClash`, `checkQuery` or `checkCountermodel` before it is returned. Otherwise the result is UNKNOWN with the checkers' reasons. The soundness theorems (`decideEntailment_proven`, `_refuted`, `_inconsistent`) are corollaries of the checkers' theorems. A Boolean decider with a proof that it agrees with entailment was rejected: its answers could not be re-checked by `leanrdf-check`.
+
+**Consequences.** The trusted base does not grow. A bug in the search can only give UNKNOWN. RDF inconsistency needed a clash theorem of its own, `checkClash_sound_rdf`.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- motivated_by:: [[decisions#Demo never claims non-entailment]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Completeness relative to a decidable fragment
+
+The procedure is complete on `Fragment r g q`, eleven decidable conditions D1 to D11, and `fragment?` tells a user before the run whether UNKNOWN is possible.
+
+**Context.** Some entailments have no witness in the closure, such as `_:b rdf:type rdf:langString` from the empty graph, and some inputs have no countermodel the canonical construction can find, such as data with an ill-typed string under simple entailment.
+
+**Decision.** D1 to D10 each name what the completeness proof needs: well-formed queries (simple), no triple terms, lowercase tags, no representative terms, container IRIs used as predicates, literals asserted as objects, query IRIs in the data or the axioms (rdfs), datatype classes holding only their literals, anchored query blank nodes, no ill-typed `xsd:string` in the data (simple), and conservative seeds. D10 was added during implementation, when the procedure returned UNKNOWN on `examples/inconsistency/bad-string.nt` under simple. D11 was added in place of the theorem `seeds_conservative`: it held on every tested input inside D1 to D10, but its proof needs a rule-by-rule account of the representative triples, left to a later change. D8 and D11 read the closure with the seeds. Outside the fragment the procedure still runs and often decides.
+
+**Consequences.** `decideEntailment_complete` and `entails_iff_proven` are stated on the fragment. The 1000-pair generator run and the W3C suite exercise them before they are proven.
+
+- motivated_by:: [[decisions#Small-model family for vacuity]]
+- motivated_by:: [[decisions#Exhaustive sort search for the query]]
+- motivated_by:: [[decisions#Demo never claims non-entailment]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Representatives that add no facts to the data's vocabulary
+
+The decision procedure saturates the data with `seeds r q`, which never use `repCmp` as a predicate, instead of `Canonical.repTriples`.
+
+**Context.** `repTriples` emits `⟨repIri, repCmp, repLang⟩`, so with `rdfs:member rdfs:subPropertyOf ex:p` in the data the closure puts an `ex:p` pair in the candidate's `IEXT` that the data does not entail, and the candidate is rejected.
+
+**Decision.** The literal representatives and `repTriple` are objects of `repProp`; every query IRI is the subject of a `repProp` triple; `repCmp` gets only its axioms as triples (`rdf:type rdf:Property` for rdf, and the container membership triples for rdfs). The Elpi finder keeps `repTriples`, so its recorded countermodels do not change.
+
+**Consequences.** The default sorts carry only facts every interpretation forces, plus facts with the fresh `repProp`, which is what `seeds_conservative` needs.
+
+- motivated_by:: [[decisions#Canonical presentation from the closure]] {weight: primary}
+- amends:: [[decisions#Canonical presentation from the closure]] {note: "seeds in the decision procedure"}
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## Saturation in Lean with a universe bound
+
+`saturate rules g` runs naive rounds of the rule list in Lean, with fuel the cube of the term universe plus one, and proves itself sound, closed and at a fixpoint.
+
+**Context.** Completeness needs a closure that is provably closed under every rule instance; the Elpi closure is checked entry by entry but nothing proves it complete, and it would make the procedure require lean-elpi.
+
+**Decision.** Each round joins every rule body against the closure (`joinBody`), keeps the instances whose guards check, and records each new triple with its rule and premises. Every triple is over the universe of the data's subterms and the rules' head constants (`saturate_subset_universe`), and a round before the fixpoint adds a triple, so the fuel suffices (`saturate_fixpoint`). Semi-naive rounds were left for a later, faster version proven equal to this one.
+
+**Consequences.** `saturate_sound`, `saturate_closed` and `saturate_fixpoint` hold with no budget. The RDFS closure of the pet ontology contains every triple of the Elpi closure (218), and a 50-class `rdfs:subClassOf` cycle saturates in well under a second compiled.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## A list-based candidate, with `Canonical.build` as fallback
+
+The procedure first tries `cand C_m`, a list presentation whose sorts are the terms of the closure, and falls back to the unchanged `Canonical.build C_m`.
+
+**Context.** The completeness proof reads the sorts, flags and `IEXT` of the candidate, and `build` is a `do` block over hash maps with per-key triple sorts and value overrides.
+
+**Decision.** `cand C` numbers `sortTerms C`, the seven representatives and then every other term at a position of `C`. Every sort is a resource, a sort is a property when it is a predicate or typed `rdf:Property`, `IEXT` is the image of `C`, and the triple-sort table is empty. `ext_iff` makes `IEXT` membership equal to membership in `C`, so each RDF and RDFS condition is one rule of the closure (`RDFFacts.rdfSorts`, `RDFSFacts.rdfsSorts`). Restating `build` as named pure functions with byte-identical output was rejected as the harder proof. Using `cand` alone was rejected: the W3C negative tests with triple terms, outside the fragment, would become UNKNOWN.
+
+**Consequences.** The model lemmas are about `cand`. A rejected `cand` costs one more check of `build` within the same budget. Recorded countermodels are unchanged.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## A decision package beside the checker
+
+The procedure and the `leanrdf-decide` tool live in the package `decide/`, which requires `leanrdf` and `leanrdf-check` and has no Elpi.
+
+**Context.** `leanrdf-check` promises it never searches, and the core has no use for a saturation engine.
+
+**Decision.** `decide/` reuses the checker's verdicts, reports and input readers. `leanrdf-decide` reports the verdict, the theorem and whether the input is in the fragment, tells `resource limit` (`--max-triples`, default 2²²; `--max-assignments`, default 10⁶) from `outside the fragment`, and with `--evidence` writes a version-2 certificate or countermodel that `leanrdf-check` checks on its own. CI greps the package's manifest for lean-elpi.
+
+**Consequences.** An agent that only checks evidence installs the checker alone. The pure `decideEntailment` has no limits; `decideWithin` adds them, and a limit can only give UNKNOWN.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- introduced_by:: [[changes#add-rdfs-decision-procedure]]
+
+## RDF/XML in the core package on its own XML reader
+
+`LeanRDF.Xml` reads XML 1.0 with namespaces, and `LeanRDF.RdfXml.parse src base` builds a graph from it by RDF 1.1 XML Syntax §7, both hand-written in the core package.
+
+**Context.** The W3C SPARQL subqueries and the OWL 2 test suite are RDF/XML, and the core read only N-Triples, N-Quads, Turtle and TriG.
+
+**Decision.** `LeanRDF/Parse/Xml/Reader.lean` reads elements, attributes, character data, CDATA, comments, processing instructions, character references and the internal general entities of a `DOCTYPE`; external entities, external DTD subsets and parameter-entity references are rejected, and entity expansion is bounded. `LeanRDF/Parse/RdfXml/Parser.lean` resolves IRIs with `Turtle.resolve`, builds literals with the Core smart constructors, renames generated blank nodes to `genidN` avoiding document labels, checks `rdf:ID` uniqueness, and writes the XML literal of `parseType="Literal"` by exclusive canonicalization with comments. Rejected: the reader in `leanrdf-sparql` (`leanrdf-owl` does not require it), a `leanrdf-rdfxml` package (one more `require` for a parser like the four in core) and an external XML library.
+
+**Consequences.** All 166 entries of the W3C RDF 1.1 RDF/XML suite and all 31 of the RDF 1.2 suite pass with empty skip lists, so no XML-literal simplification is recorded. `leanrdf-sparql` reads `.rdf` files. Attribute defaults declared in an internal subset are not applied.
+
+- motivated_by:: [[decisions#Dependency-free core package]] {weight: primary}
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]]
+- motivated_by:: [[constraints#RDF/XML grammar]]
+- motivated_by:: [[constraints#XML 1.0 and Namespaces in XML]]
+- introduced_by:: [[changes#add-rdf-xml]]
+
+## The version announcement gates RDF 1.2 in RDF/XML
+
+The in-scope `rdf:version` decides two RDF 1.2 productions: `its:dir` is read from `1.2-basic`, `rdf:parseType="Triple"` from `1.2` or another value. Annotations are read in every document.
+
+**Context.** In RDF/XML, `rdf:parseType="Triple"` already has an RDF 1.1 reading, so reading it always would change RDF 1.1 documents. RDF 1.2 XML Syntax §3.1 asks for an announcement; §6.2.26 lets a parser ignore annotations without one.
+
+**Decision.** Without an announcement, or under `1.1`, `its:dir` and `its:version` are dropped and a `parseType="Triple"` property element is ignored with its content. Under `1.2-basic` or above, `its:dir` must be `ltr`, `rtl` or empty and `its:version` must be `2.0`. The first design also gated annotations and read an ungated `parseType="Triple"` as `Literal`; the W3C RDF 1.2 suite disagrees (`rdf12-xml-an-*` carry no announcement, `rdf12-xml-tt-01` expects the empty graph), and the test won.
+
+**Consequences.** Every RDF 1.1 document of the W3C suite gives its RDF 1.1 graph, and every RDF 1.2 test passes.
+
+- motivated_by:: [[constraints#RDF/XML grammar]] {weight: primary}
+- amends:: [[decisions#Version announcements are hints]] {note: "RDF/XML gates its:dir and parseType Triple"}
+- introduced_by:: [[changes#add-rdf-xml]]
+
+## The dataset of a query is a pure function
+
+`queryDataset D clauses graphs` builds the dataset of SPARQL 1.1 §13.2 from graphs already loaded, and `executeRows_answer` proves that the evaluator answers over it.
+
+**Context.** `execute` replaced the dataset in a loop over a loader: no definition said which dataset §13.2 asks for, the evaluator theorem `runQuery_answer` held for a dataset nobody named, and a repeated `FROM NAMED` IRI gave a named graph with two renamed copies.
+
+**Decision.** Loading and building are split. `loadGraphs` (IO, untrusted like every parser) reads each distinct clause IRI once. `queryDataset` (pure, `sparql/LeanRDFSparql/Dataset.lean`) keeps `D` when there is no clause; otherwise the default graph merges the distinct `FROM` graphs, the `k`-th renamed with `renameApart k` (label prefix `g{k}_`), and each distinct `FROM NAMED` IRI names its graph, renamed with an index after the `FROM` ones. `executeRows` runs `Eval.runQuery` on it, `executeWith` builds the query form purely, and `execute` is load-then-`executeWith`. Rejected: a theorem over `execute` with an IO loader (Lean cannot state it), and renaming by clause position (a repeated IRI would give two copies, against one graph per name).
+
+**Consequences.** `queryDataset_nil`, `renameApart_injective`, `mem_defaultGraph_queryDataset`, `mem_graphNames_queryDataset`, `mem_namedGraph_queryDataset`, `namedGraph_queryDataset_iso` and `executeRows_answer` use only `propext`, `Classical.choice` and `Quot.sound`. A named graph exists only while it holds a triple, so `mem_graphNames_queryDataset` lists the non-empty `FROM NAMED` graphs. DESCRIBE reads the query dataset's default graph.
+
+- motivated_by:: [[decisions#A proven reference evaluator for SPARQL]] {weight: primary}
+- motivated_by:: [[constraints#SPARQL algebra]]
+- motivated_by:: [[constraints#SPARQL datasets]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]]
+- introduced_by:: [[changes#complete-sparql-datasets]]
+
+## FROM resolves in the store first, then in files
+
+`leanrdf-sparql query` loads a `FROM` or `FROM NAMED` graph from the `--location` dataset's named graph of that IRI, else from a `file:` IRI read by extension; any other IRI is an input error, exit 3.
+
+**Context.** The command line passed no loader, so every query with `FROM` failed with `no loader`, and the differential run skipped the four W3C tests with dataset clauses.
+
+**Decision.** `storeLoader D` is the command line's loader: a named graph of the store first, as oxilite resolves `FROM`; then a `file:` IRI through `loadDataset` (`.nt`, `.ttl`, `.rdf`, the default graph of `.nq` and `.trig`); otherwise an error naming the IRI. Relative IRIs resolve against the query base, `file://` plus the `--location` path, so `FROM <more.ttl>` finds a file beside the data. The differential run loads each clause's file into the oxilite store as a named graph with its IRI, and LeanRDF reads the same store with `storeLoader`. Rejected: dereferencing `http:` IRIs (network access in a reference tool) and files only (oxilite reads its store).
+
+**Consequences.** The tool stays offline and deterministic, and every W3C SPARQL 1.1 evaluation test is compared with oxilite; the report says which tests had their graphs loaded as named graphs.
+
+- motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: primary}
+- motivated_by:: [[constraints#SPARQL datasets]]
+- motivated_by:: [[constraints#RFC 3986 reference resolution]]
+- motivated_by:: [[decisions#The dataset of a query is a pure function]]
+- introduced_by:: [[changes#complete-sparql-datasets]]
+
+## SplitMix64 with per-case seeds
+
+Every random choice of `leanrdf-fuzz` comes from SplitMix64, seeded per case from the run's seed, the case number and the format, so a case reruns by itself.
+
+**Context.** A fuzzing failure is useful only if it can be repeated on another machine, alone, without the cases before it.
+
+**Decision.** `LeanRDFFuzz/Rng.lean` implements SplitMix64 on `UInt64` (checked against the reference outputs for seed 0); case `k` starts from `mix(s + k·golden)`, the format salting the seed. The generator version is printed with every failure. Rejected: Lean's `IO.rand` (global state, not specified across versions) and one stream for the run (a case would depend on all before it).
+
+- motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## Canonical N-Quads as the comparison
+
+The document oracle compares LeanRDF and oxilite by the RDFC-1.0 canonical N-Quads of the two datasets, so blank-node labels never cause a difference.
+
+**Context.** oxilite returns its own blank-node labels, and both sides order quads differently.
+
+**Decision.** Both datasets go through `Canon.canonicalNQuads` and are compared as strings; acceptance is compared first. Rejected: graph isomorphism by search (slower, and the core already proves canonicalization never merges blank nodes).
+
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## oxilite through its command line
+
+`leanrdf-fuzz` runs `oxilite load` and `oxilite query` in a fresh temporary store per case and reads the quads back as SPARQL JSON results; it never links oxilite.
+
+**Context.** oxilite is the system LeanRDF is the proof layer for, and its command line is its contract.
+
+**Decision.** Per case: `load --location DB --no-system-graphs --file case.<ext>`, then `query --no-system-graphs --results-format json` with one `UNION` query over the default and named graphs. A load error is a rejection; query errors whose message starts with a parse-error prefix are rejections, other errors are not compared. JSON, not TSV, because TSV writes numbers in Turtle short form. Outcomes can be recorded and replayed (`--record`, `--replay-oxilite`), so the tests need no oxilite. Rejected: a Rust harness over Oxigraph's parsers (a Rust build, and not oxilite).
+
+- motivated_by:: [[decisions#LeanRDF is the proof layer for oxilite]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## What counts as a failure
+
+Each oracle has a fixed failure: a panic, a slow case or an unpositioned error; a self-consistency difference; an unclassified disagreement with oxilite; a certificate exit code outside its class.
+
+**Context.** Fuzzing finds differences, and a difference with oxilite is not by itself a LeanRDF bug.
+
+**Decision.** The table in `design.md` of the change is the contract. A disagreement with oxilite fails the run unless `fuzz/known-differences.tsv` classifies it (`leanrdf-bug`, `oxilite-difference`, `spec-ambiguity`, as in `sparql/diff-report.md`), keyed by the SHA-256 of the minimized case or by a text of one engine's outcome. A panic fails the run: the tool reruns itself with `LEAN_ABORT_ON_PANIC=1`.
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]]
+- introduced_by:: [[changes#add-differential-testing]]
+
+## Must-reject mutants by construction
+
+Structural certificate mutants are built so that each must be rejected: a fact not in the graph, a forward premise, an unknown rule, a goal that is not a node, a fresh conclusion, a changed digest.
+
+**Context.** A random byte change may leave a certificate valid, so it cannot demand exit 2.
+
+**Decision.** Six structural mutants of a generated, accepted certificate each break one checked property and must exit 2; byte mutants only must stay within exits 0, 2 and 3, 5 seconds and 64 KiB of output. The goal mutant found that `leanrdf-check` accepted a query certificate whose goal names no node; it is rejected now.
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## A strict JSON parser as the reader's oracle
+
+A byte mutant that `leanrdf-check` accepts must also be accepted by Python's `json.loads` with duplicate keys and non-finite numbers refused, and by the in-process check.
+
+**Context.** The certificate reader must not accept what is not JSON, and a lenient reader is a classic way for two tools to read one file differently.
+
+**Decision.** `python3 -I -c` with an `object_pairs_hook` that refuses duplicate keys and a `parse_constant` that refuses `NaN` and `Infinity` judges each accepted byte mutant; `Certificate.parse` and `checkRegime` run in process on the same bytes. Rejected: a second JSON parser in Lean (it would share the first one's blind spots).
+
+- motivated_by:: [[decisions#Bounded input and bounded echo]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## oxilite weekly, the rest on every push
+
+The push job runs the corpus replay, 1,000 self-consistency cases per document format and 2,000 certificate cases in at most 15 minutes; the oxilite run is weekly, cached and limited to 60 minutes.
+
+**Context.** Building oxilite needs Rust and takes minutes; push CI must stay fast and deterministic.
+
+**Decision.** The `fuzz` job of `ci.yaml` runs `lake test` in `fuzz/` with seed `0x1EAF`; `fuzz-oxilite.yaml` builds oxilite at `fuzz/OXILITE_REV` (cached), runs `scripts/fuzz.sh` with the week as seed and uploads the report and corpus.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## Minimization
+
+A failing input is minimized by delta debugging over lines, then tokens, then characters, keeping the same oracle and the same kind of message on both sides.
+
+**Context.** Short cases are easier to classify, and the SHA-256 of a minimized case is a stable key.
+
+**Decision.** `LeanRDFFuzz/Minimize.lean` runs ddmin with a budget of 400 checks; a candidate is kept only if the same oracle still fails with the same outcome classes and message kinds (messages without digits and quoted text), so minimization does not wander to another difference.
+
+- motivated_by:: [[decisions#Recursive-descent N-Triples parser]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## A fuzz package
+
+The fuzzer is its own Lake package, `fuzz/` (`leanrdf-fuzz`), requiring `leanrdf`, `leanrdf-sparql` and `leanrdf-check` by path; no trusted tool carries fuzzing code.
+
+**Context.** The fuzzer needs the parsers, SPARQL and the certificate checker; `check/` must not require SPARQL.
+
+**Decision.** A new package beside the others; the SPARQL answer comparison it shares with `SparqlTests` moved into `sparql/LeanRDFSparql/Compare.lean` so that `sparql/` does not depend on `fuzz/`.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- introduced_by:: [[changes#add-differential-testing]]
+
+## A list checker for the kernel beside the hash-set checker
+
+`LeanRDF.Cert.Kernel` has `checkK`, `checkQueryK` and `checkClashK`: the checker over `List Triple`, with `Option` and `Bool` results, so that `decide +kernel` can evaluate it.
+
+**Context.** `Graph` is a hash set, and the kernel cannot reduce `String.hash`, so every concrete theorem needed `native_decide`, and with it the compiler as a trusted component.
+
+**Decision.** A second copy of the checker for concrete proofs: membership by `List.contains` under the derived `DecidableEq Triple`, accepted conclusions as a list, the mapping as `Certificate.mu`, no error strings. Rejected: a kernel-reducible `Graph` (every graph proof and indexed checker would change), a structural `Hashable` instance (it changes every hash set), and `Except String` results (the kernel would build every message).
+
+**Consequences.** About 100 lines more checker, used only by proofs about literals. "No kernel-reducible checker in v0.x" no longer holds.
+
+- motivated_by:: [[constraints#String hash is opaque to the kernel]] {weight: primary}
+- amends:: [[decisions#Axiom-clean library]] {since: "shrink-trusted-base"}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Kernel soundness by refinement
+
+The kernel checker has no soundness proof of its own: `checkK_ok`, `checkQueryK_ok` and `checkClashK_ok` prove it accepts only what the compiled checker accepts on `Graph.ofList`.
+
+**Context.** The soundness theorems an auditor reads are `check_sound`, `checkQuery_sound` and their regime forms. A second proof of the same semantics would double what has to be read and let the two checkers drift.
+
+**Decision.** `checkK_sound`, `checkQueryK_sound` (`_rdf`, `_simple`) and `checkRegimeK_sound` are corollaries of the existing theorems through the refinement lemmas, proven node by node. Under `owl` and `el` the kernel checks with the fixed rule list, not with `Regime.rulesFor` (`add-list-rule-expansion`), whose list detection runs over hash sets; `checkRegimeK_sound` uses `Derives.owl_sound_graph` and `el_sound_graph` there, and a certificate with a list rule is not small. Rejected: a direct proof to `Derives`, and an equivalence; the converse is tested on the corpus instead (`check/CheckTestsMain.lean`).
+
+**Consequences.** The existing theorems keep their statements and axioms; the new ones use only `propext`, `Classical.choice` and `Quot.sound`.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: primary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Kernel-safe guards only
+
+`Guard.kernelSafe` holds for `stringLiteral`, `langLiteral` and `dirLangLiteral`; the kernel checker rejects a node whose rule has any other guard.
+
+**Context.** `containerMembership` calls `containerIndex?` (`String.drop`, `String.toNat?`) and `illTypedString` calls `Xsd.isStringLexical`; neither reduces in the kernel. The three safe guards only match a term and compare an IRI.
+
+**Decision.** Reject rather than get stuck: a node whose rule has an unsafe guard makes `checkNodeK` return `none`, so `decide +kernel` proves `false` instead of failing to reduce. Guards added later are not kernel-safe until a test shows they reduce.
+
+**Consequences.** Container-rule and datatype-clash certificates (`Tests/Entailment/FullRules.lean`, `Tests/Cert/Clash.lean`) stay on `native_decide` with the reason `guard`.
+
+- motivated_by:: [[constraints#String slicing is opaque to the kernel]] {weight: primary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Small certificates by fixed bounds
+
+`Certificate.isSmallK rules gl ql c`: at most 64 data triples, 8 query triples and 32 nodes, and every rule used kernel-safe. Measured to keep each kernel proof well under 10 seconds.
+
+**Context.** A slow kernel proof slows the whole build, and its failure ("deep recursion", a timeout) says nothing about the certificate. `--emit-lean` needs a rule for when to write a kernel theorem.
+
+**Decision.** Fixed bounds, measured first on Lean 4.37.0-rc1: `rdfs11` chains of 5, 17, 33, 65 and 129 nodes take 0.05, 0.15, 0.4, 1.3 and 4.3 s of kernel time under `rdfsRules` and `owlELRules`; at the bounds, with a `stringLiteral` guard under `owlELRules`, the whole test file takes 1.6 s. The rule list is an argument because kernel safety belongs to the rule a node names.
+
+**Consequences.** A certificate over the bounds keeps `native_decide` with the reason `size`, and `--emit-lean` writes no replay for it.
+
+- motivated_by:: [[constraints#Lean toolchain 4.37]] {weight: primary}
+- motivated_by:: [[constraints#String slicing is opaque to the kernel]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## decide +kernel for concrete proofs
+
+Tests prove facts about literal certificates with `checkQueryK_sound (by decide +kernel)`; every remaining `native_decide` carries a `-- native: <reason>` comment that `scripts/native_decide.py` checks.
+
+**Context.** On Lean 4.37.0-rc1 each `native_decide` adds an axiom `<decl>._native.native_decide.ax_N_M`. Plain `decide` reduces with the elaborator first, which is slower and can fail where the kernel succeeds.
+
+**Decision.** `decide +kernel` asks the kernel to evaluate the Boolean check; the result depends on the three standard axioms only. The reasons for keeping `native_decide` are fixed: `hash-index`, `parsed-data`, `guard`, `string-op`, `size`. No library file may use it.
+
+**Consequences.** `g_entails_q`, the proposition theorems and the kernel-safe OWL theorems, clash theorems included, are axiom-clean; 21 `native_decide` uses remain, each with a reason.
+
+- motivated_by:: [[constraints#Lean toolchain 4.37]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Kernel replay of recorded certificates
+
+`leanrdf-check --emit-lean OUT.lean` writes an accepted small certificate as Lean literals with a kernel theorem; `check/CheckTests/Kernel/` holds one per small accepted corpus certificate.
+
+**Context.** The parsers are `partial`, so the kernel cannot read `pets.nt`. A kernel theorem can only be about a literal.
+
+**Decision.** The emitter writes the data, the query and the certificate as literals, a theorem by `checkRegimeK_sound (by decide +kernel)`, a `#print axioms` pin, and `#guard`s that the literals have the triples of the files (`include_str`). The kernel never verifies an envelope: its digests are SHA-256 over RDFC-1.0. `scripts/emit-kernel.sh` regenerates the directory; the `check` CI job fails on a diff.
+
+**Consequences.** Every small corpus certificate (nine today) is checked twice, once by the compiled checker and once by the kernel. The `#guard`s run compiled code and are not part of the theorem; the emitter is untrusted, and a wrong emitter yields a theorem about other data, which they catch.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: secondary}
+- motivated_by:: [[constraints#String hash is opaque to the kernel]] {weight: primary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## Guards and triple terms as Datalog facts
+
+`toDatalog` exports every rule: guards become atoms over one predicate per guard kind, triple-term patterns become `tt/4` atoms, both backed by facts, and graph triples hang from `graph()`.
+
+**Context.** Datalog has no function terms and CertifyingDatalog has no guards, so the export dropped every guard and the six Grdfs14 rules. Its `-g` validation also accepts any vertex without predecessors (universal database).
+
+**Decision.** One unary predicate per guard kind, with a fact for every term the guard accepts; `tt(c, s, p, o)` for every triple term, a fresh variable for each triple-term pattern over variables, reused in the head. Every graph triple is `triple(s, p, o) :- graph()`, and fact and axiom nodes have the predecessor `graph()`, so a fake fact matches no rule. The facts are computed by exporter code, which is acceptable because the export is not part of the trusted base.
+
+A guard with parameters gets one predicate per parameter (`valueIn_integer/1`, `containsIllTyped_integer/1`, `valueCompare_lt/2`); the facts of a guard kind that only the exported rules use are computed for those rules, over every assignment of the guard's variables to the terms of the graph and the certificate.
+
+**Consequences.** CertifyingDatalog checks the same rules as LeanRDF's checker, Grdfs14 included; no rule of `rdfsRules`, `owlRules` or `owlELRules` is left out.
+
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]] {weight: primary}
+- motivated_by:: [[constraints#RDF 1.2 entailment patterns]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## CertifyingDatalog on its own toolchain in CI
+
+The `datalog` CI job builds CertifyingDatalog at the commit pinned in `crosscheck/datalog/REV`, with Mathlib, and checks every certificate of `check/CheckTests/data/datalog.tsv` against its expected outcome.
+
+**Context.** CertifyingDatalog needs Mathlib and its own Lean toolchain (4.36.0 at `04182ba`). A Lake `require` would pull both into every user's build.
+
+**Decision.** No package requires it. `leanrdf-datalog` (in `check/`, not a default target) writes the exports; `crosscheck/datalog/run.sh` clones, fetches the Mathlib cache and builds; `check-corpus.sh` runs `certifyingDatalog -g` on each `agree` and `reject` row, checks that the list covers the corpus, and prints the certificate, the export and the output on a disagreement. The job is cached and has a 60-minute limit.
+
+**Consequences.** LeanRDF never depends on the second checker. A disagreement fails CI and is a bug in the exporter, in LeanRDF's checker or in CertifyingDatalog; each is investigated, never silenced. CertifyingDatalog checks derivations, not that the conclusions cover the query.
+
+- motivated_by:: [[constraints#CertifyingDatalog needs Mathlib]] {weight: primary}
+- motivated_by:: [[decisions#Dependency-free core package]] {weight: secondary}
+- introduced_by:: [[changes#shrink-trusted-base]]
+
+## The manifest is generated from the environment
+
+`leanrdf-trust manifest` imports every proven package with its test library and reads each axiom list with `Lean.collectAxioms`, the function `#print axioms` runs; nothing in the manifest is written by hand.
+
+**Context.** The axioms of the main theorems were pinned in 61 `#print axioms` checks across 16 test files, and the `perf/10x` audit listed its 17 theorems by hand, once. The message format of `#print axioms` is not an interface.
+
+**Decision.** `trust/TrustAll.lean` imports every module of the eight proven packages' libraries and test libraries; the generator loads it with `importModules` (`loadExts := true`, so the per-module axiom tables are read) and writes `trust-manifest.json`: theorems with axioms, `native_decide` dependencies, trusted executables with source digests, toolchain, package versions, `lake-manifest.json` digests, the commit and the simplifications. It is checked against `trust/manifest.schema.json`.
+
+**Consequences.** The manifest says what `#print axioms` says. A module missing from `TrustAll` fails the run, so the import list cannot fall behind.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- motivated_by:: [[constraints#native_decide adds an axiom per use]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## A declared list of main theorems
+
+`trust/theorems.json` lists the theorems LeanRDF claims, each with its package, a one-line claim and the requirement it implements; the run fails when a name does not resolve to a theorem of its package.
+
+**Context.** Every theorem of the library would bury the claims among thousands of lemmas, and `implements` edges sit on helper lemmas too.
+
+**Decision.** 78 entries: the 17 theorems of the comparator run, every theorem pinned in an `Axioms.lean`, and the clash, countermodel, kernel, gate and decision-procedure theorems. Adding a theorem is one entry. Theorems of changes not yet merged are added with them.
+
+**Consequences.** The list is the project's claim and is reviewed like code. A theorem nobody lists is still covered by the library axiom check.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## native_decide found by its axioms
+
+A declaration depends on `native_decide` when one of its axioms has the name components `_native` and `native_decide`, or is `Lean.ofReduceBool`; the manifest lists each such public declaration with its `-- native:` reasons.
+
+**Context.** Text search counts docstrings and comments (`checkQueryB`'s docstring mentions the tactic) and misses indirect uses: `pets_not_tom_dog_rdf` uses `pets_not_tom_dog`.
+
+**Decision.** Every declaration of every project module, library and test, is scanned through its axioms. The reason is read from the comment above the use inside the declaration the axiom is named after, as `scripts/native_decide.py` reads it.
+
+**Consequences.** 19 declarations today, indirect ones included, each with its module, line and reason.
+
+- motivated_by:: [[constraints#native_decide adds an axiom per use]] {weight: primary}
+- motivated_by:: [[decisions#decide +kernel for concrete proofs]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Library code uses the three axioms only
+
+Every declaration of a library module of a proven package may depend only on `propext`, `Classical.choice` and `Quot.sound`; the `trust` job fails on `sorryAx`, a `native_decide` axiom or a user `axiom` and names each.
+
+**Context.** The pins check samples. A helper lemma with `sorry` would be found only if a pinned theorem used it.
+
+**Decision.** The check runs over all library declarations (13 673 project declarations are read in well under a second). Test modules are exempt. The check is a function of the declarations and their axioms, tested on a fixture library with a `sorry` and a `native_decide`.
+
+**Consequences.** The rule of [[decisions#Axiom-clean library]] is checked over the whole library, not over 61 samples.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## A lock for the axiom part only
+
+`trust/manifest.lock.json` holds the theorems with their axioms and the `native_decide` declarations with their reasons, sorted; the `trust` job fails on any difference and prints it.
+
+**Context.** Digests, the commit, line numbers and claims change with unrelated edits; a lock of the whole manifest would change with every commit.
+
+**Decision.** The lock keeps name, package, axioms and `clean` per theorem, and name, module, axioms and reasons per `native_decide` declaration. `--update-lock` rewrites it. The generator writes it with sorted keys and two-space indentation; the comparison is by entries.
+
+**Consequences.** A change of trust shows in review as a diff of one small file, for example `~ theorems X: axioms [..] -> [.., sorryAx]`.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Hand pins stay
+
+The `#print axioms` pins under `#guard_msgs` stay in the test files, and the `trust` job checks that each agrees with what `collectAxioms` reports; a pin in an `Axioms.lean` must name a listed theorem.
+
+**Context.** Without pins, only the `trust` job, which builds every package, would see an axiom change; a package's own `lake test` would not.
+
+**Decision.** The generator reads every `info:` docstring of `#guard_msgs` in the test libraries that names `'X' depends on axioms: [..]` and compares it with `collectAxioms X`.
+
+**Consequences.** Pins fail fast in the package that changed; the manifest gives the overview; neither can drift from the other.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Source digests per executable
+
+For each trusted executable (`leanrdf-check`, `-sparql`, `-shacl`, `-sg`, `-gate`) the manifest lists every project source file its root module imports, with its SHA-256, and one digest over their `sha256sum` lines.
+
+**Context.** Binary digests depend on the machine and the C compiler; a digest of the whole repository says nothing about one tool.
+
+**Decision.** The generator follows `import` lines from `CheckMain`, `SparqlMain`, `ShaclMain`, `SgMain` and `GateMain` within the project and hashes with `LeanRDF.Canon.sha256`. Each entry also names the main theorems its verdicts stand for. The `trust` job compares five digests with `sha256sum`.
+
+**Consequences.** An auditor can rebuild from the listed sources and compare; the unproven SHA-256 code is tested against coreutils on every run.
+
+- motivated_by:: [[constraints#SHA-256 (FIPS 180-4)]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## A trust package above the proven packages
+
+The generator is its own Lake package, `trust/` (`leanrdf-trust`), requiring the eight proven packages by path and not `leanrdf-elpi`; nothing requires it.
+
+**Context.** In `check/` it would make the small trusted tool require SPARQL, SHACL, statements and gate.
+
+**Decision.** `trust/` requires `leanrdf`, `-owl`, `-sparql`, `-shacl`, `-statements`, `-check`, `-gate` and `-decide`. Test modules read their data relative to their own package, so `scripts/trust-prebuild.sh` builds each test library in its own directory before `trust/` is built.
+
+**Consequences.** Only users of `leanrdf-trust` build every package; the `trust` CI job does.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[constraints#Lake requires per package]] {weight: primary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Comparator configuration from the list
+
+`leanrdf-trust comparator --out DIR` writes each package's `comparator.json` from `trust/theorems.json`, in the layout of `docs/perf-10x/paranoid/comparator/`; the challenge modules stay hand-written.
+
+**Context.** The paranoid comparator run of `perf/10x` named its 17 theorems in hand-written configurations.
+
+**Decision.** `theorem_names` are the `Challenge` copies (`LeanRDF.Cert.Challenge.checkQuery_sound`) of the listed theorems of the package; `permitted_axioms` are `propext`, `Quot.sound`, `Classical.choice`. The run is on demand, not in CI.
+
+**Consequences.** The comparator run and the manifest claim the same theorems.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
+- introduced_by:: [[changes#add-trust-manifest]]
+
+## Canonicity proven where first-degree hashes are distinct
+
+`canonicalNQuadsWith_iso` proves that isomorphic datasets get equal canonical N-Quads when distinct blank nodes have distinct first-degree hashes (`FirstDegreeDistinct`).
+
+**Context.** Digests are SHA-256 of the canonical N-Quads, and two parties with isomorphic data must agree on them. Hash N-Degree Quads (§4.8) is a `partial def`, so nothing can be proven about what it returns.
+
+**Decision.** On the fragment every hash group has one blank node, step 4 of §4.4.3 issues every label in hash order and step 5 does nothing (`canonicalLabelsWith_distinct`, for every work limit). An isomorphism keeps first-degree signatures (`firstDegreeSignature_iso`), so the issue order of the copy is the image of the original's, and `swapsFor_apply_get` sends both `i`-th nodes to `c14n i`. `Dataset.digest_iso` and `Graph.digest_iso` follow. A proof for the whole algorithm, and one for an idealized model of it, were rejected: the first needs a total `hashNDegree` and is research-sized, the second leaves the code that computes digests unproven.
+
+**Consequences.** Canonicity is proven for 33 of the 64 W3C evaluation tests and tested beyond. Datasets with a non-trivial automorphism are outside the fragment.
+
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]] {weight: primary}
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## No hash assumption on the fragment; injectivity as a hypothesis of the corollary
+
+`canonicalNQuadsWith_iso` holds for every function `String → String`; only `canonicalNQuadsWith_iso_of_signatures` assumes that the hash tells the input's signatures apart, as a hypothesis.
+
+**Context.** SHA-256 maps an infinite set to a finite one, so no statement that it is injective is true, and `Canon.sha256` is tested against the NIST vectors, not proven.
+
+**Decision.** The fragment is stated by the hashes themselves, so a hash is only used as a function. The corollary states the fragment by distinct first-degree signatures and takes injectivity of the hash on those finitely many strings as a hypothesis. An `axiom` that SHA-256 is injective was rejected as false, and computational collision resistance has no meaning in Lean.
+
+**Consequences.** No pinned axiom list grows. For a concrete dataset `firstDegreeDistinct Canon.sha256 d` is decidable, so the main theorem applies with no hypothesis at all.
+
+- motivated_by:: [[decisions#Canonicity proven where first-degree hashes are distinct]] {weight: primary}
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]]
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## Steps 2 to 4 of RDFC as pure functions
+
+Steps 2 to 4 of §4.4.3 are named pure functions (`bnodeQuads`, `firstDegreeHashes`, `hashGroups`, `uniqueByHash`), and step 5 is `issueShared`, with the code unchanged.
+
+**Context.** The canonicity proof reads what steps 2 to 4 compute. Proofs about `for` loops depend on how `do` notation elaborates, which changes between Lean releases.
+
+**Decision.** Each function folds over a list or array into a `Std.HashMap`, and `bnodeQuads_spec`, `firstDegreeHashes_spec` and `hashGroups_spec` state its result through `datasetBNodes`, `firstDegreeSignature` and `firstDegreeHash`. Step 3 takes the outputs of step 2, and step 4 issues with `Issuer.issueFresh`, which skips the lookup that always missed there. Keeping the loops beside a separate specification was rejected as doubled code.
+
+**Consequences.** The W3C suite, the scenario tests, two digests recorded before the change and the certificate corpus are byte-identical.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: primary}
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]]
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## The fragment as a Boolean the tools can report
+
+`firstDegreeDistinct hash d : Bool` decides `FirstDegreeDistinct hash d` (`firstDegreeDistinct_iff`), and the W3C driver prints how many evaluation tests are in the fragment.
+
+**Context.** A reader needs to know how much of the suite the proof covers, and a test needs to apply the theorem to a concrete dataset.
+
+**Decision.** The Boolean checks that the first-degree hashes of `datasetBNodes d` have no duplicate. The W3C driver compares its count, 33 of 64, with the recorded one. Tests decide it by `native_decide`, never the library. `firstDegreeDistinct_iso` makes the fragment closed under isomorphism. A field in digests or envelopes saying whether canonicity is proven was rejected: it would change the envelope format, and a digest is not more correct for being in the fragment.
+
+**Consequences.** The envelope format is unchanged. The check costs a scan of the quads per blank node, which is fine for test and certificate sizes.
+
+- motivated_by:: [[decisions#Canonicity proven where first-degree hashes are distinct]] {weight: primary}
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]]
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## Recursive shapes by the well-founded violation fixpoint
+
+`readSchema` reads recursive shapes graphs, and `Typing` gives each focus node and shape `conforms`, `violates` or `undetermined`: the well-founded fixpoint of the violation operator.
+
+**Context.** SHACL §3.4 leaves recursion to implementations, and agent memories have recursive shapes, such as a `ex:reportsTo` chain of staff. The tree validator rejected them.
+
+**Decision.** `violOp G Σ V W` is the set of pairs that violate a shape when positive references read violations from `V` and negative ones from `W`; it is monotone in `V` and antitone in `W` (`violOp_mono`, `violOp_anti`). `stable W` is its least fixpoint in `V`, `certain` the least fixpoint of `stable ∘ stable` and `possible` is `stable certain`, as in approximation fixpoint theory. Least violations make a positive cycle conform. Each reference occurrence has a polarity, and `stratify?` decides whether no cycle passes a negative or mixed edge. The Kripke–Kleene fixpoint was rejected because it leaves `S sh:node S` undetermined; the stable-model semantics was rejected because a stable model need not exist or be unique. On tree shapes the typing is two-valued and equals `Conforms` (`typing_ofShapes`); on a stratified schema it is total (`typing_total_of_stratified`).
+
+**Consequences.** Every shapes graph gets a report; some focus nodes are undetermined (`S sh:not S`). oxilite (rudof) reports a node that knows only itself as violating, where LeanRDF's typing conforms ([[simplifications#Recursive shapes by a chosen fixpoint semantics#Oxilite on a self-loop]]).
+
+- motivated_by:: [[constraints#SHACL Core]] {weight: primary}
+- motivated_by:: [[constraints#Approximation fixpoint theory for recursive SHACL]]
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]]
+- amends:: [[decisions#SHACL Core with a validator proven against its semantics]] {since: "add-shacl-recursion", note: "a recursive shape is a read error only for readShapes; readSchema reads it"}
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## Schemas beside trees
+
+Recursive shapes are a second representation, `Schema`, with references as indices, beside the tree `Shape`; `Conforms`, `validate` and their theorems are unchanged.
+
+**Context.** `Shape` holds the shapes it refers to, so it cannot be cyclic, and every theorem of the tree validator, the gate's included, is stated over it.
+
+**Decision.** `RShape` and `RComponent` mirror `Shape` and `Component` with `Nat` references, and `Schema` is an array of them. `Schema.ofShapes` flattens tree shapes post-order, and `schemaConforms_ofShapes` proves `SchemaConforms G (Schema.ofShapes S) ↔ DataConforms G S` by induction on the tree through the relation `Schema.Rep`. Changing `Shape` to hold indices was rejected: every theorem and user of `Shape` would change, and `validate_conforms` would keep its name with another meaning.
+
+**Consequences.** Two validators run on every W3C test and agree; the old guarantees hold on every non-recursive shapes graph through `typing_ofShapes` and `violationR_ofShapes`.
+
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## A finite domain for the computation
+
+`validateSchema` computes the typing on the pairs the focus pairs reach through the pairs a violation reads, which lie in the terms of the graph and the target nodes crossed with the shape indices.
+
+**Context.** `Typing` quantifies over every term, and a least fixpoint over an infinite set cannot be iterated.
+
+**Decision.** `universeX` closes the focus pairs under `depsX`, each value node with each referenced shape. A value node is the focus node or a term of the graph (`ValueNode.ends`), so the closure stays in a finite set and `closureL` reaches it. On a closed set the operators read only the set (`violOp_local`), so each least fixpoint restricted to it is the restriction of the least fixpoint (`lfp_onU`), and iterating from the empty set until the count stops growing computes it (`lfpB_spec`). The schema's fixpoints are materialized as hash sets of pairs. Iterating over every term and every shape was rejected as slower on `shacl-shacl` without making the proof simpler.
+
+**Consequences.** `typingB_eq` proves the computed typing equal to `Typing` for every pair; `validateSchema` on the self-validating `shacl-shacl` test takes a fraction of a second.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: primary}
+- motivated_by:: [[decisions#Axiom-clean library]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## Undetermined is a third outcome, not a violation
+
+A focus node whose typing is undetermined is listed apart from the results, as `lrsh:UndeterminedResult`, and makes the report not conform; the exit code is 1 as for a violation.
+
+**Context.** No component is known to fail at an undetermined node, and no conformance is known either. `LeanRDF.Check.Verdict.exitCode` fixes 4 as `inconsistent` for every tool.
+
+**Decision.** `SchemaReport` has `results` and `undetermined`, and conforms only when the typing conforms at every focus pair (`validateSchema_conforms`); the undetermined list is exact (`validateSchema_undetermined`). The Turtle report writes `lrsh:reason "violation"` or `"undetermined"` on the report node, with `lrsh:` = `https://volland.github.io/rdf-lean/ns/shacl#`. Reporting an undetermined node as a `sh:ValidationResult` was rejected because `validateSchema_sound` would be false; treating it as conforming was rejected because conformance would no longer be a theorem; a new exit code was rejected for the verdict vocabulary.
+
+**Consequences.** Each outcome stays a theorem. Results are reported only at focus nodes that certainly violate, each a `ViolationR` (`validateSchema_sound`).
+
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]] {weight: primary}
+- motivated_by:: [[decisions#One verdict vocabulary for every tool]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## The gate rejects undetermined focus nodes
+
+The gate validates the post-state against a `Schema` read with `readSchema`, and an undetermined focus node rejects the write with exit 1, listed among the reasons with its shape.
+
+**Context.** An admitted write stands for a theorem, and the gate's shapes were trees.
+
+**Decision.** `Input.schema : Schema`, `Checks.report` is `validateSchema`'s report, and `Rejection.undetermined` lists the undetermined focus nodes with their shape node. `admit_conforms` proves `SchemaConforms`, `admit_conforms_shapes` gives `DataConforms G S` when the schema is `Schema.ofShapes S`, and `reject_sound` proves every result a `ViolationR`. Admitting with a warning was rejected: the admission would no longer stand for conformance.
+
+**Consequences.** Recursive shapes such as a `ex:reportsTo` chain of staff can gate a memory; the recorded `examples/write-gate/` outputs are unchanged.
+
+- motivated_by:: [[decisions#Admission is a pure function with theorems]] {weight: primary}
+- motivated_by:: [[decisions#SHACL Core with a validator proven against its semantics]]
+- introduced_by:: [[changes#add-shacl-recursion]]
+
+## Full conditions as a separate structure
+
+`OWLCondsFull` transcribes OWL 2 RDF-Based Semantics §5.1–§5.6 and §5.8–§5.15 beside `OWLConds`, one structure per subsection and one field per table row.
+
+**Context.** `OWLConds` holds only the conditions the rules use, some of them as rule-shaped consequences of an "iff". A reviewer could not compare it with the specification table by table.
+
+**Decision.** Each subsection is a structure (`Full.Universe` … `Full.NPA`) whose fields quote their rows. An "iff" row is one `↔`, a sequence is `ListOf`, and a set `{x | …}` ranges over `IR`. The existence rows of §5.10 and §5.15 are included. The two `owl:onProperties` rows are read for one property, because no element denotes a tuple. `DInterp.IsOWLFull` and `Graph.OWLFullEntails` quantify over it. Strengthening `OWLConds` itself was rejected because every rule proof and model would grow. A flat structure of about 150 fields was rejected because it cannot be reviewed table by table.
+
+**Consequences.** The rule side keeps its small interface, and one theorem joins the two.
+
+- motivated_by:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {weight: primary}
+- motivated_by:: [[decisions#Layered interpretations with a core]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## The full conditions imply the rule conditions
+
+`OWLCondsFull.toOWLConds` proves every field of `OWLConds` from the full conditions of an RDFS interpretation, so every OWL soundness theorem holds for the full semantics.
+
+**Context.** The claim that each field of `OWLConds` follows from §5 was an argument in a docstring.
+
+**Decision.** One lemma per field, most a projection of a row, the rule-shaped ones (`domain_sub`, `eqProp_of_sub`, `maxCard1`, …) from the extensional rows and `AtMost`. `Graph.OWLEntails.toFull`, `checkRegime_owl_full` and `checkRegimeClash_owl_full` lift the existing theorems without changing a verdict. The proof found one field that did not follow: `OWLConds.avf` put every element satisfying the condition into the restriction, also elements outside `IR`, so it is now stated for `x ∈ IR` and its three rules are re-proven.
+
+**Consequences.** A wrong field of `OWLConds` can no longer hide behind the docstring.
+
+- motivated_by:: [[decisions#Regimes as a closed inductive with a soundness theorem]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## Counting through lists of distinct values
+
+`#{y | ⟨x, y⟩ ∈ IEXT(p)} ≤ n` is `AtMost I p x n`: every list of distinct values of `p` at `x` has at most `n` elements; `AtLeast`, `AtMostQ` and `AtLeastQ` are alike.
+
+**Context.** §5.6 counts values for every cardinality, and extensions may be infinite. The core and `leanrdf-owl` require no Mathlib.
+
+**Decision.** Counts are stated with `List.Nodup`, exact for infinite extensions too. The rows quantify over `k : Nat` with `I.IL (nni k) = some n`. A `Finset` count was rejected because of Mathlib and infinite extensions.
+
+**Consequences.** `maxCard1` and `maxCard0` follow in a few lines (`AtMost.one_eq`, `AtMost.zero_none`).
+
+- motivated_by:: [[constraints#OWL 2 RDF-Based Semantics]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## Full conditions relative to the recognized datatypes
+
+§5.7 (datatype restrictions and facets) is not transcribed. The datatype side of §5.2–§5.6 is stated over the datatypes `DInterp` recognizes, plus the canonical literals of `numbers`.
+
+**Context.** Definition 4.1 asks for the whole OWL 2 datatype map, which LeanRDF does not interpret.
+
+**Decision.** `OWLFullEntails` is OWL 2 RDF-Based entailment relative to `{xsd:string, rdf:langString, rdf:dirLangString}` and the canonical literals of `xsd:nonNegativeInteger` and `"true"^^xsd:boolean`, without facets. Waiting for `add-d-entailment` was rejected because the object side, which the OWL 2 RL and EL rules use, needs no value spaces.
+
+**Consequences.** The object conditions are a theorem now, and the datatype gap is the one the RDFS regimes already state.
+
+- motivated_by:: [[decisions#Layered interpretations with a core]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## Cardinality literals as a hypothesis field
+
+`Full.Numbers` is a field of `OWLCondsFull`: the literals `nni k` and `"true"^^xsd:boolean` denote, pairwise distinctly, and apart from the values of the recognized literals.
+
+**Context.** `IL` is partial, so without it `I.IL (nni 2)` could be undefined, which makes the rows for 2 vacuous, or equal to `I.IL (nni 3)`, which makes two cardinalities one.
+
+**Decision.** The field stands in for the part of Definition 4.1 that puts `xsd:nonNegativeInteger` and `xsd:boolean` in the datatype map, on canonical literals only. A hypothesis on each theorem was rejected because a countermodel checker that forgot it would accept degenerate models. Leaving `IL (nni k)` unconstrained was rejected for the same reason.
+
+**Consequences.** `toOWLConds` does not use it. A model of the full conditions must give every `nni k` its own value, so its carrier contains a copy of `Nat`.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## OWL refutations need the full conditions
+
+A later OWL countermodel checker checks presentations against `OWLCondsFull`, never against `OWLConds` alone, and reports refutations as relative to the recognized datatypes.
+
+**Context.** `OWLConds` admits interpretations the specification does not, so a model of it refutes only LeanRDF's subset.
+
+**Decision.** `¬ g.OWLFullEntails q` is the only OWL refutation LeanRDF may state, and it is stated relative to D₀ and the canonical literals, as `datatypesNote` does for RDFS. Countermodels against `OWLConds` were rejected because their "refuted" would not be a non-entailment.
+
+**Consequences.** Positive results are unaffected: a proven `OWLFullEntails` holds in every intended interpretation.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]]
+- motivated_by:: [[decisions#Demo never claims non-entailment]]
+- introduced_by:: [[changes#complete-owl-conditions]]
+
+## List rules as templates expanded per occurring length
+
+The OWL 2 RL and EL rules with an `rdf:List` premise are `ListTemplate` values; `listRules g` instantiates each at every list length of `g`, up to the caps.
+
+**Context.** `Rule` has a fixed body, and a list premise has any length. 0.7.0 wrote `prp-spo2` once per length, for two and three properties, and left the other list rules out, so a key, a union or a chain of four derived nothing.
+
+**Decision.** A template is a fixed part, a list part `LIST[?l#1, ?e#1, …, ?e#n]` and items before the head, one or once per member, with a selection kind (`whole`, `each`, `pair`). `instance n s` is an ordinary `Rule` or `ClashRule` named `<name>-n[-i[-j]]`. Fourteen templates cover `prp-spo2`, `prp-key`, `cls-int1`, `cls-int2`, `cls-uni`, `cls-oo`, `scm-int`, `scm-uni`, `el-int-e`, `el-int-i`, `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3`. `listLengths g` walks well-formed lists from the seven list-taking properties. The caps are 64, and 16 for pair templates.
+
+**Consequences.** The checker, `Derives` and the Elpi code generator are unchanged: an instance is a rule. Lists over the caps are skipped and reported.
+
+- supersedes:: [[decisions#Property chains as one rule per length]] {since: "add-list-rule-expansion", reason: "a template covers every chain length"}
+- motivated_by:: [[constraints#OWL 2 RL rules]] {weight: primary}
+- motivated_by:: [[decisions#Horn rules matched by the checker]]
+- motivated_by:: [[decisions#Rules generated from Lean]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Instances are sound for every length
+
+`ListTemplate.instance_sound` proves every instance of every template sound against `OWLCore`, for every length `n ≥ 1` and every selection, so the expansion code is not trusted.
+
+**Context.** A generator proven only on the lengths it happened to produce would be a trusted component.
+
+**Decision.** One soundness lemma per template, by `listPats_listOf` (a matched list part denotes a `ListOf`) and `chainPats_chain` (a matched chain denotes a `Chain`). Length 0 has no instance, since an empty list would make `cls-int1` and `prp-spo2` unsound. `listRules_sound` follows by membership, and `Derives.owlFor_sound_graph`, `Derives.elFor_sound_graph`, `checkClash_sound_owlFor` and `checkClash_sound_elFor` follow from `Derives.satisfies_graph` and `checkClash_unsat`.
+
+**Consequences.** `OWLConds` gains seven fields (`unionOf`, `oneOf`, `hasKey`, `allDisjointClasses`, `allDisjointProperties`, `allDifferent`, `allDifferentDistinct`). Each follows from `OWLCondsFull`, by seven new lemmas of `toOWLConds`; none had to be corrected.
+
+- motivated_by:: [[constraints#OWL 2 RDF-Based Semantics]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- motivated_by:: [[decisions#The full conditions imply the rule conditions]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Regime rule lists depend on the data
+
+`Regime.rulesFor r g` is `owlRulesFor g` for `owl`, `owlELRulesFor g` for `el` and `r.rules` otherwise; `checkRegime` and `checkRegimeClash` check against it.
+
+**Context.** The list rules a certificate may use depend on the lists of its data, and the data is known before checking.
+
+**Decision.** The soundness statements of `checkRegime_sound` and `checkRegimeClash_sound` are unchanged; their `owl` and `el` cases now use the `For` theorems, and the theorem names in verdicts are `Derives.owlFor_sound_graph`, `Derives.elFor_sound_graph`, `checkClash_sound_owlFor` and `checkClash_sound_elFor`.
+
+**Consequences.** The Elpi entry points build their programs from the same lists, so Elpi and the checker agree on every instance.
+
+- motivated_by:: [[decisions#Regimes as a closed inductive with a soundness theorem]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Rules digest of a rule system
+
+`rulesDigestWith rs ts caps` hashes the static rules, one rendering line per template and a caps line; `Regime.digest` binds envelopes to it, and it does not depend on the data.
+
+**Context.** Hashing the instances would make the digest of `owl` depend on the data, so two certificates under the same rules would name different rule sets.
+
+**Decision.** With no template the digest is `rulesDigest rs` (`rulesDigestWith_nil`), so `simple`, `rdf` and `rdfs` digests do not move. `owl` and `el` digests change once, so their 0.7.0 certificates must be re-bound. As before, clash rules are not part of the digest.
+
+**Consequences.** `leanrdf-check`, `leanrdf-gate`, `leanrdf-decide` and the Elpi tools bind with the regime digest (`Owl.owlRulesDigest` is `Regime.digest .owl` by `rfl`).
+
+- amends:: [[decisions#Rules digest from a canonical rendering]] {since: "add-list-rule-expansion", note: "templates and caps are hashed, not instances"}
+- motivated_by:: [[decisions#Regimes as a closed inductive with a soundness theorem]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Static list rules stay
+
+`prp-spo2-2`, `prp-spo2-3` and the ten static EL rules stay in `owlRules` and `elRules`; the static-cover table keeps the expansion from generating a rule of the same name.
+
+**Context.** Downstream code (PROV-O chains) proves membership of `prp-spo2-2` in `owlRules` with `decide`, and certificates name it.
+
+**Decision.** `prpSpo2T_instance_two` and `prpSpo2T_instance_three` prove the static chain rules are the template's instances (by `simp`, since `Nat.repr` does not reduce in a module). `el-int-e` and `el-int-i` at 2 and 3 are covered by the static EL rules and not generated.
+
+**Consequences.** `owlRules` keeps its 127 rules and `owlELRules` its 152; rule names in `owlRulesFor g` are unique.
+
+- motivated_by:: [[decisions#Core, OWL and SHACL libraries are Lean modules]] {weight: primary}
+- motivated_by:: [[decisions#EL classification by fixed-length lists and certified subsumptions]]
+- introduced_by:: [[changes#add-list-rule-expansion]]
+
+## Recognized datatypes as a parameter of a separate interpretation
+
+`XsdInterp ds` extends `DInterp` with the value conditions of `ds`, and `DEntailsOver`, `RDFEntailsOver` and `RDFSEntailsOver ds` quantify over it; `DInterp` and the base relations do not change.
+
+**Context.** In RDF 1.2 Semantics D is a parameter of the entailment relations, and each W3C test names its own recognized datatypes. The existing theorems are statements at D₀ = `{xsd:string, rdf:langString, rdf:dirLangString}`.
+
+**Decision.** The `Over` relations are new statements beside the base ones. `RDFSEntails.over` (and the D and RDF forms) carry a base entailment to every `ds`, `.mono` carries an `Over` entailment to a larger `ds`, and `RDFEntailsOver.toRDFS` relates the regimes. Rejected: adding the datatypes to `DInterp`, which would change every existing theorem under its old name, and one fixed D₁ with all five types, which would prove a positive test only for a larger D than it states.
+
+**Consequences.** A positive result is stated for exactly the `ds` it needs, and a refutation over all five types refutes over every subset and over D₀. Nothing uses the new relations yet; `add-datatype-rules` adds rules and checking over them.
+
+- motivated_by:: [[constraints#RDF 1.2 RDF interpretations]] {weight: primary}
+- motivated_by:: [[decisions#Layered interpretations with a core]]
+- amends:: [[decisions#Three recognized datatypes with abstract values]] {note: "the Over relations recognize five more"}
+- introduced_by:: [[changes#add-d-entailment]]
+
+## Values only for the five recognized IRIs
+
+`Literal.dvalue?` matches the datatype IRI against the five recognized IRIs first and only then applies a lexical mapping, so `xsd:int` and the other derived integer types have no value, and an ill-typed `xsd:string` has none.
+
+**Context.** `Literal.value?` gives `"1"^^xsd:int` the value `.integer 1` and every `xsd:string` a value, with no lexical check. Through it, `vnorm` would equate `"1"^^xsd:int` with `"1"^^xsd:integer` although no type of `ds` recognizes `xsd:int`, and with `string ∈ ds` no `XsdInterp` would exist.
+
+**Decision.** `dvalue?` calls `DType.lexValue`: `parseInteger`, `parseDecimal`, `parseBoolean`, `DateTime.parse`, the mappings `value?` uses for the same IRIs, and for `xsd:string` the identity on `Xsd.isStringLexical`. It does not call `value?` itself, because `value?` finds the local name with `String.startsWith`, which the kernel of a Lean module cannot unfold, and the kernel proofs of the model need `dvalue?` to reduce. The test `dvalue?_eq_value?` proves the two agree on the five IRIs apart from the string check.
+
+**Consequences.** RDF 1.2 Semantics §7.1 constrains only literals of recognized datatypes, and so does `XsdInterp`.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]]
+- introduced_by:: [[changes#add-d-entailment]]
+
+## Value equality as a relation on literals
+
+`XsdInterp ds` states §7.1 for literals of `ds` as three fields: an ill-typed one denotes nothing, a well-typed one denotes, and two well-typed ones denote the same element exactly when their values are equal.
+
+**Context.** `DValue.num` ranges over all rationals. A value function `xsdVal : DValue → Dom`, as `strVal` is for strings, would need models to give `1/3`, which no decimal literal has, an injective value.
+
+**Decision.** `IL_xsd_none`, `IL_xsd_some` and `IL_xsd_eq` relate literals whose datatypes are in `ds` (`Literal.recognized ds`). The value space of `d` is the set of denotations of such literals whose values are in `d`'s space (`DValue.InSpace`, decided by `inSpace`). `XsdRDFConditions` puts it as `ICEXT(I(d))`, `XsdRDFSConditions` puts `I(d)` in `rdfs:Datatype`, and `XsdCore ds` collects the value and class conditions on a simple interpretation for rule proofs.
+
+**Consequences.** For these five datatypes every value has a lexical form, so the image of the lexical mapping is the value space and no value function is needed. The value space of a datatype does not depend on the rest of `ds` (`valueSpace_restrict`), which gives the `.mono` lemmas.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]]
+- introduced_by:: [[changes#add-d-entailment]]
+
+## Canonical literals as values
+
+`Literal.vcanon ds` maps a well-typed literal of `ds` to the canonical literal of its value, an integer-valued number to `xsd:integer` when `integer ∈ ds`; models interpret such literals as their canonical literals.
+
+**Context.** The small-model family has carrier `Term`, and the OWL model and the countermodel carrier are built on terms. A new carrier constructor for values would rebuild both.
+
+**Decision.** `dvalue?_vcanon` (the value is kept) and `vcanon_eq_iff` (equal canonical literals exactly for equal values, for literals of `ds`) rest on the round trips `parseInteger_canonical`, `parseDecimal_canonical`, `parseBoolean_canonical`, the new `DateTime.parse_canonical` and `parseDecimal_den` (every parsed decimal has a finite expansion). `Graph.vnorm ds` applies `vcanon` inside triple terms, and `XsdInterp.satisfies_vnorm` proves it keeps satisfaction. The small-model family gains the parameter field `ds`, default `[]`, under which it is definitionally the old model.
+
+**Consequences.** `Tests/Semantics/XsdModel.lean` builds an RDFS `XsdInterp` over the five datatypes and refutes `"1"^^xsd:integer ⊨ "2"^^xsd:integer` with kernel proofs. `add-datatype-rules` checks certificates on normalized graphs.
+
+- motivated_by:: [[decisions#Exact XSD values with proven canonical forms]] {weight: primary}
+- motivated_by:: [[decisions#Small models become free triple-term extensions]]
+- introduced_by:: [[changes#add-d-entailment]]
+
+## The dateTime canonical form keeps the timezone
+
+`DateTime.canonical` writes the fields as they are and the timezone as `Z` or `±hh:mm`, the canonical mapping of XSD 1.1, instead of shifting the value to UTC.
+
+**Context.** `DateTime` values keep their offset, and two values with different offsets are different values even when they are the same instant. The old form shifted to UTC through Hinnant's civil-from-days, so `parse` of it did not give the value back, and its inverse is out of reach of `omega`.
+
+**Decision.** `canonical` is `canonicalChars` on character lists; `parse` is split into `yearPart`, `fracPart`, `tzPart` and `build` with the same behaviour. `DateTime.parse_canonical` proves `parse s = some d → parse d.canonical = some d` from `parse_valid`, the 24:00:00 case included.
+
+**Consequences.** The SPARQL cast to `xsd:dateTime` keeps the offset, as XPath casting does: `"2026-01-01T10:00:00.50+02:00"` becomes `"2026-01-01T10:00:00.5+02:00"`, no longer `"2026-01-01T08:00:00.5Z"`. Comparison is unchanged, on the UTC timeline.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- amends:: [[decisions#Exact XSD values with proven canonical forms]] {note: "canonical dateTime keeps the offset"}
+- introduced_by:: [[changes#add-d-entailment]]
+
+## rdf:JSON stays unrecognized
+
+`rdf:JSON` is not among the recognized datatypes, and neither are `xsd:double` and `xsd:float`; the seven `rdf:JSON` W3C tests stay in the expected-not-run list.
+
+**Context.** `rdf:JSON` values hold numbers as `xsd:double` values. Canonical literals as values need a proven round trip from value to lexical form and back, and for doubles `canonicalDouble` is only tested.
+
+**Decision.** Recognize five datatypes with proven round trips. Rejected: modelling `rdf:JSON` values by their canonical text with the round trip assumed, an unproven step inside the trusted conditions.
+
+**Consequences.** A later change can add `rdf:JSON` with `xsd:double` once double round trips are proven.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: primary}
+- introduced_by:: [[changes#add-d-entailment]]
+
+## rdfsRules stays frozen
+
+`rdfsRules` and `rdfRules` do not change: every rule over recognized datatypes, the base-datatype position variants included, is only in `rdfRulesOver ds` and `rdfsRulesOver ds`.
+
+**Context.** `rulesDigest rdfsRules` is bound in the envelope of every recorded `rdfs` certificate, and through `owlRules = rdfsRules ++ owlRLRules` in every `owl` one. The completeness proofs of `add-rdfs-decision-procedure` are about the closure under `rdfsRules`.
+
+**Decision.** New rules go into the `Over` lists only. New `Guard` constructors do not change how the five existing guards render, so `rulesDigest` of `rdfsRules`, `rdfRules` and `owlRules` keep their values, pinned in `Tests/Cert/Envelope.lean`, `Tests/Entailment/Datatypes.lean` and `owl/OwlTests/Rules.lean`. Rejected: adding the position variants to `rdfsRules`, which would reject every recorded envelope with `envelope: rules digest mismatch` and reopen V1's proofs.
+
+**Consequences.** The default `rdf` and `rdfs` regimes keep the position simplification ([[simplifications#Datatype rules see asserted positions only]]). Switching the default to `rdfsRulesOver []` is a separate release step that re-binds the corpus.
+
+- motivated_by:: [[decisions#Rules digest from a canonical rendering]] {weight: primary}
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Over rule lists bind their own regime and digest
+
+A certificate checked with `--datatypes` binds the regime `<regime>+<ds>` (for example `rdfs+xsd:integer,xsd:decimal`) and `rulesDigest` of its `Over` rule list in its envelope.
+
+**Context.** `rdfRulesOver []` is `rdfRules` and `simpleRules` has no rules, so the digest alone cannot tell an `rdf` or `simple` certificate over `ds` from a base one, although they prove different theorems.
+
+**Decision.** The datatypes are written in `DType` order, each once (`DType.canon`), so the order of the names on the command line does not matter; the rule lists are generated over the same order. A base envelope checked with `--datatypes`, or an `Over` envelope checked without it, is rejected with `envelope: regime mismatch`.
+
+**Consequences.** The envelope says what the certificate proves: the `Over` relation and its `ds`.
+
+- motivated_by:: [[decisions#Rules digest from a canonical rendering]] {weight: primary}
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Checking modulo values by normalizing the graphs
+
+`checkQueryOver ds rules g q c` is `checkQuery rules (g.vnorm ds) (q.vnorm ds) c`; `checkQuery`, `Derives`, the certificate format and their proofs are unchanged.
+
+**Context.** Two literals with equal values, such as `"042"^^xsd:integer` and `"42"^^xsd:integer`, denote the same element of every `XsdInterp` recognizing `xsd:integer`, but `Derives` and the fact check are syntactic.
+
+**Decision.** `checkQueryOver_sound`, `checkQueryOver_sound_rdf` and `checkQueryOver_sound_d` follow from the generic soundness over a class (`Derives.satisfies_graph`), the soundness of the `Over` rule lists and `XsdInterp.satisfies_vnorm` on both graphs. Rejected: a value-aware base case of `Derives`, which would change every proof over it, and a "same value" rule, whose head would need a literal not in its body.
+
+**Consequences.** A certificate is about `g.vnorm ds`: its fact nodes may show `"42"` where the data says `"042"`, and it is checked only with `--datatypes`. The Elpi bridge saturates the normalized graph.
+
+- motivated_by:: [[decisions#Horn rules matched by the checker]] {weight: primary}
+- motivated_by:: [[decisions#Graph queries with instance mappings]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Datatype rules in every position
+
+GrdfD1 for each `d ∈ ds` types a well-typed literal of `d` in object and subject position and, under RDFS, inside a proposition; the three base datatypes get the same position variants in `rdfsRulesOver ds` for every `ds`.
+
+**Context.** RDF 1.2 Semantics applies rdfD1 to every literal that appears in a triple, triple terms included. Under RDFS every denoting triple term is typed `rdfs:Proposition` by the Grdfs14 rules, so rules on propositions reach every depth.
+
+**Decision.** `Guard.valueIn v d` holds for a literal whose datatype is `d` and whose lexical form has a value. The guard pins the datatype because it does not know `ds`: GrdfD1 for `d` is sound only on literals `ds` recognizes, and `"7"^^xsd:integer` is not recognized by `[decimal]`. `GrdfD1-decimal-of-integer` gives an `xsd:integer`-typed literal the type `xsd:decimal` when both are in `ds`. Rules are named `GrdfD1-value-<d>` with `-s`, `-in-s`, `-in-o` for the positions, and `GrdfD1-string-s`, `GrdfD1-langString-in-o`, … for the base datatypes. Soundness is proven against `XsdCore ds` (`rdfRulesOver_sound`, `rdfsRulesOver_sound`), and the base variants against `RDFSCore`.
+
+**Consequences.** Under RDFS over any `ds`, `[]` included, a literal inside a triple term is typed. The RDF regime has no proposition typing, so there it is not. A decimal literal with an integer value, such as `"1.0"^^xsd:decimal`, is not typed `xsd:integer`: an incompleteness, not a soundness issue.
+
+- motivated_by:: [[constraints#RDF 1.2 entailment patterns]] {weight: primary}
+- motivated_by:: [[decisions#Rules generated from Lean]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## New guards in the rendering, in Elpi and in Datalog
+
+`Guard.render` writes `valueIn(?v, <iri>)` and `containsIllTyped(<iri>, …, ?v)`; in Elpi `valueIn` is the lookup `rdf.is-val X K` and `containsIllTyped` is `fail`; in Datalog each is one predicate per datatype.
+
+**Context.** Rules are generated into Elpi from Lean, and guards are table lookups over flags of interned terms. `toDatalog` drops every guard while `shrink-trusted-base` (V2) has not landed.
+
+**Decision.** The rendering stays injective on guards, so `rulesDigest` distinguishes every rule list. The `valueIn` flags of a literal, one bit per recognized datatype, are computed by `Guard.check` when the literal is interned; rule heads reuse body terms, so no new literal appears during saturation. Clash rules are matched in Lean, so `containsIllTyped` is never an Elpi goal. With V2's guard export, `valueIn v d` is a predicate `valueIn_<d>/1` and `containsIllTyped ds v` a predicate `containsIllTyped_<ds>/1`, with facts for the terms `Guard.check` accepts (`Guard.datalogSymbol`).
+
+**Consequences.** The facts are computed by untrusted code; the checker re-decides every guard.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Ill-typed literals clash at any depth
+
+`containsIllTyped ds v` holds when a literal of a datatype in `ds` with no value occurs in `σ v` at any depth; the clash rules `d-clash-s`, `d-clash-p` and `d-clash-o` form `dClashRulesOver ds`.
+
+**Context.** RDF 1.2 Semantics §7.1 gives an ill-typed literal of a recognized datatype no denotation, and a triple term denotes only when its components do. The W3C test `malformed-literal` has its ill-typed `"c"^^xsd:integer` inside a triple term.
+
+**Decision.** `SimpleInterp.denote_illTyped` proves, by induction on the occurrence, that such a term denotes nothing, so a triple with it is false. `dClashRulesOver_sound` needs only that ill-typed literals of `ds` denote nothing (`IllTypedNone`, implied by `XsdCore ds`). `checkClash_sound_over_d`, `_rdf` and `_rdfs` (the last with `rdfsClashRules ++ dClashRulesOver ds`) give `¬ ∃ I : XsdInterp ds, C I ∧ I.Satisfies g`. Rejected: a clash on the object only, as `dClashString` does, which would not certify `malformed-literal`.
+
+**Consequences.** `leanrdf-check --datatypes` checks clash certificates under `simple` and `rdf` as well as `rdfs`.
+
+- motivated_by:: [[constraints#Ill-typed literals have no denotation]] {weight: primary}
+- motivated_by:: [[decisions#Clash rules are a separate rule kind]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## The suite runner reads the recognized datatypes
+
+The W3C semantics suite runner reads each test's recognized datatypes from the sixth column of `index.txt` and checks over them; only the seven `rdf:JSON` tests stay skipped.
+
+**Context.** `opaque-literal` needs `xsd:integer` to equate `"042"` and `"42"`, and `malformed-literal`, whose result is `false`, needs it to make the graph inconsistent.
+
+**Decision.** A positive test with a non-empty `ds` saturates and certifies the normalized graphs under the regime's rules over `ds` and is decided by `checkQueryOver ds`. A test whose result is `false` passes when a clash certificate found in the saturation is accepted under the regime's clash rules over `ds`. Tests with an empty `ds` run as before.
+
+**Consequences.** The suite runs 17 positive, 4 negative and 1 inconsistency test, and skips the 7 `json-*` tests.
+
+- motivated_by:: [[constraints#RDF 1.2 semantics test suite]] {weight: primary}
+- motivated_by:: [[decisions#The W3C semantics suite in the bridge package]]
+- introduced_by:: [[changes#add-datatype-rules]]
+
+## Literal kinds depend on the recognized datatypes
+
+`kindOfLitOver ds` and `litNormalOver ds` read a literal's kind from its value when its datatype is in `ds`; for `ds = []` they are `kindOfLit` and `litNormal` by definition.
+
+**Context.** Under D₀, `"042"^^xsd:integer` denotes itself in `Presentation.dinterp` and has kind `otherLit`. Over `[integer]` it denotes the value 42, the same element as `"42"^^xsd:integer`.
+
+**Decision.** `SortKind` gains `integer` (every integer value, of `xsd:integer` or `xsd:decimal`), `decimal`, `boolean` and `dateTime`. For a literal of a datatype in `ds` the kind comes from `Literal.dvalue?`, and it is a value only when it is its own `vcanon ds`; a literal that is not gets sort 0, as a literal whose tag is not lowercase does. `Presentation.WellFormedOver ds` checks kind purity with them, and `WellFormed` is `WellFormedOver []`. The value kinds get default sorts (`intSort`, `decSort`, `boolSort`, `dtSort`), checked only over a `ds` that uses them. Rejected: changing `kindOfLit` and `litNormal` themselves, which would change the meaning of recorded presentations and the statements behind `checkCountermodel_sound_*`.
+
+**Consequences.** Every recorded countermodel reads with `datatypes = []` and keeps its verdict; V1's completeness proof about `checkCountermodel` stands.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]] {weight: primary}
+- motivated_by:: [[decisions#Sort-level conditions with lifting lemmas]]
+- introduced_by:: [[changes#add-datatype-countermodels]]
+
+## Countermodels over recognized datatypes
+
+`checkCountermodelOver ds` checks a presentation as a countermodel over the recognized datatypes `ds`, and its acceptance proves `¬ DEntailsOver`, `¬ RDFEntailsOver` or `¬ RDFSEntailsOver ds`.
+
+**Context.** After `add-d-entailment` and `add-datatype-rules`, entailment over `ds` could be proven but not refuted, and a model over D₀ need not identify `"042"` and `"42"`.
+
+**Decision.** `Presentation.dinterpOver ds hw : XsdInterp ds` sets `IL l := some (lit (vcanon ds l))` on well-typed literals of `ds` and `none` on ill-typed ones; its three `IL_xsd_*` fields follow from `dvalue?_vcanon` and `vcanon_eq_iff`. The checker adds two sort-level conditions with lifting lemmas: the class of each `d ∈ ds` is exactly the sorts of the kinds of its value space (`xsd:decimal` covers `integer` and `decimal`), carried to elements by kind purity (`kind_value_iff`), and under RDFS each `d` is an `rdfs:Datatype`. `checkCountermodelOver_sound_simple`, `_rdf`, `_rdfs` and `checkCountermodelOver_consistent` are axiom-clean; `checkCountermodel` and its theorems are unchanged. Rejected: checking over D₀ and reporting over `ds`, which can refute an entailment that holds over `[integer]`.
+
+**Consequences.** `leanrdf-check --datatypes` checks countermodels too, and the REFUTED verdict names `ds`.
+
+- motivated_by:: [[decisions#Sort-level conditions with lifting lemmas]] {weight: primary}
+- amends:: [[decisions#REFUTED is relative to the recognized datatypes]] {note: "a REFUTED verdict names the ds it was checked over"}
+- introduced_by:: [[changes#add-datatype-countermodels]]
+
+## The finder works on normalized graphs
+
+`findCountermodelOver ds` runs on `g.vnorm ds` and `q.vnorm ds`, under the regime's rules over `ds`, and gives every literal of the normalized query its own sort.
+
+**Context.** Literals with equal values must share one element, and a query literal that falls into a default sort inherits the facts of that sort's representative.
+
+**Decision.** Normalizing first makes literals with equal values one canonical literal with one sort. `Canonical.repTriplesOver ds` adds a representative of each value kind of `ds` and every denoting literal of the normalized query; `Canonical.buildOver ds` assigns sorts with `kindOfLitOver ds`. For `ds = []` both are the base `repTriples` and `build`, so recorded finder output does not change. The finder stays untrusted: a candidate it builds wrongly is rejected, and the verdict is UNKNOWN.
+
+**Consequences.** The W3C suite runner runs every test over its `ds`; `opaque-literal` over `[integer]` is never refuted.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- introduced_by:: [[changes#add-datatype-countermodels]]
+
+
+## Comparison guards over exact values
+
+`Guard.valueCompare op a b` compares the values of two variables or literals: `DValue.Lt` for the orders, equality of values for `eq` and `ne`, and nothing when a side has no value.
+
+**Context.** Policy decisions need conditions such as "age ≥ 18" or "expires before". `XsdValue.compare?` promotes to floats for `double`, which is not proven, and lexical forms differ for equal values (`"18.0"^^xsd:decimal`, `"18"^^xsd:integer`).
+
+**Decision.** `DValue.Lt` orders numbers as `Rat`, booleans with `false < true`, strings by code point and `dateTime` values by `DateTime.Lt`, a transcription of the XSD 1.1 partial order: before on the timeline for every offset in −14:00 … +14:00 a missing timezone may take. `DValue.compare?` decides it, and `DValue.compare?_spec` and `DateTime.compare?_spec` prove agreement. Two `dateTime` values at the same instant with different timezones are XSD-equal but distinct values; `compare?` gives `none` for them, so `le`, `eq` and `ge` reject them (an incompleteness, never unsound). `Guard.check` uses `compare?`, and `Guard.check_sound` covers it; `Guard.valueCompare_denote` gives the meaning in an interpretation recognizing the compared literals, and `checkQueryOver_sound_with` puts domain rules next to `rdfsRulesOver ds`. Rejected: reusing `XsdValue.compare?`, and comparing lexical forms.
+
+**Consequences.** No rule of `rdfRulesOver` or `rdfsRulesOver` uses the guard; it is for domain rules and policies. The rendering `valueCompare(<op>, <arg>, <arg>)` gives rules with comparisons their own digest; the digests of the base rule lists are unchanged.
+
+- motivated_by:: [[constraints#XSD datatypes]] {weight: primary}
+- motivated_by:: [[decisions#Exact XSD values with proven canonical forms]]
+- introduced_by:: [[changes#add-value-comparison-guards]]
+
+## Comparison facts precomputed outside Elpi
+
+In Elpi, `valueCompare op` is the lookup `rdf.cmp-<op> X Y`, answered from the values of the interned literals, which the saturation computes only when a rule of the list compares values.
+
+**Context.** lean-elpi's `cmp_term` orders only numbers and strings, so Elpi cannot order rationals or dates. Rule heads reuse body terms, so the literals of a closure are those of the input and of the rules.
+
+**Decision.** When a rule of the list has a comparison guard, the closure keeps the value of every interned literal that has one (`Closure.vals`, linear in the literals), and the builtins `rdf.cmp-<op>` decide a pair with `DValue.compare?` when Elpi asks. This is the relation of the pairwise table the design describes, without its quadratic size, and it covers `ne` across kinds. A literal argument of the guard is a rule constant. Once `shrink-trusted-base` (V2) exports guards, `valueCompare op` becomes a binary Datalog predicate `valueCompare_<op>/2`; until then `toDatalog` drops it with the other guards.
+
+**Consequences.** The facts are untrusted; the checker re-decides every guard.
+
+- motivated_by:: [[constraints#cmp_term orders only numbers and strings]] {weight: primary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]]
+- introduced_by:: [[changes#add-value-comparison-guards]]
+
+## Citations live beside the certificate
+
+A memory certificate is a certificate and a list of citations, `(node id, eid)` pairs stored in the version-2 envelope. The core `Node` and checker stay unchanged.
+
+**Context.** A certificate's `fact` nodes are triples of the graph and carry no provenance, so nobody could say which statement records a certified conclusion rests on.
+
+**Decision.** `Citation` and `MemCert` live in `LeanRDFStatements.Memory`, and the envelope's `citations` field holds them on disk. `checkCitation` accepts a citation when its eid names a record live in the view and its node is a `fact` node whose conclusion is the record's base triple. Rejected: a `cites : Option Nat` field on `Node`, which would change the data type every checker theorem and every certificate producer uses.
+
+**Consequences.** Citations are checked by a separate function whose soundness is about the store (`checkMem_cites`), not about derivations. A version-1 certificate is a memory certificate without citations.
+
+- motivated_by:: [[decisions#Own certificate format with a Datalog export]] {weight: primary}
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary}
+- motivated_by:: [[concepts#Citation]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Memory checks run on the export
+
+`checkMem rules sg v q mc` checks the citations, then runs `checkQuery` on `sg.toRDF v`. An accepted check is entailment by the view's export, with no new semantics of statement graphs.
+
+**Context.** The export is already the RDF meaning of a view, and it is strict RDF 1.2.
+
+**Decision.** `checkMem_sound`, `_rdf` and `_simple` are the core theorems applied to the export graph. `checkMemRDF_sound` carries the result to an exported file: `decode v g = .ok sg` makes `sg.toRDF v` and `g` have the same members (`toRDF_decode`), and entailment depends only on membership (`rdfsEntails_congr`). Rejected: interpreting records directly, which would duplicate the export and need its own soundness proof.
+
+**Consequences.** A certificate is bound to one view: the envelope's `export` digest is the digest of `sg.toRDF v`, so a certificate issued in one view is rejected in another whose export differs, even when `impact` says it holds; the producer reissues it.
+
+- motivated_by:: [[decisions#Assertion is derived from a view]] {weight: primary}
+- motivated_by:: [[decisions#Reifier export is primary]] {weight: secondary}
+- motivated_by:: [[decisions#Exact decoder and the reserved names]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Strict citations make impact exact
+
+A certificate is strict when every `fact` node is cited by a live record or is a reifying or clock triple. For strict certificates, `impact v₁ v₂` is exact in both directions.
+
+**Context.** An agent that corrects a record has to revisit the conclusions that rested on it, and only those.
+
+**Decision.** `impact sg v₁ v₂ cs` returns the certificates with a citation whose record is live in `v₁` and not in `v₂`. `unimpacted_checks` proves a strict certificate accepted in `v₁` and not impacted is accepted in `v₂`, through `checkCert_congr` (the checker reads the graph only through `fact` membership) and `mem_toRDF`; `impacted_rejected` proves the converse. Strictness is per node: a node is strict through a citation of its own id. Rejected: re-checking every certificate, which gives no reason, and impact for non-strict certificates, which would be a heuristic.
+
+**Consequences.** Non-strict certificates, such as oxilite's, are still checked and reported as `impact: unknown`. The compiled test driver compares impact with re-checking on every store of at most three records.
+
+- motivated_by:: [[decisions#Assertion is derived from a view]] {weight: primary}
+- motivated_by:: [[concepts#Citation]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Memory in the statements package, its command in check
+
+The memory library is `LeanRDFStatements.Memory` in `leanrdf-statements`, which still requires only the core. The command line is in `leanrdf-check`, which now requires `leanrdf-statements`.
+
+**Context.** Statement graphs should be usable without the OWL rules, and the trusted checking tool should stay one small executable.
+
+**Decision.** `leanrdf-check --statements FILE.jsonl --view VIEW` runs `checkMemRegime` under any regime, and `leanrdf-check impact` reports `impacted`, `holds`, `unknown` or `rejected` per certificate. `leanrdf-elpi` also requires `leanrdf-statements`, for `memCertificate`. Rejected: a new package for one module, and the library in `check/`.
+
+**Consequences.** `leanrdf-check` still has no Elpi. Projects that require `leanrdf-check` or `leanrdf-elpi` by path run `lake update` once.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: secondary}
+- introduced_by:: [[changes#add-proof-carrying-memory]]
+
+## Applicability is entailment of a match pattern
+
+A policy rule applies to a request when the decision graph RDFS-entails its match pattern: nine triples with blank nodes for the rule and its four classes.
+
+**Context.** A guard needs "this rule applies" to mean something the existing checkers can prove.
+
+**Decision.** `Applies G K R := G.RDFSEntails (pattern K R)` and `Allowed G R := Applies G .permission R ∧ ¬ Applies G .prohibition R`. Class hierarchies come from `rdfs9` and `rdfs11`. Rejected: a semantics of policies of its own, whose decisions would be about a definition only this project uses.
+
+**Consequences.** The checker, the countermodel checker and their soundness apply unchanged; a certificate's instance mapping names the rule that matched.
+
+- motivated_by:: [[decisions#Graph queries with instance mappings]] {weight: primary}
+- motivated_by:: [[constraints#Entailed blank nodes are existential]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Absence by countermodel, not by query
+
+PERMIT needs a countermodel for the prohibition pattern: a finite RDFS model of the decision graph in which no prohibition matches.
+
+**Context.** "No prohibition was derived" is not "no prohibition applies" without a completeness theorem for the rule set.
+
+**Decision.** `acceptAbsence` runs `checkCountermodel .rdfs`, so a PERMIT gives `¬ Applies G .prohibition R` and, because the model satisfies the graph, `permit_consistent`. Rejected: an empty SPARQL answer over a certified closure, which is "not derived".
+
+**Consequences.** Every PERMIT costs a countermodel check; the pruned query search keeps it fast for policy patterns.
+
+- motivated_by:: [[decisions#Demo never claims non-entailment]] {weight: primary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Prohibition overrides permission
+
+`decide` checks a clash first, then a prohibition certificate, and only then a permit. Any other combination of evidence is NOT DECIDED.
+
+**Context.** Agent guards must refuse when in doubt, and RDFS gives no notion of the most specific rule.
+
+**Decision.** `decideOn` is an if-chain: clash → INCONSISTENT, prohibition certificate → DENY, permission certificate and absence countermodel → PERMIT. Rejected: permission overrides, and most-specific-wins.
+
+**Consequences.** The order matters only for inconsistent evidence, since a prohibition certificate and an absence countermodel cannot both be accepted; DENY is then the safe answer.
+
+- motivated_by:: [[decisions#Demo never claims non-entailment]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Classes, not individuals, in rules
+
+Every rule property names a class; a grant to one agent uses a class with one member.
+
+**Context.** Allowing individuals or classes per property would need sixteen patterns per kind.
+
+**Decision.** One pattern per rule kind, typed with `rdf:type`. The ODRL mapping turns a party into a singleton class. Rejected: individuals and classes both.
+
+**Consequences.** A decision needs one certificate and one countermodel.
+
+- motivated_by:: [[decisions#Graph queries with instance mappings]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Purpose is the only constraint until datatypes
+
+As first written, the only policy constraint was `pol:purpose`, a class the request's purpose must belong to, with numeric and temporal constraints left for the datatype work.
+
+**Context.** Before O1d there was no proven comparison of literal values.
+
+**Decision.** `pol:AnyPurpose` types every request's purpose, so a rule with it matches any purpose. The purpose is still the only constraint on the request itself.
+
+**Consequences.** Superseded for attribute conditions by value classes once O1d landed.
+
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Value classes as computed facts
+
+A value class names the subjects whose asserted value on a property compares to a constant; the decision graph adds `x rdf:type C` for each of them.
+
+**Context.** Policies need conditions such as "clearance at least 3" or "valid until after a date", and O1d gives comparison guards over exact values.
+
+**Decision.** `valueFacts` evaluates `Guard.valueCompare op (var v) (lit c)` on every asserted `x p o` of a value class, and `decisionGraph = B ∪ valueFacts B`; `mem_valueFacts` states the meaning. Rules name the class like any other, so patterns and theorems are unchanged. Rejected: domain rules under `checkQueryOver_sound_with`, since PERMIT would need datatype countermodels (O1c) that have not landed; and comparisons in patterns, which RDFS cannot express.
+
+**Consequences.** Value classes read asserted triples only, part of [[simplifications#Policy constraints limited to purpose classes and value classes]].
+
+- motivated_by:: [[decisions#Comparison guards over exact values]] {weight: primary}
+- supersedes:: [[decisions#Purpose is the only constraint until datatypes]] {reason: "O1d comparison guards landed"}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Well-formed policies by SHACL
+
+The policy base is validated with the proven SHACL validator before any decision: one IRI per rule property, a known operator and a literal value per value class.
+
+**Context.** With several values per property the existential pattern would become a disjunction, and a `rdfs:subPropertyOf` axiom could add values by entailment.
+
+**Decision.** `policy/policy-shapes.ttl` with `checkPolicies` (`checkPolicies_conforms`); the shapes also forbid `pol:` properties as subject or object of `rdfs:subPropertyOf`. A value constant without a value is an input error.
+
+**Consequences.** A malformed base is exit 3 with the SHACL report.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Data cannot mention the policy vocabulary
+
+`leanrdf-policy` rejects data that mentions any `pol:` IRI, so data written by an agent cannot grant it a tool call.
+
+**Context.** The data is often written by the agent the guard is for; `ex:mine a pol:Permission` in it would be a self-grant.
+
+**Decision.** `polMentions data` must be empty (exit 3 naming the triple). With the subPropertyOf ban, no data triple can entail a `pol:` triple.
+
+**Consequences.** Rules and value classes come only from the validated policy base.
+
+- motivated_by:: [[decisions#Prohibition overrides permission]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## Decisions within the fragment
+
+`findEvidence` takes its evidence from `leanrdf-decide`'s decision procedure, and `decideAuto` decides on it; in V1's fragment the decision is total.
+
+**Context.** A guard that refuses because its finder was weak is safe but not useful; V1 is complete on a stated fragment.
+
+**Decision.** `decideAuto G R := decideOn G R (findEvidence G R)`, so its soundness is that of `decide`. `decideAuto_total` and `allowed_iff_permit` follow from `decideEntailment_complete` and the soundness theorems. Rejected: a search command in `leanrdf-policy`; the guard runs `leanrdf-decide --evidence` as its finder.
+
+**Consequences.** In the fragment, NOT DECIDED means that no rule applies.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- motivated_by:: [[decisions#Completeness relative to a decidable fragment]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## A pruned query search in the countermodel checker
+
+`countermodelFailure` drops a partial assignment as soon as a query triple whose blank nodes are all assigned is false, proven equal to the full search.
+
+**Context.** The prohibition pattern has five blank nodes; over a 62-sort model the full search took over two minutes for one permit.
+
+**Decision.** `firstAssignmentP` prunes with `queryOK` in the same order; `firstAssignmentP_eq` and `firstAssignmentP_query` make `countermodelFailure_eq_spec` hold unchanged. Rejected: a smaller finder model only, which leaves large data slow.
+
+**Consequences.** The same check runs in 0.06 s; every countermodel theorem and recorded countermodel is unchanged.
+
+- motivated_by:: [[decisions#Exhaustive sort search for the query]] {weight: primary, note: "refines it: the same order, pruned"}
+- introduced_by:: [[changes#add-policy-decisions]]
+
+## A policy package
+
+Policy decisions live in a new package, `policy/` (`leanrdf-policy`), requiring `leanrdf`, `leanrdf-shacl`, `leanrdf-check` and `leanrdf-decide`, none with Elpi.
+
+**Context.** Decisions need the SHACL validator, the checker's input handling and V1's decision procedure, but no write gate.
+
+**Decision.** One package with the library, the command `leanrdf-policy decide | patterns | graph` and its tests. Rejected: adding it to `leanrdf-gate`, since a decision is not a write.
+
+**Consequences.** CI builds it and checks that its manifest has no lean-elpi.
+
+- motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
+- motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
+- introduced_by:: [[changes#add-policy-decisions]]

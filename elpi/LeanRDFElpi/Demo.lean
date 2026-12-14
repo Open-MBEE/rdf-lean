@@ -36,23 +36,31 @@ inductive Profile
 
 def Profile.name : Profile → String | .rdfs => "rdfs" | .owl => "owl"
 
-def Profile.rules : Profile → List Rule
-  | .rdfs => RDFS.rdfsRules
-  | .owl => Owl.owlRules
+-- @tg: implements:: [[openspec:elpi-bridge#Expanded rule lists]]
+/-- The rules the demo reasons with on the data `g`: under OWL, the static rules and the list
+rules expanded for the lists of `g`. -/
+def Profile.rules : Profile → Graph → List Rule
+  | .rdfs, _ => RDFS.rdfsRules
+  | .owl, g => Owl.owlRulesFor g
 
-def Profile.clashRules : Profile → List ClashRule
-  | .rdfs => rdfsClashRules
-  | .owl => Owl.owlClashRules
+def Profile.clashRules : Profile → Graph → List ClashRule
+  | .rdfs, _ => rdfsClashRules
+  | .owl, g => Owl.owlClashRulesFor g
+
+/-- The digest of the profile's rule system, the one `leanrdf-check` verifies. -/
+def Profile.digest : Profile → String
+  | .rdfs => rulesDigest RDFS.rdfsRules
+  | .owl => Owl.owlRulesDigest
 
 /-- The theorem an accepted query certificate stands for. -/
 def Profile.theorem : Profile → String
   | .rdfs => "checkQuery_sound"
-  | .owl => "Derives.owl_sound_graph"
+  | .owl => "Derives.owlFor_sound_graph"
 
 /-- The theorem an accepted clash certificate stands for. -/
 def Profile.clashTheorem : Profile → String
   | .rdfs => "checkClash_sound_rdfs"
-  | .owl => "checkClash_sound_owl"
+  | .owl => "checkClash_sound_owlFor"
 
 /-- Command-line arguments. -/
 structure Args where
@@ -112,7 +120,7 @@ def verdict (g q : Graph) (c : Certificate) (rules : List Rule := RDFS.rdfsRules
 /-- Bind a certificate to its data, query and rules (version 2). -/
 private def bind (g q : Graph) (a : Args) (thm : String) (c : Certificate) :
     ExceptT (UInt32 × String) IO Certificate := do
-  match Envelope.build g q a.profile.name a.profile.rules a.profile.name thm ("leanrdf-elpi " ++ release) with
+  match Envelope.buildDigest g q a.profile.name a.profile.digest a.profile.name thm ("leanrdf-elpi " ++ release) with
   | .ok e => return { c with version := 2, envelope := some e }
   | .error e => throw (3, s!"cannot digest the input: {e}")
 
@@ -122,11 +130,11 @@ rejected clash certificate (exit 2); `none` means no clash was found, which is n
 consistency. -/
 def clashVerdict (g : Graph) (a : Args) (closure : Closure) (out : String) :
     ExceptT (UInt32 × String) IO (Option (UInt32 × String)) := do
-  let cert ← match clashCertificate closure a.profile.clashRules with
+  let cert ← match clashCertificate closure (a.profile.clashRules g) with
     | .ok none => return none
     | .ok (some c) => pure c
     | .error e => throw (2, out ++ s!"clash search failed: {e}")
-  match checkClash a.profile.rules a.profile.clashRules g cert with
+  match checkClash (a.profile.rules g) (a.profile.clashRules g) g cert with
   | .error e => return some (2, out ++ s!"Verdict: CLASH CERTIFICATE REJECTED: {e}")
   | .ok () =>
     let mut out := out
@@ -138,7 +146,7 @@ def clashVerdict (g : Graph) (a : Args) (closure : Closure) (out : String) :
       let c2 ← bind g (Graph.ofList []) a a.profile.clashTheorem cert
       IO.FS.writeFile p c2.render
       out := out ++ s!"Clash certificate written to {p}\n"
-    let model := if a.profile == .owl then "OWL model" else "RDFS model with well-typed strings"
+    let model := if a.profile == .owl then "OWL model" else "RDFS model"
     out := out ++ s!"Verdict: INCONSISTENT. The verified checker accepted the clash: by {a.profile.clashTheorem}, the data has no {model}, so every query follows from it. No entailment is reported."
     return some (4, out)
 
@@ -174,7 +182,7 @@ def run (a : Args) : IO (UInt32 × String) := do
   let r ← (do
     let g ← readGraph "data" a.data
     let q ← readGraph "query" a.query
-    let rules := a.profile.rules
+    let rules := a.profile.rules g
     let mut out := s!"LeanRDF: {g.size} data triples, {q.size} query triples\n"
     let engine ← match program rules with
       | .ok e => pure e
@@ -188,6 +196,9 @@ def run (a : Args) : IO (UInt32 × String) := do
     let implicit := if closure.mode == .implicit then
       " (the rdfs5 and rdfs11 pairs are left implicit and derived for the query)" else ""
     out := out ++ s!"Elpi closure under {rules.length} rules: {closure.size} triples{implicit}\n"
+    if a.profile == .owl then
+      let k := Owl.skippedListLengthsText g
+      unless k.isEmpty do out := out ++ s!"List rules: {k}\n"
     if let some (code, report) ← clashVerdict g a closure out then throw (code, report)
     let cert ← match certify closure q with
       | .ok c => pure c

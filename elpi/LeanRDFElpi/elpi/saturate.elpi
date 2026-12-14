@@ -16,6 +16,7 @@
 %   pred rdf.is-str  i:int.                        % an xsd:string literal
 %   pred rdf.is-lang i:int.                        % a language-tagged literal
 %   pred rdf.is-dirlang i:int.                     % a directional language-tagged literal
+%   pred rdf.is-val i:int, i:int.                  % a well-typed literal of datatype number K
 %
 %
 % The rule clauses rdf.step K R are generated from the Lean rule list

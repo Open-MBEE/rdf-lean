@@ -1,5 +1,7 @@
 module
 public import Std.Data.HashMap
+public import LeanRDF.Core.Rfc3987
+public import LeanRDF.Core.Bcp47
 
 @[expose] public section
 
@@ -58,8 +60,9 @@ def isAbsoluteIRI (s : String) : Bool := Id.run do
     p := String.Pos.Raw.next s p
   return false
 
-/-- An IRI the canonical serializer can write: absolute, with no character `IRIREF` forbids. -/
-def isWritableIRI (s : String) : Bool := isAbsoluteIRI s && !s.any iriForbidden
+/-- An IRI the canonical serializer can write: an RFC 3987 IRI (§2.2), with no character
+`IRIREF` forbids. -/
+def isWritableIRI (s : String) : Bool := Rfc3987.isAbsoluteIri s && !s.any iriForbidden
 
 /-- A `BLANK_NODE_LABEL` after `_:` (RDF 1.1 N-Triples §7, production [141s]), with `:`
 excluded as in `isPNCharsU`. -/
@@ -70,14 +73,9 @@ def isBlankNodeLabel (s : String) : Bool :=
     (isPNCharsU c || c.isDigit) && rest.all (fun d => isPNChars d || d == '.') &&
       (rest.isEmpty || rest.getLast? != some '.')
 
-/-- A `LANGTAG` after `@` (RDF 1.2 N-Triples §5.3, production [15]; BCP 47 §2.2.9):
-`[a-zA-Z]{1,8} ('-' [a-zA-Z0-9]{1,8})*`. -/
-def isLangTag (s : String) : Bool :=
-  match s.splitOn "-" with
-  | [] => false
-  | first :: subtags =>
-    !first.isEmpty && first.length ≤ 8 && first.all Char.isAlpha &&
-      subtags.all (fun t => !t.isEmpty && t.length ≤ 8 && t.all Char.isAlphanum)
+/-- A language tag the serializer can write: well-formed by BCP 47 §2.1 (RDF 1.2 Concepts
+§3.4), which also fits the `LANGTAG` production [15] of RDF 1.2 N-Triples §5.3. -/
+def isLangTag (s : String) : Bool := Bcp47.isWellFormed s
 
 /-! ## Parser input -/
 

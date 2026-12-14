@@ -49,4 +49,29 @@ private def wrong : Certificate :=
 #guard rulesDigest rdfsRules != rulesDigest (rdfsRules.take (rdfsRules.length - 1))
 #guard rulesDigest rdfsRules == rulesDigest rdfsRules
 
+-- @tg: verifies:: [[openspec:rdfs-entailment#Value guards#New guards have their own rendering]] {level: unit}
+/- The eight guard kinds render pairwise differently, and the five base guards as before. -/
+private def guardLines : List String :=
+  [Guard.containerMembership "l", .stringLiteral "l", .langLiteral "l", .dirLangLiteral "l",
+    .illTypedString "l", .valueIn "l" .integer, .valueIn "l" .decimal,
+    .containsIllTyped [.integer] "l",
+    .valueCompare .ge (.var "l") (.lit (.typed "18" Xsd.DType.integer.iri)),
+    .valueCompare .gt (.var "l") (.lit (.typed "18" Xsd.DType.integer.iri)),
+    .valueCompare .ge (.lit (.typed "18" Xsd.DType.integer.iri)) (.var "l"),
+    .valueCompare .ge (.var "l") (.var "m")].map Guard.render
+#guard guardLines.Nodup
+#guard guardLines.take 5 == ["containerMembership(?l)", "stringLiteral(?l)", "langLiteral(?l)",
+  "dirLangLiteral(?l)", "illTypedString(?l)"]
+#guard guardLines.drop 5 == ["valueIn(?l, <http://www.w3.org/2001/XMLSchema#integer>)",
+  "valueIn(?l, <http://www.w3.org/2001/XMLSchema#decimal>)",
+  "containsIllTyped(<http://www.w3.org/2001/XMLSchema#integer>, ?l)",
+  "valueCompare(ge, ?l, \"18\"^^<http://www.w3.org/2001/XMLSchema#integer>)",
+  "valueCompare(gt, ?l, \"18\"^^<http://www.w3.org/2001/XMLSchema#integer>)",
+  "valueCompare(ge, \"18\"^^<http://www.w3.org/2001/XMLSchema#integer>, ?l)",
+  "valueCompare(ge, ?l, ?m)"]
+
+-- The rules digests of the base regimes are those bound in the recorded envelopes.
+#guard rulesDigest rdfsRules == "sha256:3f141744e87a45ff3f53143c7ec7108de3bd0f6393c030b72d5b1bb1c3a3e9d0"
+#guard rulesDigest rdfRules == "sha256:ead120fbbb4803fc2bed88bef7e8a4f0e2cd3d31e5587ab94d8c3d78c85e57e2"
+
 end LeanRDF.Tests.CertEnvelope

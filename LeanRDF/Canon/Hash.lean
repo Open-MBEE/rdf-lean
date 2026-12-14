@@ -2,6 +2,7 @@ module
 public import Std.Data.HashMap
 public import Lean.Data.PersistentHashMap
 public import LeanRDF.Core.Dataset
+public import LeanRDF.Canon.Label
 public import LeanRDF.Parse.NTriples.Serializer
 public import LeanRDF.Text.Hash
 public import LeanRDF.Canon.Sha256
@@ -62,6 +63,152 @@ def quadWith (lab : BlankNode → String) (q : Quad) : String :=
 def sortStrings (l : List String) : List String :=
   l.mergeSort (fun a b => decide (a ≤ b))
 
+/-! ## Sorting and renaming
+
+Two facts the canonicity theorems rest on: sorting forgets the order of its input
+(`sortStrings_perm`), and serializing a renamed term with labels `lab` is serializing the term
+with labels `lab ∘ f` (`termWith_renameBNodes`, `quadWith_renameBNodes`). -/
+
+/-- Two permuted lists, both sorted by a relation that is antisymmetric on them, are equal. -/
+theorem eq_of_perm_of_pairwise {α : Type} {R : α → α → Prop} {l₁ l₂ : List α}
+    (hp : l₁.Perm l₂) (h₁ : l₁.Pairwise R) (h₂ : l₂.Pairwise R)
+    (hanti : ∀ a ∈ l₁, ∀ b ∈ l₁, R a b → R b a → a = b) : l₁ = l₂ := by
+  induction l₁ generalizing l₂ with
+  | nil => exact List.Perm.nil_eq hp
+  | cons a l ih =>
+    cases l₂ with
+    | nil => exact absurd hp (by simp)
+    | cons b m =>
+      rw [List.pairwise_cons] at h₁ h₂
+      have hab : a = b := by
+        by_cases e : a = b
+        · exact e
+        have ha : a ∈ m := by
+          rcases List.mem_cons.1 (hp.mem_iff.1 List.mem_cons_self) with h | h
+          · exact absurd h e
+          · exact h
+        have hb : b ∈ l := by
+          rcases List.mem_cons.1 (hp.mem_iff.2 List.mem_cons_self) with h | h
+          · exact absurd h.symm e
+          · exact h
+        exact hanti a List.mem_cons_self b (List.mem_cons_of_mem _ hb) (h₁.1 b hb) (h₂.1 a ha)
+      subst hab
+      rw [ih (List.Perm.cons_inv hp) h₁.2 h₂.2
+        (fun x hx y hy => hanti x (List.mem_cons_of_mem _ hx) y (List.mem_cons_of_mem _ hy))]
+
+theorem string_le_trans (a b c : String) :
+    decide (a ≤ b) = true → decide (b ≤ c) = true → decide (a ≤ c) = true := by
+  simp only [decide_eq_true_eq]; exact Std.le_trans
+
+theorem string_le_total (a b : String) : (decide (a ≤ b) || decide (b ≤ a)) = true := by
+  simp only [Bool.or_eq_true, decide_eq_true_eq]; exact Std.le_total
+
+/-- A list sorted by `key` in code-point order: every element's key is at most the keys after it. -/
+theorem pairwise_mergeSort_key {α : Type} (key : α → String) (l : List α) :
+    (l.mergeSort fun a b => decide (key a ≤ key b)).Pairwise
+      (fun a b => decide (key a ≤ key b) = true) :=
+  List.pairwise_mergeSort (fun a b c => string_le_trans (key a) (key b) (key c))
+    (fun a b => string_le_total (key a) (key b)) l
+
+/-- Sorting by a key that is injective on the list does not depend on the order of the list. -/
+theorem mergeSort_key_perm {α : Type} (key : α → String) {l₁ l₂ : List α} (h : l₁.Perm l₂)
+    (hk : ∀ a ∈ l₁, ∀ b ∈ l₁, key a = key b → a = b) :
+    l₁.mergeSort (fun a b => decide (key a ≤ key b)) =
+      l₂.mergeSort (fun a b => decide (key a ≤ key b)) :=
+  eq_of_perm_of_pairwise (((List.mergeSort_perm _ _).trans h).trans (List.mergeSort_perm _ _).symm)
+    (pairwise_mergeSort_key key _) (pairwise_mergeSort_key key _)
+    (fun a ha b hb h1 h2 => hk a ((List.mergeSort_perm _ _).mem_iff.1 ha) b
+      ((List.mergeSort_perm _ _).mem_iff.1 hb)
+      (Std.le_antisymm (of_decide_eq_true h1) (of_decide_eq_true h2)))
+
+/-- `sortStrings` is sorted in code-point order. -/
+theorem pairwise_sortStrings (l : List String) :
+    (sortStrings l).Pairwise (fun a b => decide (a ≤ b) = true) :=
+  pairwise_mergeSort_key id l
+
+/-- Permuted lists sort equal. -/
+theorem sortStrings_perm {l₁ l₂ : List String} (h : l₁.Perm l₂) :
+    sortStrings l₁ = sortStrings l₂ :=
+  mergeSort_key_perm id h fun _ _ _ _ e => e
+
+theorem termBNodes_renameBNodes (f : BlankNode → BlankNode) (t : Term) :
+    termBNodes (t.renameBNodes f) = (termBNodes t).map f := by
+  induction t with
+  | triple s p o hs hp ho => simp [termBNodes, Term.renameBNodes, hs, hp, ho]
+  | _ => rfl
+
+theorem quadBNodes_renameBNodes (f : BlankNode → BlankNode) (q : Quad) :
+    quadBNodes (q.renameBNodes f) = (quadBNodes q).map f := by
+  obtain ⟨s, p, o, g⟩ := q
+  cases g <;> simp [quadBNodes, quadTerms, Quad.renameBNodes, termBNodes_renameBNodes]
+
+/-- A term renamed by `f` and written with labels `lab` is the term written with `lab ∘ f`. -/
+theorem termWith_renameBNodes (lab : BlankNode → String) (f : BlankNode → BlankNode) (t : Term) :
+    termWith lab (t.renameBNodes f) = termWith (lab ∘ f) t := by
+  induction t with
+  | triple s p o hs hp ho => simp [termWith, Term.renameBNodes, hs, hp, ho]
+  | bnode b => rfl
+  | iri i => rfl
+  | lit l => rfl
+
+/-- A quad renamed by `f` and written with labels `lab` is the quad written with `lab ∘ f`. -/
+theorem quadWith_renameBNodes (lab : BlankNode → String) (f : BlankNode → BlankNode) (q : Quad) :
+    quadWith lab (q.renameBNodes f) = quadWith (lab ∘ f) q := by
+  obtain ⟨s, p, o, g⟩ := q
+  cases g <;> simp [quadWith, Quad.renameBNodes, termWith_renameBNodes]
+
+/-- Labels that agree on the blank nodes of a term write it alike. -/
+theorem termWith_congr {lab lab' : BlankNode → String} {t : Term}
+    (h : ∀ b ∈ termBNodes t, lab b = lab' b) : termWith lab t = termWith lab' t := by
+  induction t with
+  | triple s p o hs hp ho =>
+    simp only [termBNodes, List.mem_append] at h
+    simp only [termWith, hs (fun b hb => h b (.inl (.inl hb))),
+      hp (fun b hb => h b (.inl (.inr hb))), ho (fun b hb => h b (.inr hb))]
+  | bnode b => simp [termWith, h b (by simp [termBNodes])]
+  | iri i => rfl
+  | lit l => rfl
+
+/-- Labels that agree on the blank nodes of a quad write it alike. -/
+theorem quadWith_congr {lab lab' : BlankNode → String} {q : Quad}
+    (h : ∀ b ∈ quadBNodes q, lab b = lab' b) : quadWith lab q = quadWith lab' q := by
+  obtain ⟨s, p, o, g⟩ := q
+  have hs : ∀ b ∈ termBNodes s, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+  have hp : ∀ b ∈ termBNodes p, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+  have ho : ∀ b ∈ termBNodes o, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+  cases g with
+  | none => simp [quadWith, termWith_congr hs, termWith_congr hp, termWith_congr ho]
+  | some g =>
+    have hg : ∀ b ∈ termBNodes g, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+    simp [quadWith, termWith_congr hs, termWith_congr hp, termWith_congr ho, termWith_congr hg]
+
+/-- Renamings that agree on the blank nodes of a term give the same term. -/
+theorem Term.renameBNodes_congr {f g : BlankNode → BlankNode} {t : Term}
+    (h : ∀ b ∈ termBNodes t, f b = g b) : t.renameBNodes f = t.renameBNodes g := by
+  induction t with
+  | triple s p o hs hp ho =>
+    simp only [termBNodes, List.mem_append] at h
+    simp only [Term.renameBNodes, hs (fun b hb => h b (.inl (.inl hb))),
+      hp (fun b hb => h b (.inl (.inr hb))), ho (fun b hb => h b (.inr hb))]
+  | bnode b => simp [Term.renameBNodes, h b (by simp [termBNodes])]
+  | iri i => rfl
+  | lit l => rfl
+
+/-- Renamings that agree on the blank nodes of a quad give the same quad. -/
+theorem Quad.renameBNodes_congr {f g : BlankNode → BlankNode} {q : Quad}
+    (h : ∀ b ∈ quadBNodes q, f b = g b) : q.renameBNodes f = q.renameBNodes g := by
+  obtain ⟨s, p, o, gr⟩ := q
+  have hs : ∀ b ∈ termBNodes s, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+  have hp : ∀ b ∈ termBNodes p, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+  have ho : ∀ b ∈ termBNodes o, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+  cases gr with
+  | none => simp [Quad.renameBNodes, Term.renameBNodes_congr hs, Term.renameBNodes_congr hp,
+      Term.renameBNodes_congr ho]
+  | some gr =>
+    have hg : ∀ b ∈ termBNodes gr, _ := fun b hb => h b (by simp [quadBNodes, quadTerms, hb])
+    simp [Quad.renameBNodes, Term.renameBNodes_congr hs, Term.renameBNodes_congr hp,
+      Term.renameBNodes_congr ho, Term.renameBNodes_congr hg]
+
 /-! ## The identifier issuer (§4.5) -/
 
 /-- An identifier issuer: a prefix and the blank nodes issued so far. The identifier of the
@@ -93,6 +240,21 @@ def issue (i : Issuer) (b : BlankNode) : String × Issuer :=
     let n := i.size
     (i.pfx ++ toString n,
       { i with issued := b :: i.issued, size := n + 1, index := i.index.insert b n })
+
+/-- Issue the next identifiers to blank nodes that have none yet, in order: `issue` without the
+lookup. Step 4 of §4.4.3 issues each blank node of a distinct hash once, so the lookup would
+always miss. -/
+def issueFresh (i : Issuer) (bs : List BlankNode) : Issuer :=
+  bs.foldl (fun i b =>
+    { i with issued := b :: i.issued, size := i.size + 1, index := i.index.insert b i.size }) i
+
+theorem order_issueFresh (i : Issuer) (bs : List BlankNode) :
+    (i.issueFresh bs).order = i.order ++ bs := by
+  induction bs generalizing i with
+  | nil => simp [issueFresh]
+  | cons b bs ih =>
+    simp only [issueFresh, List.foldl_cons] at ih ⊢
+    rw [ih]; simp [order]
 
 end Issuer
 

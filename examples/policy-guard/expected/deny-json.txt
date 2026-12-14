@@ -1,0 +1,2 @@
+{"decision":"deny","evidence":{"deny":"accepted (11 nodes, bound to the decision graph by its envelope; rule <http://example.org/n1> (assignee <http://example.org/Staff>, action <http://example.org/Read>, target <http://example.org/Payroll>, purpose <https://volland.github.io/rdf-lean/ns/policy#AnyPurpose>))"},"exit":5,"reasons":[],"theorem":"decide_deny_sound","triples":33,"valueFacts":1,"verdict":"refuted"}
+# exit 5

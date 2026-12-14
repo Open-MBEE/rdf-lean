@@ -18,6 +18,10 @@
     [ owl:onProperty :hasChild ; owl:someValuesFrom :Person ] ) ] .
 :MumAtWork rdfs:subClassOf :Mother, :Employee .
 
+# Four conjuncts: an instance of the el-int-e and el-int-i templates at length 4.
+:ParentManager owl:equivalentClass [ owl:intersectionOf ( :Woman :Employee :Parent :Manager ) ] .
+:Boss rdfs:subClassOf :Woman, :Employee, :Parent, :Manager .
+
 # Hands: a thumb is a finger, and having a thumb is having a part.
 :Thumb rdfs:subClassOf :Finger .
 :hasThumb rdfs:subPropertyOf :hasPart .

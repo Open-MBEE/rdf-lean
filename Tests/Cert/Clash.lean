@@ -29,8 +29,13 @@ example : ∀ r ∈ rdfsRules, r.Sound := rdfsRules_sound
 
 -- @tg: verifies:: [[openspec:inconsistency#Datatype clash#An ill-typed string literal clashes]] {level: unit}
 #guard checkClashB rdfsRules rdfsClashRules bad (clashOf (T (ex "a") (ex "p") (str "a\x00b")))
-theorem bad_unsat : ¬ ∃ I : DInterp, I.IsRDFS ∧ I.IsWellTyped ∧ I.Satisfies bad :=
+-- @tg: verifies:: [[openspec:inconsistency#Clash checker soundness#The RDFS clash theorem has no extra assumption]] {level: unit}
+theorem bad_unsat : ¬ ∃ I : DInterp, I.IsRDFS ∧ I.Satisfies bad :=
+  -- native: guard
   checkClash_sound_rdfs (c := clashOf (T (ex "a") (ex "p") (str "a\x00b"))) (checkClashB_ok (by native_decide))
+
+-- @tg: verifies:: [[openspec:inconsistency#Datatype clash#Every RDFS interpretation is a clash interpretation]] {level: unit}
+example (I : DInterp) (h : I.IsRDFS) : RDFSClashCore I.toSimpleInterp := ⟨h.toCore, I.isWellTyped⟩
 
 -- @tg: verifies:: [[openspec:inconsistency#Datatype clash#A well-typed string does not clash]] {level: unit}
 private def errorOf : Except String Unit → String

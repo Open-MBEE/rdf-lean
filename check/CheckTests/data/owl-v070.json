@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "mapping": [],
+ "goals": [
+  3
+ ],
+ "nodes": [
+  {
+   "id": 0,
+   "conclusion": [
+    "<http://example.org/partOf>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://www.w3.org/2002/07/owl#TransitiveProperty>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 1,
+   "conclusion": [
+    "<http://example.org/a>",
+    "<http://example.org/partOf>",
+    "<http://example.org/b>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 2,
+   "conclusion": [
+    "<http://example.org/b>",
+    "<http://example.org/partOf>",
+    "<http://example.org/c>"
+   ],
+   "rule": "fact",
+   "premises": []
+  },
+  {
+   "id": 3,
+   "conclusion": [
+    "<http://example.org/a>",
+    "<http://example.org/partOf>",
+    "<http://example.org/c>"
+   ],
+   "rule": "prp-trp",
+   "premises": [
+    0,
+    1,
+    2
+   ]
+  }
+ ],
+ "envelope": {
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "theorem": "Derives.owl_sound_graph",
+  "rules": {
+   "id": "owl",
+   "digest": "sha256:17ee17baece622f8d5edde46606d4d8fa9916adcad803901df155ad31c41d07e"
+  },
+  "regime": "owl",
+  "query": "sha256:611afcda838d69524dfa1e1d4f7fdc91120d0fbb910c4b8e0e4a715f67babc31",
+  "graph": "sha256:b3bac161d08542b394d17fb43ef153a83e0910717bde60c0d26be9be4c07598b",
+  "checker": "leanrdf-check 0.7.0"
+ }
+}

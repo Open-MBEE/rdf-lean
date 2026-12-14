@@ -1,0 +1,23 @@
+# The policy base of the guard example: who may call which tool on what, and for what purpose.
+@prefix pol: <https://volland.github.io/rdf-lean/ns/policy#> .
+@prefix ex: <http://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Staff may read design documents, for any purpose.
+ex:p1 a pol:Permission ;
+  pol:assignee ex:Staff ; pol:action ex:Read ; pol:target ex:DesignDoc ;
+  pol:purpose pol:AnyPurpose .
+
+# Staff may never read the payroll.
+ex:n1 a pol:Prohibition ;
+  pol:assignee ex:Staff ; pol:action ex:Read ; pol:target ex:Payroll ;
+  pol:purpose pol:AnyPurpose .
+
+# Cleared agents may read audit reports, for an audit.
+ex:p2 a pol:Permission ;
+  pol:assignee ex:Cleared ; pol:action ex:Read ; pol:target ex:AuditReport ;
+  pol:purpose ex:Audit .
+
+# A value class: the agents whose clearance is at least 3.
+ex:Cleared a pol:ValueClass ;
+  pol:onProperty ex:clearance ; pol:operator pol:ge ; pol:value 3 .

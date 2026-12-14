@@ -65,6 +65,15 @@ example (P : Presentation) (hw : P.WellFormed) : ∀ s t s' t',
     (P.dinterp hw).langVal s t = (P.dinterp hw).langVal s' t' → s = s' ∧ t = t' :=
   (P.dinterp hw).langVal_inj
 
+-- @tg: verifies:: [[openspec:countermodels#Presentation interpretations#Presentation string values follow the lexical space]] {level: unit}
+example (P : Presentation) (hw : P.WellFormed) :
+    (P.dinterp hw).strVal "ab" = some (.lit (.typed "ab" xsd.string)) ∧
+      (P.dinterp hw).strVal "a\x00b" = none :=
+  ⟨by have h : Xsd.isStringLexical "ab" = true := (by simp [Xsd.isStringLexical, Xsd.isXmlChar])
+      show (if Xsd.isStringLexical "ab" then _ else _) = _
+      simp only [h]; rfl,
+   (P.dinterp hw).strVal_lex _ (by simp [Xsd.isStringLexical, Xsd.isXmlChar])⟩
+
 /-! ## Lifting -/
 
 -- @tg: verifies:: [[openspec:countermodels#Lifting lemmas#The rdf:_n axioms lift]] {level: unit}
@@ -96,6 +105,12 @@ private def noAliceRex : Presentation :=
   { petsM with ext := petsM.ext.filter (· != (petsM.sI (ex "hasDog"), petsM.sI (ex "alice"), petsM.sI (ex "rex"))) }
 #guard failure .rdfs petsG tomDog noAliceRex ==
   "a data triple does not hold: <http://example.org/alice> <http://example.org/hasDog> <http://example.org/rex>"
+
+-- @tg: verifies:: [[openspec:countermodels#Presentation interpretations#A graph with an ill-typed string has no countermodel]] {level: unit}
+private def illTypedG : Graph :=
+  Graph.ofList (⟨.iri (ex "alice"), .iri (ex "p"), .lit (.typed "a\x00b" xsd.string)⟩ :: petsG.toList)
+#guard (failure .rdfs illTypedG tomDog petsM).startsWith
+  "a data triple does not hold: <http://example.org/alice> <http://example.org/p> "
 
 -- @tg: verifies:: [[openspec:countermodels#Model checker#Budget exhaustion is not acceptance]] {level: unit}
 #guard (failure .rdfs petsG (Graph.ofList [⟨.bnode ⟨"x"⟩, .iri rdf.type, .iri (ex "Dog")⟩]) petsM 3).startsWith
@@ -131,6 +146,7 @@ private def deepTerm : Nat → Term
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel soundness#An accepted countermodel gives non-entailment]] {level: unit}
 theorem pets_not_tom_dog : ¬ petsG.RDFSEntails tomDog :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := petsM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel soundness#Refuting RDFS refutes the weaker regimes]] {level: unit}
@@ -142,16 +158,19 @@ theorem pets_not_tom_dog_simple : ¬ petsG.SimpleEntails tomDog :=
 theorem subClassOf_not_symmetric :
     ¬ (Graph.ofList [T (ex "A") rdfs.subClassOf (ex "B")]).RDFSEntails
       (Graph.ofList [T (ex "B") rdfs.subClassOf (ex "A")]) :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := subclassM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 theorem type_not_transferred :
     ¬ (Graph.ofList [T (ex "x") rdf.type (ex "C")]).RDFSEntails
       (Graph.ofList [T (ex "x") rdf.type (ex "D")]) :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := typeM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 theorem domain_needs_its_property :
     ¬ (Graph.ofList [T (ex "p") rdfs.domain (ex "C"), T (ex "x") (ex "q") (ex "y")]).RDFSEntails
       (Graph.ofList [T (ex "x") rdf.type (ex "C")]) :=
+  -- native: hash-index
   checkCountermodel_sound_rdfs (P := domainM) (budget := 1000000) (checkCountermodelB_ok (by native_decide))
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel soundness#Countermodel theorems are axiom-clean]] {level: unit}
@@ -171,6 +190,66 @@ theorem domain_needs_its_property :
 #guard_msgs in
 #print axioms checkCountermodel_consistent
 
+/-! ## Triple-term sorts -/
+
+/-- `P` with a new triple sort for `key`: a copy of the default triple sort, with its `IEXT`
+rows, listed in the table. -/
+private def withTripleSort (P : Presentation) (key : Nat × Nat × Nat) : Presentation :=
+  let k := P.n
+  let d := P.tripleSort
+  let sw := fun x => if x == d then k else x
+  { P with kinds := P.kinds.push .triple, ir := P.ir.push true, ip := P.ip.push false,
+           tripleSorts := P.tripleSorts ++ [(key, k)],
+           ext := P.ext ++ (P.ext.filter fun e => e.2.1 == d || e.2.2 == d).map
+             fun e => (e.1, sw e.2.1, sw e.2.2) }
+
+private def tomDogKey : Nat × Nat × Nat :=
+  (petsM.sI (ex "tom"), petsM.sI rdf.type, petsM.sI (ex "Dog"))
+private def ttM := withTripleSort petsM tomDogKey
+private def tt (s p o : IRI) : Term := .triple (.iri s) (.iri p) (.iri o)
+
+#guard failed? ttM.wfChecks == none && failed? ttM.rdfChecks == none &&
+  failed? ttM.rdfsChecks == none
+
+-- @tg: verifies:: [[openspec:countermodels#Triple-term sort table#Different components give different sorts]] {level: unit}
+#guard petsM.sI (ex "Dog") != petsM.sI (ex "Cat") &&
+  ttM.sden (fun _ => 0) (tt (ex "tom") rdf.type (ex "Dog")) == some petsM.n &&
+  ttM.sden (fun _ => 0) (tt (ex "tom") rdf.type (ex "Cat")) == some ttM.tripleSort
+
+-- @tg: verifies:: [[openspec:countermodels#Triple-term sort table#Nested triple terms are keyed recursively]] {level: unit}
+private def nestedKey : Nat × Nat × Nat := (ttM.sI (ex "alice"), ttM.sI rdf.type, petsM.n)
+private def nestedM := withTripleSort ttM nestedKey
+#guard nestedM.sden (fun _ => 0)
+    (.triple (.iri (ex "alice")) (.iri rdf.type) (tt (ex "tom") rdf.type (ex "Dog"))) ==
+  some (petsM.n + 1)
+example (P : Presentation) (x y z w : CDom) :
+    P.sortOf (.tt x y (.tt z w z)) =
+      P.ttSort (P.sortOf x) (P.sortOf y) (P.ttSort (P.sortOf z) (P.sortOf w) (P.sortOf z)) := by
+  rw [sortOf_tt, sortOf_tt]
+
+-- @tg: verifies:: [[openspec:countermodels#Triple-term sort table#The lemma about triple-term sorts is axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Model.Presentation.sortOf_tt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Presentation.sortOf_tt
+
+-- @tg: verifies:: [[openspec:countermodels#Model presentations#A bad triple-sort table is rejected]] {level: unit}
+private def badTable (P : Presentation) : Option String := failed? P.wfChecks
+#guard badTable { ttM with tripleSorts := [((ttM.n, 0, 0), petsM.n)] } ==
+  some "triple-sort keys are in range and listed once"
+#guard badTable { ttM with tripleSorts := [(tomDogKey, 0)] } ==
+  some "triple sorts have kind triple and are resources"
+#guard badTable { ttM with ir := ttM.ir.set! petsM.n false } ==
+  some "triple sorts have kind triple and are resources"
+#guard badTable { ttM with tripleSorts := ttM.tripleSorts ++ ttM.tripleSorts } ==
+  some "triple-sort keys are in range and listed once"
+
+-- @tg: verifies:: [[openspec:countermodels#Lifting lemmas#Every triple sort must be a proposition]] {level: unit}
+private def notProposition : Presentation :=
+  let row := (ttM.sI rdf.type, petsM.n, ttM.sI rdfs.Proposition)
+  { ttM with ext := ttM.ext.filter (· != row) }
+#guard failed? notProposition.wfChecks == none && failed? notProposition.rdfChecks == none &&
+  failed? notProposition.rdfsChecks == some "RDFS: triple terms are rdfs:Proposition"
+
 /-! ## JSON -/
 
 -- @tg: verifies:: [[openspec:countermodels#Countermodel format#Countermodel JSON round-trips]] {level: unit}
@@ -178,5 +257,156 @@ theorem domain_needs_its_property :
   | .ok c => c.model.overrides.any (fun (l, _) => match l with | .dirLang _ _ _ => true | _ => false) &&
       !c.model.assign.isEmpty && (Countermodel.parse c.render).toOption == some c
   | .error _ => false
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodel format#A table of triple sorts round-trips]] {level: unit}
+#guard nestedM.tripleSorts.length == 2 &&
+  let c : Countermodel := { regime := .rdfs, model := nestedM }
+  (Countermodel.parse c.render).toOption == some c &&
+    failure .rdfs petsG tomDog nestedM == failure .rdfs petsG tomDog petsM
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodel format#Recorded countermodels keep their verdict]] {level: unit}
+private def recorded : List String :=
+  [include_str "../data/model/subclass-not-symmetric.json",
+   include_str "../data/model/type-not-transferred.json",
+   include_str "../data/model/domain-needs-property.json",
+   include_str "../data/model/pets-tom-dog.json", membersSrc,
+   include_str "../../examples/countermodels/tom-dog.json",
+   include_str "../../examples/countermodels/tom-dog-forged.json",
+   include_str "../../examples/write-gate/ada-model.json"]
+-- each reads with an empty table, and renders without one, as it was written
+#guard recorded.all fun src => match Countermodel.parse src with
+  | .ok c => c.model.tripleSorts.isEmpty && !((c.render.splitOn "tripleSorts").length > 1)
+  | .error _ => false
+-- the examples keep their verdicts: accepted, and the forged one rejected (the four models of
+-- `Tests/data/model` are accepted by the theorems above)
+private def exPets : Graph :=
+  (NTriples.parse (include_str "../../examples/countermodels/pets.nt")).toOption.getD (Graph.ofList [])
+private def exQuery : Graph :=
+  (NTriples.parse (include_str "../../examples/countermodels/query-tom-dog.nt")).toOption.getD (Graph.ofList [])
+#guard failure .rdfs exPets exQuery (load (include_str "../../examples/countermodels/tom-dog.json")) == "accepted"
+#guard failure .rdfs exPets exQuery (load (include_str "../../examples/countermodels/tom-dog-forged.json")) ==
+  "the query holds under the assignment []"
+
+
+/-! ## Over recognized datatypes
+
+The two countermodels of `Tests/data/model/integer-*.json` were recorded from
+`findCountermodelOver` of `leanrdf-elpi` under `rdf`. -/
+
+private def xsdI (n : String) : IRI := ⟨"http://www.w3.org/2001/XMLSchema#" ++ n⟩
+private def litT (o : Literal) : Graph := Graph.ofList [⟨.iri (ex "a"), .iri (ex "p"), .lit o⟩]
+private def int1 : Graph := litT (.typed "1" (xsdI "integer"))
+private def int2 : Graph := litT (.typed "2" (xsdI "integer"))
+private def int042 : Graph := litT (.typed "042" (xsdI "integer"))
+private def int42 : Graph := litT (.typed "42" (xsdI "integer"))
+private def dec15 : Graph := litT (.typed "1.5" (xsdI "decimal"))
+private def intSrc := include_str "../data/model/integer-different-values.json"
+private def intC : Countermodel := (Countermodel.parse intSrc).toOption.getD default
+private def intM := intC.model
+private def intDecM := load (include_str "../data/model/integer-decimal-query.json")
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Different integer values are refuted]] {level: unit}
+theorem int1_not_int2_over : ¬ int1.RDFEntailsOver [.integer] int2 :=
+  checkCountermodelOver_sound_rdf (P := intM) (budget := 1000000)
+    -- native: hash-index
+    (checkCountermodelOverB_ok (by native_decide))
+theorem int1_not_int2 : ¬ int1.RDFEntails int2 := fun e => int1_not_int2_over (Graph.RDFEntails.over e)
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Equal values are never refuted]] {level: unit}
+/-- `"042"` and `"42"` have one value: the normalized graphs are equal, so the entailment holds
+over `[integer]` and the checker accepts no presentation at all, under any regime. -/
+theorem int042_entails_int42 : int042.DEntailsOver [.integer] int42 := by
+  intro I ⟨A, hA, hs⟩
+  have e : I.IL (.typed "042" (xsdI "integer")) = I.IL (.typed "42" (xsdI "integer")) :=
+    -- native: string-op
+    (I.IL_xsd_eq _ _ (.num 42) (.num 42) (by native_decide) (by native_decide) (by native_decide)
+      -- native: string-op
+      (by native_decide)).2 rfl
+  refine ⟨A, hA, fun t ht => ?_⟩
+  simp only [int42, litT, Graph.mem_ofList, List.mem_singleton] at ht
+  subst ht
+  obtain ⟨s, p, o, h1, h2, h3, h4⟩ :=
+    hs ⟨.iri (ex "a"), .iri (ex "p"), .lit (.typed "042" (xsdI "integer"))⟩ (by simp [int042, litT])
+  have h3 : I.IL (.typed "042" (xsdI "integer")) = some o := h3
+  exact ⟨s, p, o, h1, h2, (show I.IL _ = some o by rw [← e]; exact h3), h4⟩
+theorem int042_never_refuted (r : CRegime) (P : Presentation) (b : Nat) :
+    checkCountermodelOver [.integer] r int042 int42 P b ≠ .ok () := by
+  intro h
+  cases r with
+  | simple => exact checkCountermodelOver_sound_simple h int042_entails_int42
+  | rdf => exact checkCountermodelOver_sound_rdf h int042_entails_int42.toRDF
+  | rdfs => exact checkCountermodelOver_sound_rdfs h int042_entails_int42.toRDF.toRDFS
+-- and the finder's candidate under `simple` (whose closure is the data with the representatives)
+-- is rejected
+#guard (countermodelFailureOver [.integer] .simple int042 int42
+  (Canonical.buildOver [.integer] ((int042.vnorm [.integer]).toList ++
+    Canonical.repTriplesOver [.integer] (int42.vnorm [.integer]))) 1000000).isSome
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#The finder separates query literals]] {level: unit}
+#guard intDecM.sortOfOver [.integer, .decimal] (.lit (.typed "1.5" (xsdI "decimal"))) ∉
+    intDecM.litDefaultsOver [.integer, .decimal] &&
+  intDecM.kind (intDecM.sortOfOver [.integer, .decimal] (.lit (.typed "1.5" (xsdI "decimal")))) == .decimal &&
+  (checkCountermodelOver [.integer, .decimal] .rdf int1 dec15 intDecM).toBool
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Datatype countermodel theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_simple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_sound_simple
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_rdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_sound_rdf
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_sound_rdfs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_sound_rdfs
+
+/-- info: 'LeanRDF.Model.checkCountermodelOver_consistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms checkCountermodelOver_consistent
+
+/-- info: 'LeanRDF.Model.countermodelFailureOver_eq_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms countermodelFailureOver_eq_spec
+
+/-! ### Presentations over recognized datatypes -/
+
+/-- `P` with one more literal sort of kind `k` and the override `(l, k)`. -/
+private def withOverride (P : Presentation) (l : Literal) (k : SortKind) : Presentation :=
+  { P with kinds := P.kinds.push k, ir := P.ir.push true, ip := P.ip.push false,
+           overrides := (l, P.n) :: P.overrides }
+
+-- @tg: verifies:: [[openspec:countermodels#Model presentations#A non-canonical literal cannot be overridden over its datatype]] {level: unit}
+#guard failed? (intM.wfChecksOver [.integer]) == none &&
+  failed? ((withOverride intM (.typed "042" (xsdI "integer")) .integer).wfChecksOver [.integer]) ==
+    some "overrides are values in resource sorts of their kind" &&
+  !decide ((withOverride intM (.typed "042" (xsdI "integer")) .integer).WellFormedOver [.integer])
+
+-- @tg: verifies:: [[openspec:countermodels#Model presentations#Without its datatype a literal keeps its old kind]] {level: unit}
+#guard decide (withOverride petsM (.typed "042" (xsdI "integer")) .other).WellFormed &&
+  failed? (withOverride petsM (.typed "042" (xsdI "integer")) .other).wfChecks == none
+
+/-! ### JSON over recognized datatypes -/
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodel format over recognized datatypes#A countermodel over datatypes round-trips]] {level: unit}
+#guard intC.datatypes == [.integer] && intM.intSort != 0 &&
+  (Countermodel.parse intC.render).toOption == some intC &&
+  (checkCountermodelOver intC.datatypes .rdf int1 int2 intM).toBool ==
+    (checkCountermodelOver intC.datatypes .rdf int1 int2
+      ((Countermodel.parse intC.render).toOption.getD default).model).toBool
+
+-- @tg: verifies:: [[openspec:countermodels#Countermodel format over recognized datatypes#Recorded countermodels read over D₀]] {level: unit}
+private def recordedAll : List String := recorded ++
+  [include_str "../../check/CheckTests/data/pets-tom-dog-countermodel.json",
+   include_str "../../check/CheckTests/data/pets-tom-dog-countermodel-forged.json"]
+#guard recordedAll.all fun src => match Countermodel.parse src with
+  | .ok c => c.datatypes.isEmpty && c.model.intSort == 0 && c.model.decSort == 0 &&
+      c.model.boolSort == 0 && c.model.dtSort == 0 &&
+      !((c.render.splitOn "datatypes").length > 1)
+  | .error _ => false
+-- the verdicts are those of before: see `Recorded countermodels keep their verdict` and the
+-- soundness theorems above, which read the same files
+#guard failure .rdfs exPets exQuery (load (include_str "../../examples/countermodels/tom-dog.json")) == "accepted"
+#guard failure .rdfs petsG tomDog petsM == "accepted"
 
 end LeanRDF.Tests.Countermodels

@@ -1,4 +1,4 @@
-import LeanRDFSparql
+import SparqlTests.W3C
 
 /-! Scenarios of `sparql-syntax`: parsing, the §19.8 restrictions, translation, result formats
 and the command line. -/
@@ -37,7 +37,7 @@ private def chain : Dataset := Dataset.ofGraph (Graph.ofList
   [⟨ex "a", ex "knows", ex "b"⟩, ⟨ex "b", ex "knows", ex "c"⟩, ⟨ex "c", ex "p", ex "d"⟩])
 
 private def rows (q : String) : List Mapping :=
-  match (parseQuery q "").toOption.bind fun sq => (execute chain sq).toOption with
+  match (parseQuery q "").toOption.bind fun sq => (executeWith chain sq).toOption with
   | some (.solutions _ r) => r
   | _ => []
 
@@ -85,11 +85,11 @@ private def rtlDs : Dataset := Dataset.ofGraph (Graph.ofList
   !parses "SELECT * WHERE { ?s <http://example.org/label> \"مرحبا\"@ar--up }" &&
   !parses "SELECT * WHERE { ?s <http://example.org/label> \"مرحبا\"@abcdefghi }" &&
   (match (parseQuery "SELECT ?s (STRLEN(?l) AS ?n) WHERE { ?s <http://example.org/label> ?l . FILTER(?l = \"مرحبا\"@ar--rtl) }" "").toOption.bind
-      fun sq => (execute rtlDs sq).toOption with
+      fun sq => (executeWith rtlDs sq).toOption with
     | some (.solutions _ [μ]) => μ.find? "s" == some (ex "d1") && μ.find? "n" == some (intTerm 5)
     | _ => false) &&
   (match (parseQuery "SELECT (GROUP_CONCAT(?l; separator=\"|\") AS ?g) WHERE { <http://example.org/d1> <http://example.org/label> ?l }" "").toOption.bind
-      fun sq => (execute rtlDs sq).toOption with
+      fun sq => (executeWith rtlDs sq).toOption with
     | some (.solutions _ [μ]) => (μ.find? "g").isSome
     | _ => false)
 
@@ -99,7 +99,7 @@ private def reified : Dataset := Dataset.ofGraph (Graph.ofList
 -- @tg: verifies:: [[openspec:sparql-algebra#Triple terms in evaluation#A variable binds a triple term]] {level: unit}
 #guard
   match (parseQuery "SELECT ?t WHERE { ?r <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> ?t }" "").toOption.bind
-      fun sq => (execute reified sq).toOption with
+      fun sq => (executeWith reified sq).toOption with
   | some (.solutions _ r) => r.map (·.find? "t") == [some (.triple (ex "a") (ex "p") (ex "b"))]
   | _ => false
 
@@ -118,6 +118,59 @@ private def reified : Dataset := Dataset.ofGraph (Graph.ofList
   let (code, _) ← runCommand ["query", "--location", "missing.ttl", "--query", "ASK {}"]
   unless code == 3 do throw (IO.userError s!"missing file: exit {code}")
 
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#RDF/XML data]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "SparqlTests/data/sparql11/subquery/sq01.rdf",
+    "--query", "ASK { ?s ?p ?o }", "--results-format", "tsv"]
+  unless code == 0 && out.trimAscii.toString == "true" do throw (IO.userError s!"exit {code}: {out}")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#FROM a local file]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "SparqlTests/data/datasets/pets.ttl",
+    "--query", "SELECT ?s FROM <more.ttl> WHERE { ?s ?p ?o }", "--results-format", "tsv"]
+  let rows := ((out.splitOn "\n").drop 1).filter (· ≠ "")
+  unless code == 0 && rows.length == 2 && rows.contains "<http://example.org/rex>" &&
+      rows.contains "<http://example.org/fido>" && !rows.contains "<http://example.org/tom>" do
+    throw (IO.userError s!"exit {code}: {out}")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#FROM a store graph]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "SparqlTests/data/datasets/pets.trig",
+    "--query", "PREFIX ex: <http://example.org/> SELECT ?s ?o FROM ex:g1 WHERE { ?s a ?o }",
+    "--results-format", "tsv"]
+  unless code == 0 && out == "?s\t?o\n<http://example.org/rex>\t<http://example.org/Dog>\n" do
+    throw (IO.userError s!"exit {code}: {out}")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL command line#A remote FROM is an input error]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["query", "--location", "SparqlTests/data/datasets/pets.trig",
+    "--query", "SELECT * FROM <http://example.org/remote> WHERE { ?s ?p ?o }"]
+  unless code == 3 && (out.splitOn "<http://example.org/remote>").length > 1 do
+    throw (IO.userError s!"exit {code}: {out}")
+
+-- Found by `leanrdf-fuzz` (add-differential-testing): `LIMIT` or `OFFSET` without an integer
+-- panicked in `toNat!` and was read as 0; it is a parse error.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT x").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT -1").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } OFFSET").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT 2 OFFSET 1").toOption.any (·.limit == some 2)
+
+-- Found by `leanrdf-fuzz`: an IRI in a query is an RFC 3987 IRI, as in Turtle; `<http:]//e/b>`
+-- and `<1:>` were read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { <http:]//e/b> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <1:> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <a/b:c> ?p <http://[::1]/%C3%A9> }").toOption.isSome
+
+-- Found by `leanrdf-fuzz`: two triple patterns need a '.' between them (productions [55], [74]);
+-- `{ ?a <p:b> ?c ?d <p:b> ?e }` was read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * { ?a <p:b> ?c ?d <p:b> ?e }").toOption.isNone &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c ?d <p:b> ?e } WHERE { ?a <p:b> ?c }").toOption.isNone &&
+  (parseQuery "SELECT * { ?a <p:b> ?c . ?d <p:b> ?e FILTER(?c) ?f <p:b> ?g OPTIONAL { ?a <p:b> ?h } ?i <p:b> ?j }").toOption.isSome &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c . ?d <p:b> ?e . } WHERE { ?a <p:b> ?c }").toOption.isSome
+
 end LeanRDF.Sparql.SyntaxTests
 
 namespace LeanRDF.Sparql.SyntaxTests
@@ -127,5 +180,66 @@ namespace LeanRDF.Sparql.SyntaxTests
   let r ← IO.FS.readFile "diff-report.md"
   unless (r.splitOn "| LeanRDF bug | 0 |").length > 1 && (r.splitOn "oxilite 0.").length > 1 do
     throw (IO.userError "diff-report.md must exist, name the oxilite version and list no LeanRDF bug")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#Differential run against oxilite#Nothing is left uncompared]] {level: manual}
+#eval show IO Unit from do
+  let r ← IO.FS.readFile "diff-report.md"
+  let notCompared := (r.splitOn "\n").filter fun l =>
+    l.startsWith "| `" && (l.splitOn "| not compared |").length > 1
+  unless notCompared.isEmpty && (r.splitOn "| not compared | 0 |").length > 1 do
+    throw (IO.userError "diff-report.md: no test may be left not compared")
+  -- the four FROM tests are compared, with their graphs loaded into oxilite as named graphs
+  unless (r.splitOn "(254 tests)").length > 1 do
+    throw (IO.userError "diff-report.md: every one of the 254 evaluation tests has an outcome")
+
+-- `add-rdf-xml`'s scenario, as far as it still holds after `complete-sparql-datasets`: the ten
+-- RDF/XML subqueries are compared. Its clause "the only tests left not compared are the four with
+-- a FROM clause" is superseded by "Nothing is left uncompared" above.
+-- @tg: verifies:: [[openspec:sparql-syntax#Differential run against oxilite#RDF/XML tests are compared]] {level: manual}
+#eval show IO Unit from do
+  let r ← IO.FS.readFile "diff-report.md"
+  for k in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] do
+    let key := s!"| `subquery/subquery{if k < 10 then "0" else ""}{k}` | not compared"
+    if (r.splitOn key).length > 1 then throw (IO.userError s!"diff-report.md: {key}")
+  unless (r.splitOn "| not compared | 0 |").length > 1 do
+    throw (IO.userError "diff-report.md: a test is left not compared")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#Differential run against oxilite#RDF/XML data is read]] {level: integration}
+#eval show IO Unit from do
+  match ← W3C.loadIri (W3C.webBase ++ "subquery/sq01.rdf") with
+  | .ok g => unless g.size > 0 do throw (IO.userError "sq01.rdf: no triple")
+  | .error e => throw (IO.userError s!"sq01.rdf: {e}")
+
+-- @tg: verifies:: [[openspec:sparql-syntax#Differential run against oxilite#Ordered results are compared as sequences]] {level: unit}
+#guard
+  let r1 := Mapping.empty.insert "x" (ex "a")
+  let r2 := Mapping.empty.insert "x" (ex "b")
+  let a : Answer := .solutions ["x"] [r1, r2]
+  let b : Answer := .solutions ["x"] [r2, r1]
+  Compare.answersMatchOrdered true a a && !Compare.answersMatchOrdered true a b &&
+    Compare.answersMatchOrdered false a b
+
+-- Found by `leanrdf-fuzz` (add-differential-testing): `LIMIT` or `OFFSET` without an integer
+-- panicked in `toNat!` and was read as 0; it is a parse error.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT x").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT -1").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } OFFSET").toOption.isNone &&
+  (parseQuery "SELECT * WHERE { ?s ?p ?o } LIMIT 2 OFFSET 1").toOption.any (·.limit == some 2)
+
+-- Found by `leanrdf-fuzz`: an IRI in a query is an RFC 3987 IRI, as in Turtle; `<http:]//e/b>`
+-- and `<1:>` were read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * WHERE { <http:]//e/b> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <1:> ?p ?o }").toOption.isNone &&
+  (parseQuery "BASE <http://e/> SELECT * WHERE { <a/b:c> ?p <http://[::1]/%C3%A9> }").toOption.isSome
+
+-- Found by `leanrdf-fuzz`: two triple patterns need a '.' between them (productions [55], [74]);
+-- `{ ?a <p:b> ?c ?d <p:b> ?e }` was read.
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing]] {level: unit}
+#guard (parseQuery "SELECT * { ?a <p:b> ?c ?d <p:b> ?e }").toOption.isNone &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c ?d <p:b> ?e } WHERE { ?a <p:b> ?c }").toOption.isNone &&
+  (parseQuery "SELECT * { ?a <p:b> ?c . ?d <p:b> ?e FILTER(?c) ?f <p:b> ?g OPTIONAL { ?a <p:b> ?h } ?i <p:b> ?j }").toOption.isSome &&
+  (parseQuery "CONSTRUCT { ?a <p:b> ?c . ?d <p:b> ?e . } WHERE { ?a <p:b> ?c }").toOption.isSome
 
 end LeanRDF.Sparql.SyntaxTests

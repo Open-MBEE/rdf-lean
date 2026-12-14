@@ -54,6 +54,7 @@ private def cert : Certificate :=
 #guard (checkCert rdfsRules g cert).toOption.map (·.size) == some 10
 
 theorem seq_member_a : Derives rdfsRules g (T (ex "seq") (.iri rdfs.member) (ex "a")) :=
+  -- native: guard
   checkB_sound (c := cert) (by native_decide)
 
 private def notString : Certificate :=

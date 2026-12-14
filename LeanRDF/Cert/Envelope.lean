@@ -1,5 +1,6 @@
 module
 public import LeanRDF.Entailment.Rule
+public import LeanRDF.Entailment.Template
 public import LeanRDF.Canon.Digest
 
 @[expose] public section
@@ -24,7 +25,7 @@ namespace LeanRDF
 
 /-- The release of the LeanRDF packages, as written in envelopes. `scripts/check_release.py`
 checks it against the lakefiles. -/
-def release : String := "0.7.0"
+def release : String := "0.9.0"
 
 /-- The Lean toolchain, as written in envelopes. -/
 def toolchain : String := "leanprover/lean4:v" ++ Lean.versionString
@@ -40,13 +41,37 @@ def Pat.render : Pat → String
 /-- A triple pattern. -/
 def TPat.render (t : TPat) : String := t.s.render ++ " " ++ t.p.render ++ " " ++ t.o.render
 
-/-- A guard. -/
+/-- A comparison operator, by its name. -/
+def CmpOp.render : CmpOp → String
+  | .lt => "lt"
+  | .le => "le"
+  | .eq => "eq"
+  | .ne => "ne"
+  | .ge => "ge"
+  | .gt => "gt"
+
+/-- An argument of a comparison: a variable as `?name`, a literal in N-Triples syntax. -/
+def GArg.render : GArg → String
+  | .var n => "?" ++ n
+  | .lit l => (Term.lit l).toNTriples
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Value guards]]
+-- @tg: implements:: [[openspec:rdfs-entailment#Value comparison guards]]
+/-- A guard. The five guards of the base rule lists render as before the value guards were
+added, so `rulesDigest` of `rdfsRules`, `rdfRules` and `owlRules` keeps its value; the datatype
+IRIs of a value guard are written in N-Triples syntax. -/
 def Guard.render : Guard → String
   | .containerMembership v => "containerMembership(?" ++ v ++ ")"
   | .stringLiteral v => "stringLiteral(?" ++ v ++ ")"
   | .langLiteral v => "langLiteral(?" ++ v ++ ")"
   | .dirLangLiteral v => "dirLangLiteral(?" ++ v ++ ")"
   | .illTypedString v => "illTypedString(?" ++ v ++ ")"
+  | .valueIn v d => "valueIn(?" ++ v ++ ", " ++ (Term.iri d.iri).toNTriples ++ ")"
+  | .containsIllTyped ds v =>
+    "containsIllTyped(" ++ ", ".intercalate (ds.map fun d => (Term.iri d.iri).toNTriples) ++
+      (if ds.isEmpty then "" else ", ") ++ "?" ++ v ++ ")"
+  | .valueCompare op a b =>
+    "valueCompare(" ++ op.render ++ ", " ++ a.render ++ ", " ++ b.render ++ ")"
 
 /-- A rule as one line: name, body patterns, head, guards. -/
 def Rule.render (r : Rule) : String :=
@@ -57,6 +82,33 @@ def Rule.render (r : Rule) : String :=
 rule, or to the order, changes it. -/
 def rulesDigest (rs : List Rule) : String :=
   "sha256:" ++ Hash.sha256 (String.join (rs.map Rule.render))
+
+/-- The caps of a list rule expansion: the longest list a template is expanded for, and the
+longest for a `pair` template. -/
+structure ListCaps where
+  maxList : Nat
+  maxPair : Nat
+  deriving Repr, DecidableEq
+
+/-- The caps as the last line of a rule-system rendering. -/
+def ListCaps.render (c : ListCaps) : String :=
+  "caps: max-list-length=" ++ toString c.maxList ++ " max-pair-list-length=" ++
+    toString c.maxPair ++ "\n"
+
+-- @tg: implements:: [[openspec:certificate-check#Rules digest of a rule system]]
+/-- The digest of a rule system: SHA-256 of one line per static rule (`Rule.render`), then one
+line per list template (`ListTemplate.render`), then the caps. With no template it is
+`rulesDigest rs`, so the digests of rule systems without templates do not change. It names the
+templates, not their instances, so it does not depend on the data. -/
+def rulesDigestWith (rs : List Rule) (ts : List ListTemplate) (caps : ListCaps) : String :=
+  if ts.isEmpty then rulesDigest rs
+  else "sha256:" ++ Hash.sha256 (String.join (rs.map Rule.render) ++
+    String.join (ts.map ListTemplate.render) ++ caps.render)
+
+/-- Without templates, the digest of a rule system is the digest of its rules. -/
+theorem rulesDigestWith_nil (rs : List Rule) (caps : ListCaps) :
+    rulesDigestWith rs [] caps = rulesDigest rs := by
+  simp [rulesDigestWith]
 
 namespace Cert
 
@@ -85,14 +137,27 @@ def Envelope.build (g q : Graph) (rulesId : String) (rules : List Rule)
            rules := { id := rulesId, digest := rulesDigest rules },
            regime, checker, toolchain := LeanRDF.toolchain, thm }
 
-/-- Verify an envelope against what a checker read: the first field that does not match, as
-the reason of a rejection. -/
-def Envelope.verify (e : Envelope) (g q : Graph) (rules : List Rule) (regime : String) :
+/-- Fill an envelope with a given rules digest (for a rule system, `rulesDigestWith`). -/
+def Envelope.buildDigest (g q : Graph) (rulesId rulesDigest : String)
+    (regime thm checker : String) : Except String Envelope := do
+  return { graph := ← g.digest, query := ← q.digest,
+           rules := { id := rulesId, digest := rulesDigest },
+           regime, checker, toolchain := LeanRDF.toolchain, thm }
+
+/-- Verify an envelope against what a checker read and the digest of the rule system it checks
+under: the first field that does not match, as the reason of a rejection. -/
+def Envelope.verifyDigest (e : Envelope) (g q : Graph) (rulesDigest : String) (regime : String) :
     Except String Unit := do
   unless e.regime == regime do throw "envelope: regime mismatch"
   unless e.graph == (← g.digest) do throw "envelope: graph digest mismatch"
   unless e.query == (← q.digest) do throw "envelope: query digest mismatch"
-  unless e.rules.digest == rulesDigest rules do throw "envelope: rules digest mismatch"
+  unless e.rules.digest == rulesDigest do throw "envelope: rules digest mismatch"
+
+/-- Verify an envelope against what a checker read: the first field that does not match, as
+the reason of a rejection. -/
+def Envelope.verify (e : Envelope) (g q : Graph) (rules : List Rule) (regime : String) :
+    Except String Unit :=
+  e.verifyDigest g q (rulesDigest rules) regime
 
 end Cert
 

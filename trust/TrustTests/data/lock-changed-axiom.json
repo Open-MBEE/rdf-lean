@@ -1,0 +1,36 @@
+{
+  "lockVersion": 1,
+  "theorems": [
+    {
+      "name": "LeanRDF.Cert.checkQuery_sound",
+      "package": "leanrdf",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext",
+        "sorryAx"
+      ],
+      "clean": false
+    },
+    {
+      "name": "LeanRDF.Triple.mk?_wellFormed",
+      "package": "leanrdf",
+      "axioms": [
+        "propext"
+      ],
+      "clean": true
+    }
+  ],
+  "nativeDecide": [
+    {
+      "name": "LeanRDF.Tests.Countermodels.pets_not_tom_dog",
+      "module": "Tests.Model.Countermodels",
+      "nativeAxioms": [
+        "LeanRDF.Tests.Countermodels.pets_not_tom_dog._native.native_decide.ax_1_1"
+      ],
+      "reasons": [
+        "hash-index"
+      ]
+    }
+  ]
+}

@@ -101,9 +101,20 @@ private def uchar : P Char := do
 private def intern (iri : String) : P String :=
   modifyGet fun s => let (iri, iris) := s.iris.intern iri; (iri, { s with iris })
 
+/-- An IRI after resolution must be an RFC 3987 IRI (RDF 1.2 Concepts §3.2). -/
+private def checkIRI (iri : String) (start : Nat) : P IRI := do
+  -- an IRI seen before has passed the check; a document repeats most of its IRIs
+  if let some s := (← get).iris[iri]? then return ⟨s⟩
+  match Rfc3987.check iri with
+  | .ok () => return ⟨← intern iri⟩
+  | .error part => throw (start, s!"IRI <{iri}> is not an RFC 3987 IRI: invalid {part}")
+
+-- @tg: implements:: [[openspec:turtle#Lexical checks in Turtle and TriG]]
 private def resolveIRI (ref : String) (start : Nat) : P IRI := do
+  if let .error part := Rfc3987.checkRefScheme ref then
+    throw (start, s!"<{ref}> is not an RFC 3987 IRI reference: invalid {part}")
   let iri := resolve (← get).base ref
-  if isAbsoluteIRI iri then return ⟨← intern iri⟩
+  if isAbsoluteIRI iri then checkIRI iri start
   else throw (start, s!"relative IRI <{ref}> with no absolute base")
 
 /-- `IRIREF` (production [18]), resolved against the base. -/
@@ -191,7 +202,7 @@ private def prefixedName : P IRI := do
   bump
   let local_ ← pnLocal
   match (← get).prefixes.lookup pre with
-  | some ns => return ⟨← intern (ns ++ local_)⟩
+  | some ns => checkIRI (ns ++ local_) start
   | none => throw (start, s!"undeclared prefix '{pre}:'")
 
 private def iri : P IRI := do
@@ -211,7 +222,8 @@ private def blankNodeLabel : P Term := do
 
 /-- `LANG_DIR` after `@` (production [42]): a language tag and, after `--`, an optional base
 direction, which must be `ltr` or `rtl` (RDF 1.2 Concepts §3.4). Subtags are at most eight
-characters, as BCP 47 §2.2.9 requires. -/
+characters, as BCP 47 §2.2.9 requires, and the tag must be well-formed by BCP 47 §2.1. -/
+-- @tg: implements:: [[openspec:turtle#Lexical checks in Turtle and TriG]]
 private partial def langDir : P (String × Option Direction) := do
   let rec take (p : Char → Bool) (acc : String) : P String := do
     match ← peek? with
@@ -227,6 +239,7 @@ private partial def langDir : P (String × Option Direction) := do
       subtags (acc ++ "-" ++ t)
     else return acc
   let tag ← subtags first
+  unless Bcp47.isWellFormed tag do fail s!"language tag '{tag}' is not well-formed (BCP 47)"
   if ← lookingAt "--" then
     let start := (← get).pos
     bump; bump

@@ -1,0 +1,16 @@
+{
+ "sha256": "3bf4188f8051966850ac272015889c83258109fdbc7a73c7a7014c8a953a92ef",
+ "format": "rdf",
+ "seed": "0x1eaf",
+ "caseNumber": 975,
+ "generator": "1",
+ "oracle": "self-consistency",
+ "leanrdf": "error",
+ "oxilite": null,
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: RdfXml.parse did not check that an IRI formed from a namespace name and a local name is an RFC 3987 IRI, so the graph held the IRI <p: RDF>, which Dataset.toNQuads cannot write. nameIRI now checks it."
+}

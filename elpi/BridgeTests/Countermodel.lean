@@ -48,6 +48,17 @@ private def nt (s : String) : Graph := (NTriples.parse s).toOption.getD (Graph.o
       contains out "The candidate countermodel was rejected: condition failed") s!"exit {code}\n{out}"
     expect (!contains out "REFUTED" && !contains out "not entailed") out
 
+-- @tg: verifies:: [[openspec:countermodels#Countermodel finder#The finder separates triple terms]] {level: integration}
+#eval show IO Unit from do
+  let g := nt "<http://example.org/a1> <http://example.org/p1> <<( <http://example.org/a> <http://example.org/b> <http://example.org/c> )>> .\n"
+  let q := nt "<http://example.org/a1> <http://example.org/p1> <<( <http://example.org/a> <http://example.org/b> <http://example.org/d> )>> .\n"
+  let P ← IO.ofExcept (findCountermodel .simple g q)
+  let s := P.sden (fun _ => 0)
+  let t1 := Term.triple (.iri ⟨"http://example.org/a"⟩) (.iri ⟨"http://example.org/b"⟩) (.iri ⟨"http://example.org/c"⟩)
+  let t2 := Term.triple (.iri ⟨"http://example.org/a"⟩) (.iri ⟨"http://example.org/b"⟩) (.iri ⟨"http://example.org/d"⟩)
+  expect (s t1 != s t2 && s t2 == some P.tripleSort) s!"same sort: {repr (s t1)} {repr (s t2)}"
+  expect (checkCountermodel .simple g q P).toBool s!"{repr (countermodelFailure .simple g q P 1000000)}"
+
 /-! ## The W3C RDF 1.2 semantics suite -/
 
 private def dir : System.FilePath := "BridgeTests/data/rdf12-semantics"
@@ -62,9 +73,16 @@ private def regimeOf : String → Option CRegime
 private def graphOf (file : String) : IO Graph := do
   IO.ofExcept ((Turtle.parse (← IO.FS.readFile (dir / file)) (base ++ file)).mapError toString)
 
+/-- The recognized datatypes of a test, from the sixth column of `index.txt`; `none` for a
+datatype that is not recognized (`rdf:JSON`). -/
+private def datatypesOf (col : String) : Option (List Xsd.DType) :=
+  if col == "-" then some [] else
+    (col.splitOn ",").mapM fun n => Xsd.DType.all.find? ("xsd:" ++ ·.name == n)
+
 -- @tg: implements:: [[openspec:countermodels#Negative entailment conformance]]
-/-- Try the finder on every test that is run: negative tests as refuted or unknown (with the
-reason), positive tests must never be refuted. -/
+/-- Try the finder on every test that is run, over the test's recognized datatypes: negative
+tests as refuted or unknown (with the reason), positive tests must never be refuted. A test
+whose result is `false` (an inconsistent action) has no query to refute and is not tried. -/
 def runRefutations : IO (List String × List String × Nat) := do
   let skip := (← IO.FS.lines (dir / "expected-not-run.txt")).toList.filterMap fun l =>
     if l.startsWith "#" || l.trimAscii.isEmpty then none else (l.splitOn ":").head?
@@ -74,12 +92,13 @@ def runRefutations : IO (List String × List String × Nat) := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (kind, name, regime, action, result) := (ws[0]!, ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    if skip.contains name then continue
+    if skip.contains name || result == "false" then continue
+    let some ds := datatypesOf (ws[5]?.getD "-") | continue
     let some r := regimeOf regime | continue
     let g ← graphOf action
     let q ← graphOf result
-    let verdict := match findCountermodel r g q with
-      | .ok P => (countermodelFailure r g q P 1000000)
+    let verdict := match findCountermodelOver ds r g q with
+      | .ok P => (countermodelFailureOver ds r g q P 1000000)
       | .error e => some s!"finder failed: {e}"
     if kind == "entail+" then
       positives := positives + 1
@@ -92,12 +111,11 @@ def runRefutations : IO (List String × List String × Nat) := do
 
 -- @tg: verifies:: [[openspec:countermodels#Negative entailment conformance#Negative tests are refuted or reported]] {level: e2e}
 -- @tg: verifies:: [[openspec:countermodels#Negative entailment conformance#Positive tests are never refuted]] {level: e2e}
+-- @tg: verifies:: [[openspec:countermodels#Negative entailment conformance#All four negative triple-term tests are refuted]] {level: e2e}
 /--
-info: (["triple-term-not-asserted (simple)"],
-  ["triple-terms-no-spurious (simple): the query holds under the assignment []",
-    "bnodes-in-triple-term-subject-and-object-fail (simple): the query holds under the assignment [_:x↦0]",
-    "constrained-bnodes-in-triple-term-fail (simple): the query holds under the assignment [_:x↦13]"],
-  16)
+info: (["triple-terms-no-spurious (simple)", "bnodes-in-triple-term-subject-and-object-fail (simple)",
+    "constrained-bnodes-in-triple-term-fail (simple)", "triple-term-not-asserted (simple)"],
+  [], 17)
 -/
 #guard_msgs in
 #eval runRefutations
@@ -112,7 +130,9 @@ def continuedAgrees : IO Bool := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (name, regime, action, result) := (ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    if skip.contains name then continue
+    -- the continued finder saturates under the base rules: tests with recognized datatypes are
+    -- run over their datatypes by `runRefutations` only
+    if skip.contains name || (ws[5]?.getD "-") != "-" then continue
     let some r := regimeOf regime | continue
     let g ← graphOf action
     let q ← graphOf result
@@ -131,5 +151,19 @@ def continuedAgrees : IO Bool := do
 
 #guard_msgs in
 #eval do unless ← continuedAgrees do throw (IO.userError "the continued finder disagrees")
+
+-- `opaque-literal` (`"042"^^xsd:integer` entails `"42"^^xsd:integer` over `[integer]`) under
+-- every regime: the candidate is rejected, since the query holds in it.
+-- @tg: verifies:: [[openspec:countermodels#Negative entailment conformance#Positive datatype tests are never refuted]] {level: e2e}
+#eval show IO Unit from do
+  let g ← graphOf "non-canonical-literal.ttl"
+  let q ← graphOf "canonical-literal.ttl"
+  for r in [CRegime.simple, .rdf, .rdfs] do
+    match findCountermodelOver [.integer] r g q with
+    | .ok P =>
+      let why := countermodelFailureOver [.integer] r g q P 1000000
+      expect (why.isSome && !(checkCountermodelOver [.integer] r g q P).toBool)
+        s!"opaque-literal refuted under {r.name}"
+    | .error _ => pure ()
 
 end LeanRDF.BridgeTests.Countermodel

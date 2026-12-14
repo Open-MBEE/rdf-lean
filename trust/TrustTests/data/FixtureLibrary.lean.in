@@ -1,0 +1,13 @@
+/-! A fixture library for the library axiom check (`TrustTests/Library.lean`): one lemma proven
+with `sorry` and one theorem proven with `native_decide`. The extension keeps it out of every
+build and of `scripts/native_decide.py`; the test elaborates it into a scratch environment. -/
+
+namespace Fixture
+
+theorem fine : 1 + 1 = 2 := rfl
+
+theorem with_sorry : 2 + 2 = 4 := sorry
+
+theorem with_native : 3 + 3 = 6 := by native_decide
+
+end Fixture

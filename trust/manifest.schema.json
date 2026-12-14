@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://volland.github.io/rdf-lean/trust-manifest.schema.json",
+  "title": "LeanRDF trust-base manifest",
+  "description": "Written by `lake exe leanrdf-trust manifest` from the Lean environment. `leanrdf-trust` checks its output against this schema; it understands the keywords type, properties, required, additionalProperties, items, enum, const, minItems, minLength and $ref.",
+  "type": "object",
+  "properties": {
+    "manifestVersion": {
+      "const": 1,
+      "description": "The version of this format."
+    },
+    "commit": {
+      "type": "string",
+      "description": "The git commit, from GITHUB_SHA or git rev-parse HEAD; empty outside a repository."
+    },
+    "toolchain": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The contents of lean-toolchain."
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/package"
+      }
+    },
+    "permittedAxioms": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "minItems": 3
+    },
+    "theorems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/theorem"
+      },
+      "minItems": 1
+    },
+    "nativeDecide": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/native"
+      }
+    },
+    "executables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/executable"
+      },
+      "minItems": 1
+    },
+    "simplifications": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/simplification"
+      }
+    }
+  },
+  "required": [
+    "manifestVersion",
+    "commit",
+    "toolchain",
+    "packages",
+    "permittedAxioms",
+    "theorems",
+    "nativeDecide",
+    "executables",
+    "simplifications"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "package": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        },
+        "lakeManifestSha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "dir",
+        "version",
+        "lakeManifestSha256"
+      ],
+      "additionalProperties": false,
+      "description": "A Lake package: its directory, version and the SHA-256 of its lake-manifest.json."
+    },
+    "theorem": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer"
+        },
+        "axioms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clean": {
+          "type": "boolean",
+          "description": "The axioms are among propext, Classical.choice and Quot.sound."
+        }
+      },
+      "required": [
+        "name",
+        "package",
+        "claim",
+        "requirement",
+        "module",
+        "file",
+        "line",
+        "axioms",
+        "clean"
+      ],
+      "additionalProperties": false,
+      "description": "A main theorem of trust/theorems.json with its axioms, as Lean.collectAxioms returns them, sorted."
+    },
+    "native": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer"
+        },
+        "nativeAxioms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "hash-index",
+              "parsed-data",
+              "guard",
+              "string-op",
+              "size"
+            ]
+          }
+        }
+      },
+      "required": [
+        "name",
+        "module",
+        "file",
+        "line",
+        "nativeAxioms",
+        "reasons"
+      ],
+      "additionalProperties": false,
+      "description": "A declaration whose axioms include a native_decide axiom, with the -- native: reasons above the uses behind it."
+    },
+    "executable": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rootFile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "theorems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/file"
+          },
+          "minItems": 1
+        },
+        "digest": {
+          "type": "string",
+          "minLength": 64
+        }
+      },
+      "required": [
+        "name",
+        "package",
+        "root",
+        "rootFile",
+        "theorems",
+        "files",
+        "digest"
+      ],
+      "additionalProperties": false,
+      "description": "A trusted executable: every project source file it is built from, and the SHA-256 of their sha256sum lines sorted by path."
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "simplification": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impact": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "impact",
+        "source"
+      ],
+      "additionalProperties": false,
+      "description": "A section of tg.md/simplifications.md."
+    }
+  }
+}

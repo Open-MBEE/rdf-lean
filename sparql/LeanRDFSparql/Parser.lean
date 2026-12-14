@@ -105,8 +105,15 @@ partial def iriRef : P IRI := do
       if c.toNat ≤ 0x20 || "<\"{}|^`\\".contains c then fail "character not allowed in an IRI"
       bump; body (acc.push c)
   let ref ← body ""
+  -- the reference and the IRI it resolves to must be RFC 3987 ones, as in Turtle (RDF 1.2
+  -- Concepts §3.2); found by `leanrdf-fuzz` (add-differential-testing): `<http:]//e/b>` was read
+  if let .error part := Rfc3987.checkRefScheme ref then
+    fail s!"<{ref}> is not an RFC 3987 IRI reference: invalid {part}"
   let iri := Turtle.resolve (← get).base ref
-  if isAbsoluteIRI iri then return ⟨iri⟩ else fail s!"relative IRI <{ref}> with no base"
+  unless isAbsoluteIRI iri do fail s!"relative IRI <{ref}> with no base"
+  match Rfc3987.check iri with
+  | .ok () => return ⟨iri⟩
+  | .error part => fail s!"IRI <{iri}> is not an RFC 3987 IRI: invalid {part}"
 
 partial def nameTail (ok : Char → Bool) (acc : String) (good : Nat × String) : P (Nat × String) := do
   match ← peek? with
@@ -780,8 +787,13 @@ partial def groupGraphPattern : P (List GElem) := do
     tok '}'
     return [.sub q]
   let mut els : List GElem := []
+  -- after triples, another triple pattern needs a '.' first (production [55] TriplesBlock);
+  -- found by `leanrdf-fuzz` (add-differential-testing): `{ ?a <p> ?b ?c <p> ?d }` was read
+  let mut afterTriples := false
   repeat
     ws
+    let wasTriples := afterTriples
+    afterTriples := false
     match ← peek? with
     | some '}' => bump; break
     | none => fail "unterminated group"
@@ -816,7 +828,9 @@ partial def groupGraphPattern : P (List GElem) := do
         let (vars, rows) ← dataBlock
         els := els ++ [.values vars rows]
       else
+        if wasTriples then fail "expected '.' between triple patterns"
         els := els ++ [.triples (← triplesSameSubject)]
+        afterTriples := true
   return els
 
 /-- `SELECT ...` inside braces. -/
@@ -900,9 +914,17 @@ partial def solutionModifier :
     if orderBy.isEmpty then fail "ORDER BY needs a condition"
   let mut limit := none
   let mut offset := 0
+  -- `LIMIT` and `OFFSET` take an INTEGER (§19.8, productions [27] and [28]): at least one
+  -- digit. Found by `leanrdf-fuzz`: without the check, `LIMIT x` read the empty string with
+  -- `toNat!`, which panicked and gave `LIMIT 0`.
+  let count (what : String) : P Nat := do
+    let d ← digits ""
+    match d.toNat? with
+    | some n => return n
+    | none => fail s!"{what} needs an integer"
   for _ in [0:2] do
-    if ← kw "LIMIT" then limit := some ((← digits "").toNat!); ws
-    else if ← kw "OFFSET" then offset := (← digits "").toNat!; ws
+    if ← kw "LIMIT" then limit := some (← count "LIMIT"); ws
+    else if ← kw "OFFSET" then offset := (← count "OFFSET"); ws
   return (groupBy, having, orderBy, limit, offset)
 
 end
@@ -912,13 +934,18 @@ def constructTemplate : P (List TriplePattern) := do
   modify fun s => { s with template := true }
   tok '{'
   let mut ts : List STriple := []
+  let mut afterTriples := false
   repeat
     ws
     match ← peek? with
     | some '}' => bump; break
-    | some '.' => bump
+    | some '.' => bump; afterTriples := false
     | none => fail "unterminated template"
-    | _ => ts := ts ++ (← triplesSameSubject)
+    | _ =>
+      -- production [74] ConstructTriples: triples are separated by '.'
+      if afterTriples then fail "expected '.' between triple patterns"
+      ts := ts ++ (← triplesSameSubject)
+      afterTriples := true
   modify fun s => { s with template := false }
   ts.mapM fun t => match t.p with
     | .var v => pure ⟨t.s, .var v, t.o⟩

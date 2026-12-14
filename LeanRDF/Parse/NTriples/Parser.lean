@@ -117,7 +117,9 @@ private partial def iriBody (acc : String) : P String := do
     if iriForbidden c then fail "character not allowed in an IRI"
     bump; iriBody (acc.push c)
 
-/-- An `IRIREF` (production [8]); N-Triples allows only absolute IRIs (§2.2). -/
+-- @tg: implements:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads]]
+/-- An `IRIREF` (production [8]); N-Triples allows only absolute IRIs (§2.2), and each must be
+an RFC 3987 IRI (RDF 1.2 Concepts §3.2). -/
 private def iriRef : P IRI := do
   let start ← get
   expect '<'
@@ -127,8 +129,12 @@ private def iriRef : P IRI := do
   let j := plainRun src (fun c => c == '>' || c == '\\' || iriForbidden c) i
   set j
   let s ← iriBody (src.extract i j)
-  if isAbsoluteIRI s then return ⟨← intern s⟩
-  else throw (start, "relative IRI not allowed in N-Triples")
+  -- an IRI seen before has passed both checks; a document repeats most of its IRIs
+  if let some s' := (← getThe Interner)[s]? then return ⟨s'⟩
+  unless isAbsoluteIRI s do throw (start, "relative IRI not allowed in N-Triples")
+  match Rfc3987.check s with
+  | .ok () => return ⟨← intern s⟩
+  | .error part => throw (start, s!"IRI <{s}> is not an RFC 3987 IRI: invalid {part}")
 
 private partial def labelRest : P Unit := do
   match ← peek? with
@@ -173,9 +179,9 @@ private partial def takeWhile (p : Char → Bool) (acc : String) : P String := d
   | none => return acc
 
 /-- A `LANG_DIR` after `@` (production [15]): a language tag and, after `--`, an optional base
-direction, which must be `ltr` or `rtl` (RDF 1.2 Concepts §3.4). Subtags are at most eight
-characters, as a well-formed BCP 47 tag requires (Concepts §3.4).
--- SIMPLIFICATION: [[simplifications#Language tags checked only for subtag length]] -/
+direction, which must be `ltr` or `rtl` (RDF 1.2 Concepts §3.4). The tag must be well-formed
+by BCP 47 §2.1 (Concepts §3.4). -/
+-- @tg: implements:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads]]
 private partial def langDir : P (String × Option Direction) := do
   let start ← get
   let first ← takeWhile Char.isAlpha ""
@@ -188,6 +194,7 @@ private partial def langDir : P (String × Option Direction) := do
       subtags (acc ++ "-" ++ t)
     else return acc
   let tag ← subtags first
+  unless Bcp47.isWellFormed tag do throw (start, s!"language tag '{tag}' is not well-formed (BCP 47)")
   if ← lookingAt "--" then
     let start ← get
     set (start + 2)

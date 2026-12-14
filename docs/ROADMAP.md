@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 and F9 proposed.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 implemented for v0.8.0 (`add-proof-carrying-memory`); F9 implemented for v0.9.0 (`add-policy-decisions`); the ontology and verification track (§8) proposed on 2026-12-12.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -71,7 +71,7 @@ Score = 0.25·A + 0.20·V + 0.15·C + 0.15·G + 0.10·U + 0.15·E.
 | 14 | F16 | Minimal certificates and faithful explanations | 4 | 2 | 3 | 2 | 1 | 4 | **2.85** | — |
 | 16 | F17 | Scale: checker benchmarks, streaming check, compact certificates | 3 | 2 | 2 | 3 | 3 | 3 | **2.65** | — |
 | 17 | F15 | OWL 2 RL list rules (keys, property chains, n-ary intersections) | 3 | 3 | 2 | 2 | 2 | 3 | **2.60** | — |
-| 18 | F18 | SHACL recursion, SHACL-SPARQL, SHACL rules | 3 | 3 | 2 | 2 | 1 | 2 | **2.35** | — |
+| 18 | F18 | SHACL recursion (done in O4), SHACL-SPARQL, SHACL rules | 3 | 3 | 2 | 2 | 1 | 2 | **2.35** | — |
 | — | F19 | Close ADR 0001 in the trace | — | — | — | — | — | — | chore | 11 |
 
 ## 5. Feature cards
@@ -160,7 +160,7 @@ A kernel-reducible path for small certificates (`decide` instead of `native_deci
 
 ### F15–F18 · Coverage
 
-These are completeness work, each recorded today as a simplification: list rules and property chains for OWL 2 RL, arbitrary-length EL intersections, recursive shapes, SHACL-SPARQL, checker benchmarks and compact certificates at oxilite scale. Schedule them when a user's ontology needs them, not before.
+These are completeness work, each recorded today as a simplification: list rules and property chains for OWL 2 RL, arbitrary-length EL intersections, SHACL-SPARQL (recursive shapes are done, by O4), checker benchmarks and compact certificates at oxilite scale. Schedule them when a user's ontology needs them, not before.
 
 ## 6. Plan
 
@@ -187,3 +187,42 @@ Each line is one OpenSpec change (two for v0.5), following the project's existin
 **Then v0.5 (F4 + F5), immediately.** It is the release that matters most for safety. Until LeanRDF can say INCONSISTENT and REFUTED, an agent that uses it can still be confidently wrong: through a vacuous proof, or by reading "not derived" as "no". If only one proof-heavy feature can be funded this year, it is F4. It is smaller than F5, and it closes the only hole through which a *certified* answer can mislead.
 
 **Deliberately not next:** more OWL or SHACL coverage (F15, F18), and scale work (F17). They make LeanRDF a better reasoner. The roadmap above makes it a better *proof layer for agents*, which is the gap no other project fills.
+
+## 8. Ontology and verification track (2026-12-12)
+
+The agentic features above sit on a semantic core with known limits, each recorded in [`tg.md/simplifications.md`](../tg.md/simplifications.md). This track improves that core. The O items concern modelling and semantics; the V items concern the trusted base and assurance. Each item is one OpenSpec change under `openspec/changes/`. None of them carries a release: releases after v0.9.0 bundle whichever changes are archived.
+
+| ID | Change | What it closes | Roadmap link |
+|---|---|---|---|
+| O1a | `add-d-entailment` | Three recognized datatypes: `XsdInterp ds`, the `Over` relations, value normalization | F8 |
+| O1b | `add-datatype-rules` | Datatype rules and `--datatypes`; certificates over `ds` | F8 |
+| O1c | `add-datatype-countermodels` | Countermodels over `ds` | F8 |
+| O1d | `add-value-comparison-guards` | Numeric and temporal conditions in rules | F8, F9 |
+| O2 | `add-list-rule-expansion` | OWL 2 RL list rules; EL intersections beyond three; one rule per chain length | F15 |
+| O3 | `complete-owl-conditions` | The subset of the OWL 2 RDF-Based conditions; the base for OWL countermodels | — |
+| O4 | `add-shacl-recursion` | Recursive shapes rejected. Applied: `readSchema` and `validateSchema` under the well-founded fixpoint, proven; the gate validates against a schema | F18 |
+| O5 | `add-triple-term-sorts` | All triple terms share one sort in countermodels | — |
+| O6 | `tighten-lexical-checks` | `IsWellTyped` as an assumption; IRIs and language tags checked partially | — |
+| V1 | `add-rdfs-decision-procedure` | UNKNOWN for simple, RDF and RDFS entailment within a stated fragment | F5 follow-up |
+| V2 | `shrink-trusted-base` | `native_decide` in every concrete proof; the Datalog cross-check not run in CI | F11 |
+| V3 | `prove-rdfc-canonicity` | Canonicity tested, not proven | F2 follow-up |
+| V4 | `add-trust-manifest` | Axioms pinned by hand in tests | F12 |
+| V5 | `add-differential-testing` | Unproven parsers and certificate reader covered by fixed tests only | — |
+| V6a | `add-rdf-xml` | No RDF/XML reader; 10 W3C subquery tests skipped. Implemented: `RdfXml.parse` on `LeanRDF.Xml`, both W3C RDF/XML suites pass, the SPARQL skip list is empty | — |
+| V6b | `complete-sparql-datasets` | `FROM` / `FROM NAMED` ignored. Implemented: `queryDataset` (§13.2) with its membership theorems and `executeRows_answer`; the command line loads `FROM` graphs from the store, then `file:` IRIs; all 254 evaluation tests compared with oxilite | — |
+
+**Order.** O6 and O5 first. Both are small, and both change the countermodel layer (`Presentation.dinterp`, `Canonical.build`) that V1's completeness proof is about. Landing them before V1 means V1 is proven once, against the final model layer: without the `IsWellTyped` hypothesis (O6), and with triple terms partly inside its fragment (O5). V1 next: it turns the RDFS verdicts into a decision procedure, and it makes F9's PERMIT/DENY total in its fragment. O1 after it, because F9's numeric and temporal policies wait for it, in the order O1a, O1b, then O1c and O1d (O1c also needs O5 and V1). O1 leaves `DInterp`, `rdfsRules` and the base relations unchanged and adds `Over` relations beside them, so it does not reopen V1's proofs. Then the assurance items V2 and V4, which are cheap and serve auditors. O2, O3 and O4 are coverage, with O2 before O3 so that `OWLCondsFull.toOWLConds` is written once over the final `OWLConds`. V3, V5 and V6 are hardening. Schedule those when a user needs them; within V6, `add-rdf-xml` is archived before `complete-sparql-datasets`, whose `sparql-syntax` delta is written over it.
+
+**Shared surfaces.** The changes are independent in scope, but several edit the same definitions. Whichever lands second rebases its delta and re-proves what the first one moved:
+
+| Surface | Changes | What the second one must do |
+|---|---|---|
+| `Canonical.build` | O5, V1, O1c | V1 restates `build` as pure functions with lemmas; O5 (per-key triple sorts) must keep those lemmas, or land before V1; O1c's literal kinds go through `kindOfLitOver ds`, with `WellFormed := WellFormedOver []`, so the D₀ lemmas stand |
+| `Presentation`, `countermodels#Model presentations`, `#Negative entailment conformance` | O1c, O5, O6 | rebase the delta; the conformance counts in the spec are the sum of all three |
+| `DInterp` | O6, O1a, O1c | O1 does not change `DInterp`, but `XsdInterp ds` extends it: O6 adds `strVal_lex`, and every model O1 builds (O1a's non-vacuity model, O1c's `dinterpOver` and `ds` small models) must then prove it |
+| `OWLConds` | O2, O3 | O2 adds seven fields; `OWLCondsFull.toOWLConds` must cover them |
+| `rules.digest` of recorded envelopes | O2 | `owl` and `el` envelopes are re-bound with `--emit-envelope`; no other change of the track moves a digest |
+| `nativeDecide` list | V2, V4 | V4's lock shrinks when V2 lands; regenerate it with `--update-lock` |
+| main theorem list | V4 and every proof change | V4's `trust/theorems.json` gains the new theorems of V1, V3, O1a–O1d, O3, O4 and V2's kernel theorems |
+| parser generators | V5, V6a, V6b, O6 | V5's generators add RDF/XML after V6a and `FROM` after V6b, and follow O6's stricter IRI and language-tag checks |
+| `sparql-syntax` command line and differential run | V6a, V6b | V6b's MODIFIED text includes V6a's; archive V6a first |

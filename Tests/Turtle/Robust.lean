@@ -45,4 +45,23 @@ private def nested (n : Nat) : String := Id.run do
 #guard errorOf (Turtle.parse "@prefix : <http://ex.org/> .\n:x :p \"été\" ; :q ( :a .") ==
   some "2:23: expected ')'"
 
+/-! ## Lexical checks -/
+
+-- @tg: verifies:: [[openspec:turtle#Lexical checks in Turtle and TriG#A resolved IRI is checked]] {level: unit}
+#guard (errorOf (Turtle.parse "@base <http://example/> . <a%zz> <p> <o> .")).map
+  (·.endsWith "IRI <http://example/a%zz> is not an RFC 3987 IRI: invalid path") == some true
+-- a relative reference has no colon in its first segment; found by `leanrdf-fuzz`
+-- (add-differential-testing), resolution against the base used to hide it
+#guard (errorOf (Turtle.parse "@base <p:> . <s> <p> <1:> .")).map
+  (·.endsWith "<1:> is not an RFC 3987 IRI reference: invalid scheme") == some true
+#guard (errorOf (TriG.parse "@base <http://e/> . { <s> <p> <1http://e/> . }")).isSome
+#guard (errorOf (Turtle.parse "@base <http://e/> . <s> <p> <a/b:c> , <./b:c> , <?q:r> , <#f:g> .")).isNone
+-- prefixed names are checked after expansion too
+#guard (errorOf (Turtle.parse "@prefix e: <http://example/> . e:s e:p e:a%zz .")).isSome
+
+-- @tg: verifies:: [[openspec:turtle#Lexical checks in Turtle and TriG#A malformed tag in Turtle is rejected]] {level: unit}
+#guard (errorOf (Turtle.parse "<http://example/s> <http://example/p> \"x\"@en-a-b .")).map
+  (·.endsWith "language tag 'en-a-b' is not well-formed (BCP 47)") == some true
+#guard (errorOf (TriG.parse "<http://example/g> { <http://example/s> <http://example/p> \"x\"@en-a-b . }")).isSome
+
 end LeanRDF.Tests.TurtleRobust

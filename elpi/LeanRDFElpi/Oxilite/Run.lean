@@ -13,7 +13,7 @@ oxilite is untrusted plumbing: every failure is an input error, and recorded out
 (`--results`, `--why-dir`) can replace the process calls.
 
 With `--profile owl`, oxilite materializes its OWL 2 RL closure and certificates are checked
-against `owlRules`. With `--materialized`, every triple of that closure is certified on its own.
+against `owlRulesFor g`. With `--materialized`, every triple of that closure is certified on its own.
 
 Exit codes: `0` every answer certified, `1` some answer not derived or untranslated and none
 rejected, `2` a certificate was rejected by the checker, `3` usage, input, process or parse error.
@@ -35,15 +35,23 @@ def Profile.rules : Profile → List Rule
   | .rdfs => RDFS.rdfsRules
   | .owl => Owl.owlRules
 
-/-- The clash rules checked before any answer is certified. -/
-def Profile.clashRules : Profile → List ClashRule
-  | .rdfs => rdfsClashRules
-  | .owl => Owl.owlClashRules
+-- @tg: implements:: [[openspec:elpi-bridge#Expanded rule lists]]
+/-- The rules for the data `g`: under OWL, `rules` and the list rules expanded for the lists of
+`g` (`owlRulesFor g` when `rules` is `owlRules`). -/
+def Profile.rulesFor (p : Profile) (rules : List Rule) (g : Graph) : List Rule :=
+  match p with
+  | .rdfs => rules
+  | .owl => rules ++ Owl.listRules g
+
+/-- The clash rules checked before any answer is certified, for the data `g`. -/
+def Profile.clashRules : Profile → Graph → List ClashRule
+  | .rdfs, _ => rdfsClashRules
+  | .owl, g => Owl.owlClashRulesFor g
 
 /-- The theorem an accepted clash certificate stands for. -/
 def Profile.clashTheorem : Profile → String
   | .rdfs => "checkClash_sound_rdfs"
-  | .owl => "checkClash_sound_owl"
+  | .owl => "checkClash_sound_owlFor"
 
 /-- The reasoning of oxilite's project file. -/
 def Profile.reasoning : Profile → String
@@ -287,12 +295,12 @@ def clashFirst (rules : List Rule) (profile : Profile) (g : Graph) :
   let closure ← match saturate rules g with
     | .ok c => pure c
     | .error e => throw s!"search failed: {e}"
-  match clashCertificate closure profile.clashRules with
+  match clashCertificate closure (profile.clashRules g) with
   | .error e => throw s!"clash search failed: {e}"
   | .ok none => return none
   | .ok (some c) =>
     let rule := (c.clash.map (·.rule)).getD ""
-    match checkClash rules profile.clashRules g c with
+    match checkClash rules (profile.clashRules g) g c with
     | .error e => return some (2, s!"Verdict: CLASH CERTIFICATE REJECTED ({rule}): {e}")
     | .ok () =>
       return some (4, s!"Clash: {rule} on nodes {(c.clash.map (·.premises)).getD []} of a {c.nodes.length}-node certificate\n" ++
@@ -305,6 +313,7 @@ def run (rules : List Rule) (a : Args) : IO (UInt32 × String) := do
   let live := a.results.isNone
   let body (scratch : System.FilePath) : IO (Except String (UInt32 × String)) := (do
     let g ← readGraph a.data
+    let rules := a.profile.rulesFor rules g
     let q ← readGraph a.pattern
     -- an inconsistent graph entails everything, so its answers are not certified
     if let some report ← clashFirst rules a.profile g then return report
@@ -417,6 +426,7 @@ read from `--inferred`. -/
 def runMaterialized (rules : List Rule) (a : Args) : IO (UInt32 × String) := do
   let body (scratch : System.FilePath) : IO (Except String (UInt32 × String)) := (do
     let g ← readGraph a.data
+    let rules := a.profile.rulesFor rules g
     let infs ← match a.inferred with
       | some p => match parseInferences (← (IO.FS.readFile p : IO String)) with
         | .ok l => pure l

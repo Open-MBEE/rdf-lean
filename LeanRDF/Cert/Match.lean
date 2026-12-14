@@ -182,4 +182,109 @@ theorem matchBody_spec {σ σ' : PSubst} {bs : List TPat} {ts : List Triple}
       · obtain ⟨t', ht', hf⟩ := f b' hb'
         exact ⟨t', List.mem_cons_of_mem _ ht', hf⟩
 
+/-! ## Completeness
+
+A rule instance given by a total substitution `τ` is found by matching: from any partial
+substitution that agrees with `τ`, matching a pattern against its instance under `τ` succeeds,
+binds every variable of the pattern to its value under `τ`, and still agrees with `τ`. The
+decision procedure's saturation (`leanrdf-decide`) uses this to prove its closure closed. -/
+
+/-- Every binding of `σ` is the value of its variable under `τ`. -/
+def Agrees (σ : PSubst) (τ : Subst) : Prop := ∀ n u, σ.find? n = some u → τ n = u
+
+theorem Agrees.nil (τ : Subst) : Agrees [] τ := fun _ _ h => by simp [PSubst.find?] at h
+
+/-- A pattern's instance depends only on the values of its variables. -/
+theorem Pat.apply_congr {τ₁ τ₂ : Subst} : ∀ {p : Pat}, (∀ n ∈ p.vars, τ₁ n = τ₂ n) →
+    p.apply τ₁ = p.apply τ₂
+  | .var n, h => h n (by simp [Pat.vars])
+  | .const _, _ => rfl
+  | .triple ps pp po, h => by
+    simp only [Pat.apply]
+    rw [Pat.apply_congr (p := ps) fun n hn => h n (by simp [Pat.vars, hn]),
+      Pat.apply_congr (p := pp) fun n hn => h n (by simp [Pat.vars, hn]),
+      Pat.apply_congr (p := po) fun n hn => h n (by simp [Pat.vars, hn])]
+
+theorem TPat.apply_congr {τ₁ τ₂ : Subst} {b : TPat} (h : ∀ n ∈ b.vars, τ₁ n = τ₂ n) :
+    b.apply τ₁ = b.apply τ₂ := by
+  simp only [TPat.apply]
+  rw [Pat.apply_congr (p := b.s) fun n hn => h n (by simp [TPat.vars, hn]),
+    Pat.apply_congr (p := b.p) fun n hn => h n (by simp [TPat.vars, hn]),
+    Pat.apply_congr (p := b.o) fun n hn => h n (by simp [TPat.vars, hn])]
+
+theorem matchPat_complete {τ : Subst} : ∀ (p : Pat) {σ : PSubst}, Agrees σ τ →
+    ∃ σ', matchPat σ p (p.apply τ) = some σ' ∧ Ext σ σ' ∧ Agrees σ' τ ∧
+      ∀ n ∈ p.vars, σ'.find? n = some (τ n)
+  | .const c, σ, ha => ⟨σ, by simp [matchPat, Pat.apply], Ext.refl _, ha, by simp [Pat.vars]⟩
+  | .var n, σ, ha => by
+    cases hn : σ.find? n with
+    | some u =>
+      have hu : τ n = u := ha n u hn
+      refine ⟨σ, ?_, Ext.refl _, ha, ?_⟩
+      · simp [matchPat, Pat.apply, hn, hu]
+      · simp only [Pat.vars, List.mem_singleton]; rintro m rfl; rw [hn, hu]
+    | none =>
+      refine ⟨(n, τ n) :: σ, by simp [matchPat, Pat.apply, hn], ?_, ?_, ?_⟩
+      · intro m u hm
+        simp only [PSubst.find?]
+        split
+        · rename_i hnm; subst hnm; rw [hn] at hm; cases hm
+        · exact hm
+      · intro m u hm
+        simp only [PSubst.find?] at hm
+        split at hm
+        · rename_i hnm; subst hnm; cases hm; rfl
+        · exact ha m u hm
+      · simp only [Pat.vars, List.mem_singleton]; rintro m rfl; simp [PSubst.find?]
+  | .triple ps pp po, σ, ha => by
+    obtain ⟨σ₁, h₁, e₁, a₁, v₁⟩ := matchPat_complete ps ha
+    obtain ⟨σ₂, h₂, e₂, a₂, v₂⟩ := matchPat_complete pp a₁
+    obtain ⟨σ₃, h₃, e₃, a₃, v₃⟩ := matchPat_complete po a₂
+    refine ⟨σ₃, ?_, e₁.trans (e₂.trans e₃), a₃, ?_⟩
+    · simp only [Pat.apply, matchPat, h₁, h₂, h₃]
+    · intro n hn
+      simp only [Pat.vars, List.mem_append] at hn
+      rcases hn with (hn | hn) | hn
+      · exact (e₂.trans e₃) _ _ (v₁ n hn)
+      · exact e₃ _ _ (v₂ n hn)
+      · exact v₃ n hn
+
+theorem matchTPat_complete {τ : Subst} (b : TPat) {σ : PSubst} (ha : Agrees σ τ) :
+    ∃ σ', matchTPat σ b (b.apply τ) = some σ' ∧ Ext σ σ' ∧ Agrees σ' τ ∧
+      ∀ n ∈ b.vars, σ'.find? n = some (τ n) := by
+  obtain ⟨σ₁, h₁, e₁, a₁, v₁⟩ := matchPat_complete b.s ha
+  obtain ⟨σ₂, h₂, e₂, a₂, v₂⟩ := matchPat_complete b.p a₁
+  obtain ⟨σ₃, h₃, e₃, a₃, v₃⟩ := matchPat_complete b.o a₂
+  refine ⟨σ₃, ?_, e₁.trans (e₂.trans e₃), a₃, ?_⟩
+  · simp only [matchTPat, TPat.apply, h₁, h₂, h₃]
+  · intro n hn
+    simp only [TPat.vars, List.mem_append] at hn
+    rcases hn with (hn | hn) | hn
+    · exact (e₂.trans e₃) _ _ (v₁ n hn)
+    · exact e₃ _ _ (v₂ n hn)
+    · exact v₃ n hn
+
+/-- Completeness of body matching: the instances of the body under `τ` are matched, and the
+result binds every body variable to its value under `τ`. -/
+theorem matchBody_complete {τ : Subst} : ∀ (bs : List TPat) {σ : PSubst}, Agrees σ τ →
+    ∃ σ', matchBody σ bs (bs.map (·.apply τ)) = some σ' ∧ Ext σ σ' ∧ Agrees σ' τ ∧
+      ∀ n ∈ bs.flatMap TPat.vars, σ'.find? n = some (τ n)
+  | [], σ, ha => ⟨σ, rfl, Ext.refl _, ha, by simp⟩
+  | b :: bs, σ, ha => by
+    obtain ⟨σ₁, h₁, e₁, a₁, v₁⟩ := matchTPat_complete b ha
+    obtain ⟨σ', h', e', a', v'⟩ := matchBody_complete bs a₁
+    refine ⟨σ', ?_, e₁.trans e', a', ?_⟩
+    · simp only [List.map_cons, matchBody, h₁, h']
+    · intro n hn
+      simp only [List.flatMap_cons, List.mem_append] at hn
+      rcases hn with hn | hn
+      · exact e' _ _ (v₁ n hn)
+      · exact v' n hn
+
+/-- A substitution that binds every variable of a pattern to its value under `τ` instantiates
+it as `τ` does. -/
+theorem PSubst.toSubst_apply_eq {σ : PSubst} {τ : Subst} {vs : List String}
+    (h : ∀ n ∈ vs, σ.find? n = some (τ n)) : ∀ n ∈ vs, σ.toSubst n = τ n := by
+  intro n hn; simp [PSubst.toSubst, h n hn]
+
 end LeanRDF.Cert

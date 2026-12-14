@@ -97,3 +97,16 @@ theorem mk?_wellFormed {lex : String} {dt : IRI} {tag : Option String} {dir : Op
   rfl
 
 end LeanRDF.Literal
+
+namespace LeanRDF
+
+/-- A code point of XML 1.1 `Char`, the alphabet of the `xsd:string` lexical space (XSD 1.1
+Part 2 §3.3.1): every code point but U+0000, U+FFFE and U+FFFF. Lean's `Char` excludes the
+surrogates already. -/
+def Xsd.isXmlChar (c : Char) : Bool :=
+  c.toNat != 0 && c.toNat != 0xFFFE && c.toNat != 0xFFFF
+
+/-- The lexical space of `xsd:string`: strings of XML 1.1 `Char`. -/
+def Xsd.isStringLexical (s : String) : Bool := s.all Xsd.isXmlChar
+
+end LeanRDF

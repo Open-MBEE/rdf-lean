@@ -147,6 +147,7 @@ private def snapshot : StatementGraph := sg!
 
 -- @tg: verifies:: [[openspec:statement-graphs#Statement Graph criterion#A dangling snapshot has no Statement Graph export]] {level: unit}
 theorem snapshot_no_export : ¬ ∃ G : SGraph Nat Term, G.IsSG ∧ DirectExport snapshot.content id snapshot.S G :=
+  -- native: hash-index
   fun h => absurd ((criterion snapshot).1 h).1 (by native_decide)
 
 /-! ## History -/
@@ -158,10 +159,12 @@ theorem supersede_history : Closed (crefs supersede.content) supersede.S ∧ sup
     intro r hr x hx
     have : supersede.records.all (fun r => r.refs.all fun x =>
       supersede.records.any fun r' => r'.eid == x && decide (r'.txAdded ≤ r.txAdded)) = true := by
+      -- native: hash-index
       native_decide
     obtain ⟨r', hr', h⟩ := List.any_eq_true.1
       (List.all_eq_true.1 (List.all_eq_true.1 this r hr) x hx)
     simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+    -- native: hash-index
     exact ⟨r', hr', h⟩), by native_decide, by native_decide⟩
 
 private def replay : StatementGraph := sg! [rec 1 (.eid 2) "p" (T "a") 5, rec 2 (.eid 1) "p" (T "b") 5]

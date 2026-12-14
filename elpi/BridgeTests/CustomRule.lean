@@ -73,6 +73,7 @@ private def cert : Certificate :=
 /-- The verified checker accepts the certificate under `myRules`, and soundness of the new rule
 makes it an RDFS entailment. -/
 theorem marie_lecturer : g.RDFSEntails (Graph.singleton goal) :=
+  -- native: parsed-data
   Derives.my_sound (checkB_sound (c := cert) (by native_decide))
 
 end LeanRDF.BridgeTests.CustomRule

@@ -1,0 +1,27 @@
+# Classified differences between LeanRDF and oxilite (fuzz/OXILITE_REV), read by leanrdf-fuzz.
+# Columns, tab-separated: key, format, class, note. The key is the SHA-256 of a minimized case,
+# or lean:TEXT / oxilite:TEXT for every difference whose LeanRDF / oxilite outcome (message or
+# canonical N-Quads) contains TEXT. Format * is every format. Classes: leanrdf-bug (fix it, then
+# remove the row), oxilite-difference, spec-ambiguity.
+oxilite:is not a valid RDF quoted triple object	ttl	oxilite-difference	oxilite rejects a long string ("""...""") as the object of a triple term or reified triple; Turtle 1.2 [32]/[30] allow any literal there (generator production long-string-quoted).
+oxilite:is not a valid RDF quoted triple object	trig	oxilite-difference	as for Turtle: TriG 1.2 allows a long string in a triple term or reified triple; oxilite rejects it.
+oxilite:No value found for rdf:XMLLiteral	rdf	oxilite-difference	an empty rdf:parseType="Literal" property element is the empty XML literal (RDF/XML 1.2 §7.2.17, parseTypeLiteralPropertyElt); oxilite rejects it.
+oxilite:A subtag should not be empty	rdf	oxilite-difference	xml:lang="" removes the language (RDF/XML §2.7, XML 1.0 §2.12); oxilite reads it as an empty, ill-formed tag (generator production lang-empty).
+oxilite:rdf-syntax-ns#XMLLiteral>	rdf	oxilite-difference	an XML literal of rdf:parseType="Literal" is the exclusive canonical form (RDF/XML 1.2 §7.2.17, Exclusive XML Canonicalization): only visibly used namespaces are declared; oxilite declares every namespace in scope.
+lean:rdf-syntax-ns#XMLLiteral>	rdf	oxilite-difference	an rdf:parseType value other than Resource, Literal and Collection is parsed as Literal (RDF/XML 1.2 §7.2.20, parseTypeOtherPropertyElt), so LeanRDF gives an XML literal; oxilite does not, or declares other namespaces.
+lean:expected white space before an attribute	rdf	oxilite-difference	XML 1.0 [40] STag requires white space between attributes; oxilite (quick-xml) reads attributes run together.
+oxilite:} is not a valid predicate	trig	oxilite-difference	a reified triple with no predicate list is a statement in TriG 1.2 ([4g] triples2: reifiedTriple predicateObjectList?); oxilite asks for a predicate before '}' (generator production reifier-alone).
+oxilite:. is not a valid predicate	ttl	oxilite-difference	a reified triple with no predicate list is a statement in Turtle 1.2 ([6] triples: reifiedTriple predicateObjectList?); oxilite asks for a predicate (generator production reifier-alone).
+lean:in the XML declaration	rdf	oxilite-difference	XML 1.0 [23] XMLDecl requires version first, then encoding and standalone, each after white space; oxilite (quick-xml) reads a malformed declaration.
+lean:processing instruction named 'xml'	rdf	oxilite-difference	XML 1.0 [17] PITarget excludes 'xml' outside the XML declaration; oxilite (quick-xml) reads it.
+lean:expected '='	rdf	oxilite-difference	XML 1.0 [41] Attribute is Name Eq AttValue; oxilite (quick-xml) reads an attribute without '='.
+lean:is not allowed on a node element	rdf	oxilite-difference	RDF/XML 1.2 §7.2.11 nodeElement takes no rdf:resource, rdf:parseType or rdf:datatype attribute; oxilite reads it as a property attribute.
+lean:processing instruction target with a colon	rdf	oxilite-difference	Namespaces in XML 1.0 §7: a processing-instruction target has no colon; oxilite (quick-xml) reads one.
+lean:expected '</'	rdf	oxilite-difference	XML 1.0 [39] element: a start tag needs its end tag; oxilite (quick-xml) reads a document whose elements are not closed.
+371b612e4ef78564cb56224fd12ac0a6a19a81587d8870fe72d294a858dc04ea	rq	oxilite-difference	GRAPH ?g over a group without a triple pattern (VALUES, OPTIONAL, MINUS) binds ?g to each named graph (SPARQL 1.1 §18.6, Graph); oxilite leaves ?g unbound. Checked by hand: SELECT * { GRAPH ?g { OPTIONAL { ?a <http://e/zz> ?b } } } gives [{}] in oxilite.
+2d6336c595d9e550175b042dc04eaa9bb98017842f26a9ff6a2be9f80877ac8c	rq	oxilite-difference	as above: GRAPH ?g { OPTIONAL { ... } } with no match binds ?g per named graph; oxilite gives one empty row.
+f0359ec1cce3b928e1374e38ba4b242153a79804f80f84082c8ca0ded3251c90	rq	oxilite-difference	VALUES ?x { UNDEF } FILTER(!(?x = <p:>)): the comparison of an unbound variable is an error, ! of an error is an error, and FILTER drops the row (SPARQL 1.1 §17.2, §17.3); oxilite keeps it.
+b52d8b3f3829b863e3a320b8f9812db987b2319aa2738a73809c381f660fe55c	rq	oxilite-difference	MIN over IRIs and literals uses the ORDER BY order, IRIs before literals (SPARQL 1.1 §18.5.1.7, §15.1); oxilite returns the literal.
+db9ff635d6bb944bebc463a6b2745e3f6df52b2bff9c6037261b09d242b9dd1a	rq	oxilite-difference	CONSTRUCT with GROUP BY then VALUES is in the grammar ([10] ConstructQuery SolutionModifier ValuesClause); oxilite rejects it, as for bindings/values-construct-group-by in sparql/diff-report.md.
+lean:in a comment	rdf	oxilite-difference	XML 1.0 [15] Comment: '--' may not occur inside a comment; oxilite (quick-xml) reads it.
+53ccdd02d03bb617696e79152f3e28f7df23f72a275c4f49d9e846f6444a3cd5	rq	oxilite-difference	VALUES ?y { UNDEF } FILTER(!(?y = <http://e/a>)) drops the row (an error in a filter is false, SPARQL 1.1 §17.2); oxilite keeps it.

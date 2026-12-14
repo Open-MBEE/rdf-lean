@@ -39,6 +39,7 @@ def runKind (dir : String) (quads : Bool) (kind : String) : IO Nat := do
     throw <| IO.userError s!"{fails.size} W3C {dir} {kind} test(s) failed:\n{"\n".intercalate fails.toList}"
   return n
 
+-- @tg: verifies:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads#The W3C suites still pass]] {level: integration}
 -- @tg: verifies:: [[openspec:ntriples#W3C conformance#RDF 1.2 syntax tests]] {level: integration}
 /-- info: (8, 26) -/
 #guard_msgs in

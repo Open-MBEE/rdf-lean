@@ -12,6 +12,7 @@ import Tests.NTriples.Serialize
 import Tests.NTriples.W3C
 import Tests.NTriples.W3C12
 import Tests.Semantics.SmallModel
+import Tests.Semantics.XsdModel
 import Tests.Semantics.Basics
 import Tests.Semantics.Vacuity
 import Tests.Semantics.HandProofs
@@ -21,10 +22,12 @@ import Tests.Entailment.Rules
 import Tests.Entailment.FullRules
 import Tests.Entailment.Propositions
 import Tests.Entailment.Axioms
+import Tests.Entailment.Datatypes
 import Tests.Cert.Check
 import Tests.Cert.Axioms
 import Tests.Cert.Envelope
 import Tests.Cert.Clash
+import Tests.Cert.Datatypes
 import Tests.Model.Countermodels
 import Tests.Turtle.Iso
 import Tests.Turtle.Parse
@@ -42,5 +45,9 @@ import Tests.Text.Regex
 import Tests.Text.Hash
 import Tests.Canon.Scenarios
 import Tests.Canon.W3C
+import Tests.Canon.Canonicity
 import Tests.Guide.Core
+import Tests.RdfXml.Parse
+import Tests.RdfXml.W3C
+import Tests.RdfXml.W3C12
 import Tests.Module.Import

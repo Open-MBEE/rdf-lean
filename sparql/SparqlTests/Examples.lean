@@ -15,7 +15,7 @@ private def D : Dataset := Dataset.ofGraph data
 
 /-- Parse a query and run it with the proven evaluator. -/
 private def ask (q : String) : Except String Answer := do
-  execute D (← (parseQuery q).mapError toString)
+  executeWith D (← (parseQuery q).mapError toString)
 
 /- Whom does Ada know, by name, and does anybody she knows know somebody she knows? -/
 #guard (ask "PREFIX : <http://example.org/>

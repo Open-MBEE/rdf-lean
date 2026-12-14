@@ -13,12 +13,14 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | `leanrdf-sparql` | `sparql/` | `leanrdf` | the SPARQL 1.1 algebra, its semantics, an evaluator proven to compute it, the parser, result formats and `leanrdf-sparql` |
 | `leanrdf-owl` | `owl/` | `leanrdf` | the OWL 2 RDF-Based conditions the rules need, 60 OWL 2 RL rules and 10 EL rules with soundness proofs |
 | `leanrdf-shacl` | `shacl/` | `leanrdf` | the SHACL Core semantics, a validator proven to compute it, the shapes reader, the report and `leanrdf-shacl` |
-| `leanrdf-statements` | `statements/` | `leanrdf` | tiramemsu's bitemporal statement records, their exact RDF 1.2 export and decoder, the Statement Graph criterion, the export kernel, history closure, the quoting view and `leanrdf-sg` |
-| `leanrdf-check` | `check/` | `leanrdf`, `leanrdf-owl` | the regimes `simple`, `rdf`, `rdfs`, `owl` and `el` under `checkRegime_sound`, the verdict vocabulary, envelope verification and `leanrdf-check`; no search |
+| `leanrdf-statements` | `statements/` | `leanrdf` | tiramemsu's bitemporal statement records, their exact RDF 1.2 export and decoder, the Statement Graph criterion, the export kernel, history closure, the quoting view, memory certificates with citations and retraction impact, and `leanrdf-sg` |
+| `leanrdf-check` | `check/` | `leanrdf`, `leanrdf-owl`, `leanrdf-statements` | the regimes `simple`, `rdf`, `rdfs`, `owl` and `el` under `checkRegime_sound`, the verdict vocabulary, envelope verification, memory checks in a view (`checkMemRegime_sound`) and `leanrdf-check`, with `impact`; no search |
+| `leanrdf-decide` | `decide/` | `leanrdf`, `leanrdf-check` | `decideEntailment` for simple, RDF and RDFS entailment: saturation in Lean, certificates and countermodels from the closure, checked by the trusted checkers, the decidable fragment `fragment?`, and `leanrdf-decide`; no Elpi |
+| `leanrdf-policy` | `policy/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-check`, `leanrdf-decide` | policy decisions for tool calls: the `pol:` vocabulary with value classes, the policy shapes, `decide` with `decide_permit_sound`, `decide_deny_sound`, `permit_consistent` and `decide_inconsistent_sound`, `decideAuto` with `decideAuto_total`, and `leanrdf-policy`; no Elpi |
 | `leanrdf-gate` | `gate/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check` | the write gate: deltas and manifests, `admit` with `admit_conforms`, `admit_derived`, `admit_consistent` and `reject_sound`, record emission with provenance, and `leanrdf-gate`; no search |
-| `leanrdf-elpi` | `elpi/` | `leanrdf`, `leanrdf-owl`, lean-elpi v0.3.3 | Elpi saturation from the proven rules, certificates from closures, `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` |
+| `leanrdf-elpi` | `elpi/` | `leanrdf`, `leanrdf-owl`, `leanrdf-statements`, lean-elpi v0.3.3 | Elpi saturation from the proven rules, certificates from closures (with citations over statement graphs, `memCertificate`), `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` |
 
-All packages use Lean 4.37.0-rc1, are version 0.7.0 and are licensed MIT OR Apache-2.0.
+All packages use Lean 4.37.0-rc1, are version 0.8.0 and are licensed MIT OR Apache-2.0.
 
 ## Depending on LeanRDF
 
@@ -36,10 +38,11 @@ require «leanrdf-owl» from git "https://github.com/Volland/rdf-lean" @ "main" 
 require «leanrdf-shacl» from git "https://github.com/Volland/rdf-lean" @ "main" / "shacl"
 require «leanrdf-statements» from git "https://github.com/Volland/rdf-lean" @ "main" / "statements"
 require «leanrdf-gate» from git "https://github.com/Volland/rdf-lean" @ "main" / "gate"
+require «leanrdf-policy» from git "https://github.com/Volland/rdf-lean" @ "main" / "policy"
 require «leanrdf-elpi» from git "https://github.com/Volland/rdf-lean" @ "main" / "elpi"
 ```
 
-Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. A project on Lean 4.36.0 keeps its toolchain with `lake update --keep-toolchain`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, `v0.6.0` added `leanrdf-gate`, and `v0.6.1` made the core, OWL and SHACL libraries Lean modules and added skolemization, and `v0.7.0` added OWL 2 RL property chains and exposed the OWL rule definitions to importing packages.
+Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. A project on Lean 4.36.0 keeps its toolchain with `lake update --keep-toolchain`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, `v0.6.0` added `leanrdf-gate`, `v0.6.1` made the core, OWL and SHACL libraries Lean modules and added skolemization, `v0.7.0` added OWL 2 RL property chains and exposed the OWL rule definitions to importing packages, `v0.8.0` added certified memory: certificates that cite statement records, checked in a view, with retraction impact, and `v0.9.0` added `leanrdf-policy`: certified decisions for agents' tool calls.
 
 ## Imports
 
@@ -66,5 +69,7 @@ Smaller imports work too, for example `import LeanRDF.Parse.Turtle.Parser` alone
 | `leanrdf-sparql` | `leanrdf-sparql` | run a SPARQL 1.1 query with the proven evaluator |
 | `leanrdf-shacl` | `leanrdf-shacl` | validate data against SHACL Core shapes |
 | `leanrdf-sg` | `leanrdf-statements` | check, export, decode, peel and quote statement records |
+| `leanrdf-decide` | `leanrdf-decide` | decide simple, RDF or RDFS entailment, with checked evidence |
+| `leanrdf-policy` | `leanrdf-policy` | decide an agent's tool call against a policy base, with checked evidence |
 
 Run them with `lake exe NAME ARGS` in their package directory, or from `.lake/build/bin/NAME` after `lake build`. See [Command-line tools](/docs/cli/).

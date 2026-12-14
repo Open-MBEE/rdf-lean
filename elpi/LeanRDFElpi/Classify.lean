@@ -4,7 +4,8 @@ import LeanRDFOwl
 /-!
 # Certified classification
 
-`lake exe leanrdf-classify ONTOLOGY`: saturate the ontology with Elpi under `owlELRules`, then
+`lake exe leanrdf-classify ONTOLOGY`: saturate the ontology with Elpi under `owlELRulesFor g` (the static rules and the list
+rules expanded for the ontology's lists), then
 certify every derived `A rdfs:subClassOf B` between named classes as its own query, and print
 the hierarchy with the certified subsumptions only. Subsumptions by `owl:Nothing` are printed
 as unsatisfiable classes. Exit codes: `0` every derived subsumption certified, `1` some not
@@ -82,6 +83,7 @@ def render (es : List Edge) : String := Id.run do
     | .certified => pure ()
   return out
 
+-- @tg: implements:: [[openspec:elpi-bridge#Expanded rule lists]]
 /-- Run on an ontology file (N-Triples or Turtle), with a saturation budget of `totalFuel` Elpi
 steps. -/
 def run (path : System.FilePath) (totalFuel : Nat := Bridge.defaultTotalFuel) : IO (UInt32 × String) := do
@@ -92,21 +94,21 @@ def run (path : System.FilePath) (totalFuel : Nat := Bridge.defaultTotalFuel) : 
       else Turtle.parse src ("file://" ++ path.toString)) with
     | .ok g => pure g
     | .error e => return (3, s!"error: {path}:{e}")
-  let rules := Owl.owlELRules
+  let rules := Owl.owlELRulesFor g
   let c ← match program rules >>= (saturateWith · g (totalFuel := totalFuel)) with
     | .ok c => pure c
     | .error e =>
       return (3, if isBudgetExhausted e then s!"error: {e}" else s!"error: search failed: {e}")
   -- a clash comes first: an inconsistent ontology makes every subsumption true
-  match clashCertificate c Owl.owlClashRules with
+  match clashCertificate c (Owl.owlClashRulesFor g) with
   | .error e => return (2, s!"error: clash search failed: {e}")
   | .ok (some cert) =>
     let rule := (cert.clash.map (·.rule)).getD ""
-    match checkClash rules Owl.owlClashRules g cert with
+    match checkClash rules (Owl.owlClashRulesFor g) g cert with
     | .error e => return (2, s!"CLASH CERTIFICATE REJECTED ({rule}): {e}")
     | .ok () =>
       return (4, s!"clash: {rule} on nodes {(cert.clash.map (·.premises)).getD []} of a {cert.nodes.length}-node certificate\n" ++
-        "INCONSISTENT: by checkClash_sound_el, the ontology has no OWL model, so every subsumption holds; no hierarchy is reported.")
+        "INCONSISTENT: by checkClash_sound_elFor, the ontology has no OWL model, so every subsumption holds; no hierarchy is reported.")
   | .ok none =>
   match classifyClosure rules g c with
   | .ok es => return (exitCode es, render es)

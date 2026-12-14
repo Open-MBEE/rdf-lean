@@ -8,11 +8,12 @@ import LeanRDFGate.Admit
 [--clash-rules rdfs|owl|el] [--model M.json] [--out FILE] [--json]`
 
 reads the memory (statement records, JSON lines), the delta (N-Triples, or Turtle when a name
-ends in `.ttl`), the shapes, the manifest of derived triples and their certificates, and the
+ends in `.ttl`), the shapes (as a schema, recursive shapes included), the manifest of derived triples and their certificates, and the
 optional clash certificates and model, then decides with `admit` and reports. On admission the
 records go to standard output after the verdict, or to `--out FILE`.
 
-Exit codes: 0 admitted, 1 rejected (shapes, or no model under `require-model`), 2 a certificate
+Exit codes: 0 admitted, 1 rejected (a shape violation, an undetermined focus node, or no model
+under `require-model`), 2 a certificate
 or model rejected, 3 input error, 4 inconsistent. Untrusted glue around the proven decision.
 -/
 
@@ -108,7 +109,7 @@ def readInput (a : Args) : ExceptT String IO Input := do
   let add ← Check.Cli.readGraph "addition" (← need "add" a.add)
   let remove ← readGraphOpt "removal" a.remove
   let shapesGraph ← Check.Cli.readGraph "shapes" (← need "shapes" a.shapes)
-  let shapes ← match Shacl.readShapes shapesGraph with
+  let schema ← match Shacl.readSchema shapesGraph with
     | .ok s => pure s
     | .error e => throw s!"shapes: {e}"
   let tx ← need "tx" a.tx
@@ -130,7 +131,7 @@ def readInput (a : Args) : ExceptT String IO Input := do
       match Model.Countermodel.parse (← readText "model" p) with
       | .ok m => pure (some m)
       | .error e => throw s!"model {p}: {clip e}"
-  return { store, delta, shapes, clashes, model, policy := a.policy, tx, firstEid }
+  return { store, delta, schema, clashes, model, policy := a.policy, tx, firstEid }
 
 /-! ## Reports -/
 
@@ -153,10 +154,16 @@ private def resultText (r : Shacl.Result) : String :=
   let value := (r.value.map fun v => s!" value {v.toNTriples}").getD ""
   s!"  SHACL: focus {r.focus.toNTriples}{path}{value} component {(Term.iri r.component).toNTriples}"
 
+private def undeterminedText (x s : Term) : String :=
+  s!"  SHACL: focus {x.toNTriples} shape {s.toNTriples} undetermined (no consistent typing decides it)"
+
+-- @tg: implements:: [[openspec:write-gate#Rejection reports]]
 /-- The reasons of a rejection as JSON. -/
 def reasonsJson (rej : Rejection) : Json :=
   Json.mkObj [
     ("shacl", Json.arr (rej.shacl.map resultJson).toArray),
+    ("undetermined", Json.arr (rej.undetermined.map fun (x, s) =>
+      Json.mkObj [("focus", Json.str x.toNTriples), ("shape", Json.str s.toNTriples)]).toArray),
     ("certificates", Json.arr (rej.certificates.map fun (t, e) =>
       Json.mkObj [("triple", Json.str (tripleText t)), ("error", Json.str (clip e))]).toArray),
     ("clashes", Json.arr (rej.clashes.map fun (r, k) =>
@@ -165,9 +172,11 @@ def reasonsJson (rej : Rejection) : Json :=
     ("model", match rej.model with | some m => Json.str (clip m.text) | none => Json.null),
     ("records", Json.arr (rej.records.map Json.str).toArray)]
 
+-- @tg: implements:: [[openspec:write-gate#Rejection reports]]
 /-- The reasons of a rejection as text. -/
 def reasonsText (rej : Rejection) : List String :=
   rej.shacl.map resultText ++
+  rej.undetermined.map (fun (x, s) => undeterminedText x s) ++
   rej.certificates.map (fun (t, e) => s!"  Certificate of {tripleText t} rejected: {clip e}") ++
   rej.clashes.map (fun (r, k) => s!"  Clash under {r.name}: {clip k} (by {r.clashTheoremName}, the post-state has no model)") ++
   (rej.model.map fun m => [s!"  Model: {clip m.text}"]).getD [] ++
@@ -199,7 +208,7 @@ def run (args : List String) : IO (UInt32 × String) := do
   let c := checks i
   let consistency := consistencyOf i c
   let summary :=
-    s!"LeanRDF gate: {i.delta.added.length} added ({i.delta.derived.length} derived), {i.delta.remove.length} removed; post-state {i.post.size} triples, {i.shapes.length} shapes, policy {i.policy.name}"
+    s!"LeanRDF gate: {i.delta.added.length} added ({i.delta.derived.length} derived), {i.delta.remove.length} removed; post-state {i.post.size} triples, {(i.schema.shapes.filter (!·.targets.isEmpty)).size} shapes, policy {i.policy.name}"
   match admit i with
   | .ok rs =>
     let lines := rs.map Record.toJsonLine
@@ -239,7 +248,9 @@ def run (args : List String) : IO (UInt32 × String) := do
       | 2 => "Verdict: REJECTED. A certificate was not accepted."
       | 3 => "Verdict: INPUT ERROR. The records cannot be written."
       | _ =>
-        if rej.shacl.isEmpty then "Verdict: REJECTED. The require-model policy needs a model of the post-state."
+        if rej.shacl.isEmpty && !rej.undetermined.isEmpty then
+          "Verdict: REJECTED. A focus node of the post-state is undetermined under the recursive shapes; it is neither proven to conform nor to violate."
+        else if rej.shacl.isEmpty then "Verdict: REJECTED. The require-model policy needs a model of the post-state."
         else "Verdict: REJECTED. The post-state does not conform to the shapes; each result above is a real violation (by reject_sound)."
     return (code, "\n".intercalate ([summary] ++ reasonsText rej ++ [head]))
 

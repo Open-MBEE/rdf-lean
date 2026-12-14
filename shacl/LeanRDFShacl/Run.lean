@@ -7,8 +7,10 @@ public import LeanRDFShacl.Report
 # The command line
 
 `leanrdf-shacl validate --data DATA --shapes SHAPES` reads both graphs (N-Triples or Turtle by
-extension), validates, prints the report in Turtle, and exits with `0` when the data conforms,
-`1` when it does not and `3` on an input error.
+extension), reads the shapes as a schema (recursive shapes included), validates with
+`validateSchema`, prints the report in Turtle, and exits with `0` when the data conforms, `1`
+when it does not (a violation, or a focus node whose typing is undetermined, with
+`lrsh:reason` saying which) and `3` on an input error.
 -/
 
 namespace LeanRDF.Shacl
@@ -38,11 +40,11 @@ def runCommand (args : List String) : IO (UInt32 × String) := do
     let SG ← if s == d then pure G else match ← loadGraph s with
       | .ok g => pure (renameShapes g)
       | .error e => return (3, s!"error: {e}")
-    match readShapes SG with
+    match readSchema SG with
     | .error e => return (3, s!"error: shapes: {e}")
-    | .ok shapes =>
-      let rep := validate G shapes
-      return (if rep.conforms then 0 else 1, rep.toTurtle)
+    | .ok σ =>
+      let rep := validateSchema G σ
+      return (if rep.conforms then 0 else 1, rep.toTurtle σ)
   | _ => return (3, usage)
 
 end LeanRDF.Shacl

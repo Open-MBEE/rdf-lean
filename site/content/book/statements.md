@@ -79,6 +79,26 @@ The paper's quoting map replaces each reference by the quoted triple of the reco
 
 A quoted triple can sit in subject position, so the result is generalized RDF 1.2, not strict. That is why quoting is a view and the reifier export is primary. `quote` is total on the kernel, functional, and injective exactly when no two records share their content (`quotes_injective'`). A basic graph pattern has the same solutions over the live records as over their quoted image (`bgp_view'`).
 
+## Certified as of time t
+
+A certificate says that the data entails a query. For an agent's memory the next question is *which data*: the store changes, and records are retracted or corrected. A memory certificate cites the records its facts come from, as pairs of a node and an eid, and `checkMem` checks it in a view: every cited record must be live there, and its base triple must be the cited fact; then the core checker runs on the view's export. An accepted check is a theorem about that view, `(sg.toRDF v).RDFSEntails q` (`checkMem_sound`), and about an exported file that decodes in the view (`checkMemRDF_sound`).
+
+When a distance is corrected from 665 to 655 km in transaction 6, a certificate issued as of transaction 5 that cites the 665 record has lost its support, and one that cites only other records has not:
+
+```bash
+cd check
+lake exe leanrdf-check impact --statements ../examples/certified-memory/store.jsonl \
+  --from asof:5 --to now ../examples/certified-memory/*.json
+```
+
+```
+holds    ada-person.json
+impacted dist-665.json (eid 4 live in asof:5, not in now)
+holds    claim-665.json
+```
+
+`holds` is a theorem, not a guess. The three certificates are *strict*: each fact is cited, or is a reifying or clock triple, which every view exports. Since the checker reads the graph only through its facts, a strict certificate whose cited records all stay live is accepted in the new view (`unimpacted_checks`), and one with a lost citation is rejected (`impacted_rejected`). The third certificate shows what survives a correction: that 665 km was *claimed* in transaction 4 is still true now.
+
 ## Where the proofs come from
 
 The paper's abstract Lean development is vendored into `statements/LeanRDFStatements/Abstract/` unchanged except for imports, with its DOI and source commit. The concrete layer instantiates it with `Term` for leaves and labels and `Nat` for eids. Everything uses only the three standard axioms. An exhaustive check in `lake test` runs all 406,901 statement graphs of at most four records over a small alphabet. For each one it compares `kernel` with brute force, `quote` with the kernel, and `decode` with `toRDF` in three views.

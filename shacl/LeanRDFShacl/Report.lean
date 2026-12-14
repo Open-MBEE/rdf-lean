@@ -1,5 +1,6 @@
 module
 public import LeanRDFShacl.Read
+public import LeanRDFShacl.ValidateSchema
 
 @[expose] public section
 
@@ -8,7 +9,10 @@ public import LeanRDFShacl.Read
 
 `Report.toTurtle` writes a report in the shape of SHACL §3.6, and `readReport` reads the
 expected reports of the W3C tests back into results, with their paths, so reports can be
-compared result by result.
+compared result by result. `SchemaReport.toTurtle` writes the report of `validateSchema`: an
+undetermined focus node is not a `sh:ValidationResult` but a `lrsh:UndeterminedResult` (the
+SHACL report vocabulary has no term for it), and a report that does not conform says why with
+`lrsh:reason`.
 -/
 
 namespace LeanRDF.Shacl
@@ -44,6 +48,26 @@ def Report.toTurtle (rep : Report) : String :=
   s!"  sh:conforms {if rep.conforms then "true" else "false"}" ++
   (if rep.results.isEmpty then "" else
     " ;\n  sh:result\n" ++ ",\n".intercalate (rep.results.map Result.toTurtle)) ++ "\n] .\n"
+
+/-- The LeanRDF SHACL namespace, for what the SHACL report vocabulary has no term for. -/
+def lrshNs : String := "https://volland.github.io/rdf-lean/ns/shacl#"
+
+-- @tg: implements:: [[openspec:shacl-core#SHACL command line and oxilite comparison]] {note: "undetermined results"}
+/-- A schema report in Turtle: the results as `sh:ValidationResult`s, each undetermined focus
+node as a `lrsh:UndeterminedResult` with its focus node and source shape, and, when the data
+does not conform, `lrsh:reason "violation"` if there is a result and `"undetermined"`
+otherwise. A conforming report is written as `Report.toTurtle` writes it. -/
+def SchemaReport.toTurtle (σ : Schema) (rep : SchemaReport) : String :=
+  let reason := if rep.conforms then ""
+    else s!" ;\n  lrsh:reason \"{if rep.results.isEmpty && !rep.undetermined.isEmpty then "undetermined" else "violation"}\""
+  "@prefix sh: <http://www.w3.org/ns/shacl#> .\n" ++
+  (if rep.conforms then "" else "@prefix lrsh: <" ++ lrshNs ++ "> .\n") ++ "\n" ++
+  "[ a sh:ValidationReport ;\n" ++
+  s!"  sh:conforms {if rep.conforms then "true" else "false"}" ++ reason ++
+  (if rep.results.isEmpty then "" else
+    " ;\n  sh:result\n" ++ ",\n".intercalate (rep.results.map Result.toTurtle)) ++ "\n] .\n" ++
+  String.join (rep.undetermined.map fun (x, i) =>
+    s!"\n[] a lrsh:UndeterminedResult ;\n  sh:focusNode {x.toNTriples} ;\n  sh:sourceShape {(σ.get i).id.toNTriples} .\n")
 
 /-- The parts of a result that the W3C tests compare. -/
 structure ResultKey where

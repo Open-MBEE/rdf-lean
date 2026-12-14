@@ -1,0 +1,16 @@
+{
+ "sha256": "b4fabc192735d63ca7b46a107e2e33be56a095716063ac27514361fc5a9126b0",
+ "format": "trig",
+ "seed": "0x3179a",
+ "caseNumber": 445,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted",
+ "oxilite": "rejected",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: a relative reference whose first segment has a colon (<1:>, <1http://e/>) was resolved against the base, which hid the colon; RFC 3987 ipath-noscheme forbids it. Rfc3987.checkRefScheme now rejects it in Turtle, TriG, RDF/XML and SPARQL."
+}

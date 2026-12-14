@@ -16,7 +16,7 @@ Seven executables ship with LeanRDF. Run them with `lake exe NAME` in their pack
 
 A `1` is never a claim that something is false. LeanRDF proves that certified things hold, but its rules are not proven complete, so "not derived" only reports that the search found nothing.
 
-Input formats are chosen by file extension: `.nt` is N-Triples, `.nq` N-Quads, `.trig` TriG, and anything else is read as Turtle with the file's `file://` path as base IRI. The demo reads N-Triples only; `leanrdf-check` reads Turtle for `.ttl` and N-Triples otherwise.
+Input formats are chosen by file extension: `.nt` is N-Triples, `.nq` N-Quads, `.trig` TriG, `.rdf` RDF/XML (in `leanrdf-sparql`), and anything else is read as Turtle with the file's `file://` path as base IRI. The demo reads N-Triples only; `leanrdf-check` reads Turtle for `.ttl` and N-Triples otherwise.
 
 ## leanrdf-demo
 
@@ -101,7 +101,7 @@ certified subsumptions: 36, unsatisfiable classes: 2
 :PhantomPain ⊑ owl:Nothing (unsatisfiable)
 ```
 
-A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumption by `owl:Nothing` is printed as unsatisfiability. Exit codes: `0` every derived subsumption certified, `1` some not, `2` a certificate rejected, `3` an input or search error, `4` the ontology is inconsistent (a clash certificate accepted under `checkClash_sound_el`; no hierarchy is printed then).
+A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumption by `owl:Nothing` is printed as unsatisfiability. Exit codes: `0` every derived subsumption certified, `1` some not, `2` a certificate rejected, `3` an input or search error, `4` the ontology is inconsistent (a clash certificate accepted under `checkClash_sound_elFor`; no hierarchy is printed then).
 
 ## leanrdf-sparql
 
@@ -109,7 +109,7 @@ A named class is an IRI outside the RDF, RDFS, OWL and XSD namespaces. Subsumpti
 leanrdf-sparql query --location FILE --query QUERY [--results-format FORMAT]
 ```
 
-Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL semantics. `FORMAT` is `json` (the default), `xml`, `csv` or `tsv`. The flags follow oxilite's and Oxigraph's. `FILE` may be N-Triples, N-Quads, Turtle or TriG. `QUERY` is the query text, not a file name, so use `--query "$(cat q.rq)"`.
+Runs a SPARQL 1.1 query with the evaluator that is proven to compute the SPARQL semantics. `FORMAT` is `json` (the default), `xml`, `csv` or `tsv`. The flags follow oxilite's and Oxigraph's. `FILE` may be N-Triples, N-Quads, Turtle, TriG or RDF/XML (`.rdf`). `QUERY` is the query text, not a file name, so use `--query "$(cat q.rq)"`.
 
 | Query form | Output |
 |---|---|
@@ -148,7 +148,9 @@ Exit codes: `0` success, and for `check` well formed, possibly with warnings; `1
 ## leanrdf-check
 
 ```
-leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--json] [--emit-envelope OUT.json]
+leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--json] [--emit-envelope OUT.json]
+leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]
+leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…
 ```
 
 Package `check/`. Checks a certificate that someone else wrote, with the verified checker and nothing else: the package does not depend on lean-elpi, and the tool never searches. `--rules` picks the regime (`rdfs` by default), and with it the rule list and the theorem an acceptance stands for:
@@ -158,24 +160,41 @@ Package `check/`. Checks a certificate that someone else wrote, with the verifie
 | `simple` | none (facts only; the query must be well-formed) | `checkQuery_sound_simple` | `SimpleEntails` |
 | `rdf` | `rdfRules` | `checkQuery_sound_rdf` | `RDFEntails` |
 | `rdfs` | `rdfsRules` | `checkQuery_sound` | `RDFSEntails` |
-| `owl` | `owlRules` | `Derives.owl_sound_graph` | `OWLEntails` |
-| `el` | `owlELRules` | `Derives.el_sound_graph` | `OWLEntails` |
+| `owl` | `owlRulesFor g` | `Derives.owlFor_sound_graph` | `OWLEntails` |
+| `el` | `owlELRulesFor g` | `Derives.elFor_sound_graph` | `OWLEntails` |
+
+Under `owl` and `el` the rule list depends on the data `g`: the static rules and the list rules expanded for the lists of `g` (`Regime.rulesFor`). Lists over the caps (64 members, 16 for the pair rules) get no rule; the text verdict reports them on a `List rules:` line and the JSON in `"skipped"`.
 
 All five are combined in one theorem, `LeanRDF.Check.checkRegime_sound`. Exit codes: `0` proven, `2` rejected (with the checker's reason), `3` input error, `4` inconsistent, `5` refuted. There is no `1`: a certificate or a countermodel is either accepted or not.
 
-A **countermodel** (`--countermodel FILE`) is checked with the data and the query under `simple`, `rdf` or `rdfs`; `owl` and `el` are input errors. When `checkCountermodel` accepts it, the verdict is `refuted` with exit 5, naming `checkCountermodel_sound_simple`, `_rdf` or `_rdfs` and the datatypes. A rejected countermodel is exit 2, with the failed condition or the assignment under which the query holds.
+A **countermodel** (`--countermodel FILE`) is checked with the data and the query under `simple`, `rdf` or `rdfs`; `owl` and `el` are input errors. When `checkCountermodel` accepts it, the verdict is `refuted` with exit 5, naming `checkCountermodel_sound_simple`, `_rdf` or `_rdfs` and the datatypes. A rejected countermodel is exit 2, with the failed condition or the assignment under which the query holds. With `--datatypes LIST`, `checkCountermodelOver` checks it over the list, and the verdict names `checkCountermodelOver_sound_simple`, `_rdf` or `_rdfs` and says the refutation is relative to D₀ and the list (it then also holds for every subset of the list and for D₀). A countermodel whose JSON names its `datatypes` is checked over exactly those: without `--datatypes`, or with another list, it is an input error.
 
-A **clash certificate** is checked without `--query`; giving one is an input error. Under `rdfs`, `owl` or `el`, `checkRegimeClash_sound` turns its acceptance into the theorem that the data has no model of the regime: `checkClash_sound_rdfs`, `checkClash_sound_owl` or `checkClash_sound_el`. The verdict is `inconsistent` with exit 4, and the JSON names the clash rule:
+A **clash certificate** is checked without `--query`; giving one is an input error. Under `rdfs`, `owl` or `el`, `checkRegimeClash_sound` turns its acceptance into the theorem that the data has no model of the regime: `checkClash_sound_rdfs`, `checkClash_sound_owlFor` or `checkClash_sound_elFor`, with the clash rules expanded for the data under `owl` and `el`. The verdict is `inconsistent` with exit 4, and the JSON names the clash rule:
 
 ```json
-{"verdict":"inconsistent","exit":4,"regime":"owl","theorem":"checkClash_sound_owl","clash":"cax-dw","nodes":5,"goals":[],"dataTriples":5,"graph":"sha256:c3aa3570…","bound":true}
+{"verdict":"inconsistent","exit":4,"regime":"owl","theorem":"checkClash_sound_owlFor","clash":"cax-dw","nodes":5,"goals":[],"dataTriples":5,"graph":"sha256:c3aa3570…","bound":true}
 ```
 
-Before the proof is checked, the envelope of a version-2 certificate is verified. The tool recomputes the digests of the data and the query it read and of the regime's rule list, and requires the envelope's regime to be the one in use. A mismatch is a rejection that names the field: `envelope: graph digest mismatch`, `envelope: query digest mismatch`, `envelope: rules digest mismatch` or `envelope: regime mismatch`. A version-1 certificate is checked as before, and the verdict says it is unbound. `--emit-envelope OUT.json` writes the accepted certificate as version 2, with the envelope filled from the check.
+**Recognized datatypes.** `--datatypes xsd:integer,xsd:decimal` checks under `simple`, `rdf` or `rdfs` over a comma-separated list of `xsd:string`, `xsd:integer`, `xsd:decimal`, `xsd:boolean` and `xsd:dateTime` (see [recognized datatypes](/docs/entailment/#recognized-datatypes)). A certificate is checked modulo values with the regime's `Over` rule list, and a clash certificate with the clash rules of ill-typed literals over the list, also under `simple` and `rdf`:
+
+| Regime | Rules | Theorem | Clash theorem |
+|---|---|---|---|
+| `simple` | none | `checkQueryOver_sound_d` (`DEntailsOver`) | `checkClash_sound_over_d` |
+| `rdf` | `rdfRulesOver ds` | `checkQueryOver_sound_rdf` (`RDFEntailsOver`) | `checkClash_sound_over_rdf` |
+| `rdfs` | `rdfsRulesOver ds` | `checkQueryOver_sound` (`RDFSEntailsOver`) | `checkClash_sound_over_rdfs` |
+
+The envelope binds the regime `<regime>+<ds>`, with the datatypes in a fixed order (`rdfs+xsd:integer,xsd:decimal`), and the digest of the `Over` rule list; the order of the names on the command line does not matter. A base envelope checked with `--datatypes`, or an `Over` envelope checked without it, is rejected with `envelope: regime mismatch`. The verdict names the `Over` theorem, and the JSON gives the datatypes in `datatypes`. An unknown datatype and `--datatypes` under `owl` or `el` are input errors (exit 3). A countermodel with `--datatypes` is checked with `checkCountermodelOver` (see above). Without the option nothing changes: the default regimes and their digests are those of every recorded certificate.
+
+```json
+{"verdict":"proven","exit":0,"regime":"simple","theorem":"checkQueryOver_sound_d","datatypes":"D = {xsd:string, rdf:langString, rdf:dirLangString, xsd:integer}","nodes":1,"goals":[0],"dataTriples":1,"queryTriples":1,"graph":"sha256:b4913b4c…","query":"sha256:b4c8dc34…","bound":false}
+```
+
+Before the proof is checked, the envelope of a version-2 certificate is verified. The tool recomputes the digests of the data and the query it read and of the regime's rule system (`Regime.digest`: the static rules, the list templates and the caps, not their instances, so it does not depend on the data), and requires the envelope's regime to be the one in use. A mismatch is a rejection that names the field: `envelope: graph digest mismatch`, `envelope: query digest mismatch`, `envelope: rules digest mismatch` or `envelope: regime mismatch`. A version-1 certificate is checked as before, and the verdict says it is unbound. `--emit-envelope OUT.json` writes the accepted certificate as version 2, with the envelope filled from the check.
 
 `--json` writes one object with these fields:
 - `verdict`: `proven`, `rejected` or `input-error`. The vocabulary also reserves `unknown`, `inconsistent` and `refuted` for tools that search.
 - `exit`, `regime`, `theorem`, `nodes`, `goals`, `mapping` and `reason`.
+- `datatypes`: the recognized datatypes, for a check with `--datatypes` and for a countermodel.
 - `graph` and `query`: the digests.
 - `bound`: `true` when the envelope was verified, `false` for version 1.
 
@@ -185,6 +204,10 @@ Before the proof is checked, the envelope of a version-2 certificate is verified
 
 See [`examples/certificate-check/`](https://github.com/Volland/rdf-lean/tree/main/examples/certificate-check).
 
+**Memory certificates.** With `--statements FILE.jsonl` in place of `--data`, the data is the export of tiramemsu statement records in a view: `--view now` (the default), `asof:T` or `history`, then `@MS` or `--valid-at MS` for a valid-time point. The certificate's envelope may carry `view`, `export` (the digest of the export) and `citations` (`[nodeId, eid]` pairs). The tool recomputes the export digest and rejects a mismatch (`envelope: export digest mismatch`), checks each citation (the record exists, is live in the view, and its base triple is the cited `fact` node), then the certificate over the export. An acceptance stands for `checkMem_sound` (`rdfs`), `checkMem_sound_rdf`, `checkMem_sound_simple` or `checkMemRegime_sound` (`owl`, `el`). The verdict adds `view`, `records`, `citations` and `strict`, and a `warning` in a `history` view, where retracted records are live too.
+
+`impact` says, for each memory certificate, what a change of view from `--from` to `--to` does to it: `impacted` (a cited record is live in the first view and not in the second; the certificate is rejected there, `impacted_rejected`), `holds` (it is strict and accepted in the second view, `unimpacted_checks`), `unknown` (it is not strict: a fact is neither cited nor a reifying or clock triple, so impact would be a guess), or `rejected` (it is not accepted in the first view; exit 2). See [`examples/certified-memory/`](https://github.com/Volland/rdf-lean/tree/main/examples/certified-memory).
+
 ## leanrdf-gate
 
 ```
@@ -193,11 +216,21 @@ leanrdf-gate admit --store S.jsonl --add A.nt [--remove R.nt] --shapes SH.ttl [-
 
 Package `gate/`. Admits an agent's write to a statement-graph memory only when the post-state conforms to the shapes, every derived triple listed in the manifest has a certificate the verified checker accepts against the post-state, and no supplied clash certificate is accepted; under `require-model`, a model of the post-state is also required. On admission it prints the records to write (added triples, retractions, provenance records citing the certificate digests), or writes them to `--out`. Exit codes: `0` admitted, `1` rejected, `2` a certificate or model rejected, `3` input error, `4` inconsistent. It never searches. See [Write gate](/docs/gate/) and [`examples/write-gate/`](https://github.com/Volland/rdf-lean/tree/main/examples/write-gate).
 
+## leanrdf-policy
+
+```
+leanrdf-policy decide --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--permit C.json] [--absence M.json] [--deny C.json] [--clash C.json] [--prefix p=IRI]... [--json]
+leanrdf-policy patterns --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out DIR]
+leanrdf-policy graph --policies P.ttl --data D.nt --agent A --action X --target T --purpose U [--prefix p=IRI]... [--out FILE]
+```
+
+Package `policy/`. `decide` validates the policy base against the policy shapes, rejects data that mentions the policy vocabulary, and decides the request on the decision graph with the evidence given: PERMIT needs a certificate for the permission pattern and a countermodel for the prohibition pattern (`decide_permit_sound`), DENY a certificate for the prohibition pattern (`decide_deny_sound`), INCONSISTENT a clash certificate (`decide_inconsistent_sound`). Exit codes: `0` permit, `1` not decided, `2` evidence rejected, `3` input error, `4` inconsistent, `5` deny. `--json` prints `decision`, `verdict`, `exit`, `theorem` and `reasons`. `patterns` and `graph` write the two patterns and the decision graph as N-Triples for a finder. It never searches. See [Policy decisions](/docs/policy/) and [`examples/policy-guard/`](https://github.com/Volland/rdf-lean/tree/main/examples/policy-guard).
+
 ## Scripts
 
 | Script | Purpose |
 |---|---|
-| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi` or `statements`; `--update` records them |
+| `scripts/examples.sh [--update] [GROUP]` | run the examples and compare their outputs with `expected/`; `GROUP` is `all` (the default), `sparql`, `shacl`, `elpi`, `statements`, `check`, `gate` or `policy`; `--update` records them |
 | `scripts/examples-record.sh OXILITE` | record oxilite's outputs for the oxilite examples |
 | `scripts/statements-tm-record.sh TIRAMEMSU` | record tiramemsu's `tm export --format sg-nt12` outputs for the statement-graph tests |
 | `scripts/oxilite-fixtures.sh OXILITE` | record oxilite's outputs for the bridge tests |

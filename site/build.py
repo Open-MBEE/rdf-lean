@@ -139,7 +139,7 @@ def front(text: str):
 
 # ---------------------------------------------------------------- layout
 NAV = [("/", "Home"), ("/book/", "Book"), ("/docs/", "Docs"), ("/examples/", "Examples"), ("/reference/", "Reference"),
-       ("/roadmap/", "Roadmap"), (REPO, "GitHub")]
+       ("/roadmap/", "Roadmap"), ("/blog/", "Blog"), (REPO, "GitHub")]
 
 def page(title, body, path, desc="", extra_nav="", article=True, lang="en"):
     nav = "".join(
@@ -210,6 +210,42 @@ def section(dirname, label, title, intro, desc):
             f"<article>{md(body)}</article>{pn}", f"/{dirname}/", desc=m.get("summary", ""),
             extra_nav=toc(m["slug"])))
 
+SITE = "https://volland.github.io" + BASE
+
+def blog():
+    """The blog: dated posts, newest first, with an index and an Atom feed."""
+    posts = sorted(load("blog"), key=lambda x: (x[0].get("date", ""), x[0]["slug"]), reverse=True)
+    items = "".join(
+        f'<li><a href="{BASE}/blog/{m["slug"]}/"><strong>{html.escape(m["title"])}</strong></a>'
+        f' <time datetime="{m.get("date","")}">{m.get("date","")}</time><br>{html.escape(m.get("summary",""))}</li>'
+        for m, _ in posts)
+    write("blog/index.html", page("Blog",
+        f'<h1>Blog</h1><p>Notes on what LeanRDF proves and how. Subscribe with the '
+        f'<a href="{BASE}/blog/atom.xml">Atom feed</a>.</p><ol class=chapters>{items}</ol>',
+        "/blog/", desc="Notes on what LeanRDF proves and how."))
+    for n, (m, body) in enumerate(posts):
+        newer = posts[n - 1][0] if n else None
+        older = posts[n + 1][0] if n + 1 < len(posts) else None
+        pn = '<nav class="pager">'
+        pn += f'<a href="{BASE}/blog/{older["slug"]}/">← {html.escape(older["title"])}</a>' if older else "<span></span>"
+        pn += f'<a href="{BASE}/blog/{newer["slug"]}/">{html.escape(newer["title"])} →</a>' if newer else "<span></span>"
+        pn += "</nav>"
+        head = f'<p class="meta"><time datetime="{m.get("date","")}">{m.get("date","")}</time></p>'
+        write(f"blog/{m['slug']}/index.html", page(m["title"],
+            f"<article>{head}{md(body)}</article>{pn}", "/blog/", desc=m.get("summary", "")))
+    entries = "".join(
+        f"<entry><title>{html.escape(m['title'])}</title>"
+        f"<link href=\"{SITE}/blog/{m['slug']}/\"/><id>{SITE}/blog/{m['slug']}/</id>"
+        f"<updated>{m.get('date','')}T00:00:00Z</updated>"
+        f"<summary>{html.escape(m.get('summary',''))}</summary></entry>"
+        for m, _ in posts)
+    updated = (posts[0][0].get("date", "1970-01-01") if posts else "1970-01-01")
+    write("blog/atom.xml", '<?xml version="1.0" encoding="utf-8"?>'
+        '<feed xmlns="http://www.w3.org/2005/Atom"><title>LeanRDF blog</title>'
+        f'<link href="{SITE}/blog/"/><link rel="self" href="{SITE}/blog/atom.xml"/>'
+        f'<id>{SITE}/blog/</id><updated>{updated}T00:00:00Z</updated>'
+        f'<author><name>LeanRDF</name></author>{entries}</feed>')
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -231,6 +267,8 @@ def main():
         "The <a href=\"" + BASE + "/book/\">book</a> explains the ideas; these pages are the "
         "manual.</p>",
         "The LeanRDF manual: installation, tools, library API, formats and contributing.")
+
+    blog()
 
     for f in sorted(SRC.glob("*.md")):
         m, body = front(f.read_text(encoding="utf-8").replace("{{BASE}}", BASE))

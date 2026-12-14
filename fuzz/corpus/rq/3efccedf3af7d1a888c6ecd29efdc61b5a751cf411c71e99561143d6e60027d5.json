@@ -1,0 +1,16 @@
+{
+ "sha256": "3efccedf3af7d1a888c6ecd29efdc61b5a751cf411c71e99561143d6e60027d5",
+ "format": "rq",
+ "seed": "0x3179c",
+ "caseNumber": 57,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted: ",
+ "oxilite": "rejected: error: error at 1:59: expected OPTIONAL",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: two triple patterns without a '.' between them were read (SPARQL productions [55] TriplesBlock and [74] ConstructTriples); the parser now asks for the '.'."
+}

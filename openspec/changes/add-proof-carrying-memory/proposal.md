@@ -15,7 +15,7 @@ This change joins them. A certificate may *cite* the statement records its facts
 - Memory fields in the version-2 certificate envelope (from `add-certificate-envelope`): `view`, `export` (the digest of `sg.toRDF v`) and `citations`. A check recomputes the export digest and rejects a mismatch.
 - `leanrdf-check` gains `--statements FILE.jsonl --view now|asof:T|history [--valid-at MS]` in place of `--data`, and an `impact` subcommand. The `check/` package now also requires `leanrdf-statements`. It still has no Elpi.
 - Elpi certificates (in `leanrdf-elpi`) can be built with citations, by mapping each fact node back to the record whose base triple it is.
-- Release v0.7.0.
+- Release v0.8.0.
 
 ## Capabilities
 
@@ -25,11 +25,11 @@ This change joins them. A certificate may *cite* the statement records its facts
 
 ### Modified Capabilities
 
-- `release`: version 0.7.0, and the `v0.7.0` release.
+- `release`: version 0.8.0, and the `v0.8.0` release.
 
 ## Impact
 
-**Roadmap:** F7, the fifth of seven agentic changes. It comes after `add-certificate-check` (F1), `add-certificate-envelope` (F2), `add-inconsistency-certificates` (F4) and `add-countermodels` (F5), and after `add-write-gate` (F6, v0.6.0). It ships as v0.7.0.
+**Roadmap:** F7, the fifth of seven agentic changes. It comes after `add-certificate-check` (F1), `add-certificate-envelope` (F2), `add-inconsistency-certificates` (F4) and `add-countermodels` (F5), and after `add-write-gate` (F6, v0.6.0). It ships as v0.8.0.
 
 **Code:**
 - `statements/LeanRDFStatements/Memory.lean` (new), `statements/StatementsTests/Memory.lean` (new);

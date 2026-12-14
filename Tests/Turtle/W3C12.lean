@@ -40,6 +40,7 @@ def runKind (suite sub kind : String) : IO Nat := do
     throw <| IO.userError s!"{fails.size} W3C {suite} {kind} test(s) failed:\n{"\n".intercalate fails.toList}"
   return n
 
+-- @tg: verifies:: [[openspec:turtle#Lexical checks in Turtle and TriG#The W3C Turtle and TriG suites still pass]] {level: integration}
 -- @tg: verifies:: [[openspec:turtle#RDF 1.2 Turtle conformance#RDF 1.2 positive syntax tests parse]] {level: integration}
 /-- info: 41 -/
 #guard_msgs in

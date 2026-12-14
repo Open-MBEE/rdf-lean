@@ -1,0 +1,16 @@
+{
+ "sha256": "3c7e70025db0cb8d21d16b87f11815cdd92ae14698d3e48a9c7fab79de0ee6f6",
+ "format": "cert",
+ "seed": "0x1eaf",
+ "caseNumber": 13,
+ "generator": "1",
+ "oracle": "goal-not-a-node",
+ "leanrdf": "0",
+ "oxilite": null,
+ "expected": "2",
+ "canonical": null,
+ "regime": "rdfs",
+ "data": "# A small pet ontology and its data, for lake exe leanrdf-demo.\n<http://example.org/Dog> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/Mammal> .\n<http://example.org/Cat> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/Mammal> .\n<http://example.org/Mammal> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/Animal> .\n<http://example.org/hasPet> <http://www.w3.org/2000/01/rdf-schema#domain> <http://example.org/Person> .\n<http://example.org/hasPet> <http://www.w3.org/2000/01/rdf-schema#range> <http://example.org/Animal> .\n<http://example.org/hasDog> <http://www.w3.org/2000/01/rdf-schema#subPropertyOf> <http://example.org/hasPet> .\n<http://example.org/hasDog> <http://www.w3.org/2000/01/rdf-schema#range> <http://example.org/Dog> .\n<http://example.org/alice> <http://example.org/hasDog> <http://example.org/rex> .\n<http://example.org/bob> <http://example.org/hasPet> <http://example.org/tom> .\n<http://example.org/tom> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Cat> .\n<http://example.org/rex> <http://www.w3.org/2000/01/rdf-schema#label> \"Rex\"@en .\n",
+ "query": "# Is someone a person with a pet that is a mammal? (blank nodes are existential)\n_:owner <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Person> .\n_:owner <http://example.org/hasPet> _:pet .\n_:pet <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Mammal> .\n",
+ "note": "leanrdf-bug, fixed: a query certificate whose goal names no node was accepted (exit 0) and its goals reported as node ids; leanrdf-check now rejects it (exit 2, `goal 6 is not a node`). Found by the structural mutant goal-not-a-node; this case is the mutant applied to the recorded certificate pets-mammal-owner-v1.json. Written by hand: the mutant applied to a recorded certificate, so caseNumber names no generated case."
+}

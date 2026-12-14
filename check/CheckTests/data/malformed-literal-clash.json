@@ -1,0 +1,24 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<http://example.com/ns#a1>", "<http://example.com/ns#p1>",
+    "<<( <http://example.com/ns#a> <http://example.com/ns#b> \"c\"^^<http://www.w3.org/2001/XMLSchema#integer> )>>"]}],
+ "mapping": [],
+ "goals": [],
+ "envelope":
+ {"toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkClash_sound_over_rdf",
+  "rules":
+  {"id": "rdf+xsd:integer",
+   "digest":
+   "sha256:e871b2492a8d91d68428a23c4f83861cdd9684c48755d209737626470f9d0d52"},
+  "regime": "rdf+xsd:integer",
+  "query":
+  "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "graph":
+  "sha256:8e69d1b7420435b092864b1bf36e6ea1615edf63cc67a5a28dec15469ea966a9",
+  "checker": "leanrdf-check 0.7.0"},
+ "clash": {"rule": "d-clash-o", "premises": [0]}}

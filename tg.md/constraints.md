@@ -15,6 +15,8 @@ A simple interpretation has a non-empty set IR, a set IP that may overlap IR, IE
 
 - source:: RDF 1.1 Semantics §5 (Simple Interpretations)
 - constrains:: [[decisions#Single-carrier interpretations]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Memory checks run on the export]] {strength: must, note: "binds openspec:certified-memory#Memory soundness; the requirement resolves once add-proof-carrying-memory is archived"}
 
 ## Entailed blank nodes are existential
 
@@ -22,6 +24,7 @@ Blank nodes of an entailed graph are existentially quantified, and a graph entai
 
 - source:: RDF 1.1 Semantics §5.2 (Blank nodes) and §6 (Simple entailment properties)
 - constrains:: [[decisions#Graph queries with instance mappings]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
 
 ## RDF interpretations recognize two datatypes
 
@@ -38,6 +41,9 @@ An RDFS interpretation adds ICEXT and IC and the conditions on `rdfs:domain`, `r
 
 - source:: RDF 1.2 Semantics §9 (RDFS Interpretations); RDF 1.1 Semantics §9 before add-rdf12-semantics
 - constrains:: [[decisions#Layered interpretations with a core]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Applicability is entailment of a match pattern]] {strength: must, note: "decision soundness of openspec:policy-decisions; tg check does not resolve unarchived requirements"}
+- constrains:: [[decisions#Absence by countermodel, not by query]] {strength: must, note: "decision soundness of openspec:policy-decisions"}
 
 ## Entailment rules use generalized RDF
 
@@ -62,6 +68,8 @@ An IRI in an RDF graph is a Unicode string conforming to RFC 3987, compared char
 
 - source:: RDF 1.1 Concepts §3.2 (IRIs)
 - constrains:: [[decisions#Literals are typed or language-tagged]] {strength: should}
+- constrains:: [[decisions#Lexical checks at the syntax boundary]] {strength: should}
+- constrains:: [[decisions#BCP 47 proven, RFC 3987 tested]] {strength: must}
 
 ## N-Triples grammar
 
@@ -104,6 +112,12 @@ The lexical spaces, lexical-to-value mappings and canonical mappings of the XSD 
 
 - source:: W3C XML Schema Definition Language (XSD) 1.1 Part 2: Datatypes (5 April 2012) §3.3, §3.4, §E.3
 - constrains:: [[decisions#Exact XSD values with proven canonical forms]] {strength: must, note: "lexical mappings, canonical forms, dateTime order"}
+- constrains:: [[decisions#Values only for the five recognized IRIs]] {strength: must}
+- constrains:: [[decisions#Value equality as a relation on literals]] {strength: must}
+- constrains:: [[decisions#The dateTime canonical form keeps the timezone]] {strength: must, note: "dateTimeCanonicalMap, §3.3.7.2"}
+- constrains:: [[decisions#Comparison guards over exact values]] {strength: must, note: "binds xsd-values#Semantic value order (§3.3.3, §3.3.7)"}
+
+Since `add-d-entailment`, §3.3.1, §3.3.2, §3.3.3, §3.3.7 and §3.4.13 also bind the requirements `xsd-values#Recognized datatypes and their values` and `#Canonical literals of values` (must); they become typed edges when the change is archived and the requirements reach `openspec/specs/`.
 
 ## SPARQL operator mapping
 
@@ -142,6 +156,14 @@ SPARQL graph patterns denote multisets of solution mappings by the algebra of SP
 - source:: SPARQL 1.1 Query Language (W3C Recommendation, 21 March 2013) §18.2, §18.3, §18.5, §18.6
 - constrains:: [[decisions#A proven reference evaluator for SPARQL]] {strength: must}
 
+## SPARQL datasets
+
+A query's `FROM` and `FROM NAMED` clauses replace the service's dataset: the default graph is the RDF merge of the `FROM` graphs, empty with `FROM NAMED` only, and each `FROM NAMED` IRI names one graph.
+
+- source:: SPARQL 1.1 Query Language (W3C Recommendation, 21 March 2013) §13, §13.2
+- constrains:: [[decisions#The dataset of a query is a pure function]] {strength: must, note: "requirement sparql-algebra › Query datasets"}
+- constrains:: [[decisions#FROM resolves in the store first, then in files]] {strength: must, note: "requirement sparql-syntax › SPARQL command line"}
+
 ## SPARQL expressions
 
 Expressions evaluate to RDF terms or errors: `&&` and `||` by the §17.2 truth tables, comparisons by RDF term equality and the operator mapping, and the functions of §17.4.
@@ -169,6 +191,8 @@ Relative IRI references in Turtle resolve against the base by RFC 3986 §5.2, in
 
 - source:: RFC 3986 §5.2–§5.4; RDF 1.1 Turtle §6.3
 - constrains:: [[decisions#N-Triples first, native Turtle later]] {strength: must}
+- constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "xml:base, rdf:about, rdf:resource"}
+- constrains:: [[decisions#FROM resolves in the store first, then in files]] {strength: must, note: "relative FROM IRIs against the query base"}
 
 ## W3C tests reject colons in blank-node labels
 
@@ -210,6 +234,7 @@ Plain lean-elpi programs run in a fixed depth-first order with a fuel budget; on
 
 - source:: `Elpi/LF/Strategy.lean` and `defaultFuel` in `Elpi/Runtime/Api.lean`, lean-elpi v0.3.3
 - constrains:: [[decisions#Forward-chaining saturation in Elpi]] {strength: must}
+- constrains:: [[decisions#Comparison facts precomputed outside Elpi]] {strength: must}
 
 ## cmp_term orders only numbers and strings
 
@@ -245,6 +270,27 @@ CertifyingDatalog requires mathlib4. Its DAG input is a list of atom-keyed verti
 
 - source:: Lean 4.35.0 core, `String.hash`
 - constrains:: [[decisions#Axiom-clean library]] {strength: must}
+- constrains:: [[decisions#A list checker for the kernel beside the hash-set checker]] {strength: must}
+
+## String slicing is opaque to the kernel
+
+`String.drop`, `String.toNat?` and `Xsd.isStringLexical` do not reduce under `decide` or `decide +kernel`, so container-membership and ill-typed-string guards cannot be evaluated in the kernel.
+
+Observed on Lean 4.37.0-rc1: `decide +kernel` gets stuck on `containerIndex? (rdf.member 3)` (at the `match` on `(i.val.drop 44).toString.toNat?`) and on `Xsd.isStringLexical "abc"` (at `String.Slice` position arithmetic), as on `hash "a"`. It does evaluate `String` equality, `List.lookup` over string keys and the kernel checker on `rdfs11` chains, depending only on `propext`, `Classical.choice` and `Quot.sound`.
+
+- source:: Lean 4.37.0-rc1 core, `String.drop` and `String.toNat?`
+- constrains:: [[decisions#Small certificates by fixed bounds]] {strength: must}
+- constrains:: [[decisions#Kernel-safe guards only]] {strength: must}
+
+## native_decide adds an axiom per use
+
+Each `native_decide` adds an auxiliary axiom named after its declaration, `<decl>._native.native_decide.ax_<i>_<j>`, so a declaration depends on `native_decide` exactly when its axioms include one.
+
+Observed with `#print axioms` on Lean 4.37.0-rc1 and 4.36.0: `theorem t : 2 + 2 = 4 := by native_decide` depends on `t._native.native_decide.ax_1_1`, and `pets_not_tom_dog` on `LeanRDF.Tests.Countermodels.pets_not_tom_dog._native.native_decide.ax_1_1`. Elaborated through `Lean.Elab.process`, the name is `….ax_1`. Older toolchains used `Lean.ofReduceBool`. `TrustTests/Axioms.lean` pins one such theorem.
+
+- source:: Lean 4.37.0-rc1, observed with `#print axioms`
+- constrains:: [[decisions#native_decide found by its axioms]] {strength: must, note: "realizes openspec:trust-manifest#native_decide dependencies"}
+- constrains:: [[decisions#The manifest is generated from the environment]] {strength: should}
 
 ## String toLower is opaque to decide
 
@@ -264,9 +310,12 @@ A Lake `require` applies to a whole package, so every library of a package makes
 
 OWL 2 interpretations extend RDFS interpretations with conditions on the OWL vocabulary: `owl:sameAs` is identity, equivalent classes and properties share extensions, characteristics and restrictions constrain property extensions.
 
-- source:: OWL 2 Web Ontology Language RDF-Based Semantics (W3C Recommendation, 11 December 2012) §5, with §5.4, §5.6, §5.10, §5.13 and §5.15 for the clash rules
+- source:: OWL 2 Web Ontology Language RDF-Based Semantics (W3C Recommendation, 11 December 2012) Definitions 4.1 and 4.2 and §5.1–§5.15, with §5.4, §5.6, §5.9, §5.13 and §5.15 for the clash rules
 - constrains:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {strength: must}
 - constrains:: [[decisions#The OWL conditions for clash rules]] {strength: must}
+- constrains:: [[decisions#Full conditions as a separate structure]] {strength: must, note: "openspec:owl-rl#Full OWL conditions, typed edge once archived"}
+- constrains:: [[decisions#The full conditions imply the rule conditions]] {strength: must, note: "openspec:owl-rl#Full conditions imply the rule conditions, typed edge once archived"}
+- constrains:: [[decisions#Instances are sound for every length]] {strength: must, note: "stands for openspec:owl-rl#List rule soundness, which tg check cannot resolve before add-list-rule-expansion is archived"}
 
 ## OWL 2 RL rules
 
@@ -275,6 +324,7 @@ OWL 2 RL/RDF is a set of first-order implications over triples, in tables for eq
 - source:: OWL 2 Web Ontology Language Profiles (W3C Recommendation, 11 December 2012) §4.3, Tables 4 to 9
 - constrains:: [[decisions#OWL 2 RL as sound rules over a subset of the RDF-Based conditions]] {strength: must}
 - constrains:: [[decisions#Clash rules are a separate rule kind]] {strength: must}
+- constrains:: [[decisions#List rules as templates expanded per occurring length]] {strength: must, note: "stands for openspec:owl-rl#List rule templates, which tg check cannot resolve before add-list-rule-expansion is archived"}
 
 ## SHACL Core
 
@@ -284,12 +334,22 @@ A data graph conforms to a shapes graph when every focus node of every shape con
 - constrains:: [[decisions#SHACL Core with a validator proven against its semantics]] {strength: must}
 - constrains:: [[decisions#Admission is a pure function with theorems]] {strength: must}
 
+## Approximation fixpoint theory for recursive SHACL
+
+For recursive SHACL with negation, the well-founded semantics is the well-founded fixpoint of the approximator of the violation operator: monotone in positive and antitone in negative references, with stable fixpoints alternating to it.
+
+The semantics is three-valued, two-valued on stratified schemas, and its total typings are supported models in the sense of Corman, Reutter and Savković. It binds the `shacl-core` requirements *Recursive shape semantics* and, with [[constraints#SHACL Core]], *Agreement with the tree semantics*, added by [[changes#add-shacl-recursion]]; their typed edges are written when the change is archived and the requirements reach `openspec/specs/`.
+
+- source:: Bogaerts and Jakubowski, "Fixpoint semantics for recursive SHACL", ICLP 2021; Corman, Reutter and Savković, "Semantics and validation of recursive SHACL", ISWC 2018
+- constrains:: [[decisions#Recursive shapes by the well-founded violation fixpoint]] {strength: must}
+
 ## OWL 2 EL profile
 
 OWL 2 EL allows intersections, existential restrictions, `owl:Thing`, `owl:Nothing` and class and property hierarchies, among other constructs; in RDF an intersection is a node with `owl:intersectionOf` and an `rdf:first`/`rdf:rest` list.
 
 - source:: OWL 2 Web Ontology Language Profiles (W3C Recommendation, 11 December 2012) §2; OWL 2 Mapping to RDF Graphs §3
 - constrains:: [[decisions#EL classification by fixed-length lists and certified subsumptions]] {strength: must}
+- constrains:: [[decisions#List rules as templates expanded per occurring length]] {strength: must, note: "stands for openspec:owl-el#Intersections of any length, which tg check cannot resolve before add-list-rule-expansion is archived"}
 
 ## RDF 1.2 triples and triple terms
 
@@ -307,6 +367,8 @@ A literal with datatype `rdf:dirLangString` has a language tag and a base direct
 
 - source:: RDF 1.2 Concepts §3.4 (Literals) and §5 (Datatypes)
 - constrains:: [[decisions#Directional literals are a third Literal constructor]] {strength: must}
+- constrains:: [[decisions#Lexical checks at the syntax boundary]] {strength: should}
+- constrains:: [[decisions#BCP 47 proven, RFC 3987 tested]] {strength: must}
 
 ## RDF 1.2 conformance levels
 
@@ -326,6 +388,9 @@ The propositions of an interpretation are the image of `IT`.
 - source:: RDF 1.2 Semantics §5 (Simple Interpretations), §5.1 (Blank nodes), §5.3; Candidate Recommendation Draft, 24 September 2026
 - constrains:: [[decisions#IT is part of SimpleInterp from the first change]] {strength: must}
 - constrains:: [[decisions#Small models become free triple-term extensions]] {strength: must}
+- constrains:: [[decisions#Triple-term sorts keyed by component sorts]] {strength: must}
+- constrains:: [[decisions#The finder works on normalized graphs]] {strength: must, note: "binds countermodels#Negative entailment conformance"}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must, note: "D2"}
 
 ## RDF 1.2 N-Triples grammar
 
@@ -335,6 +400,7 @@ Canonical N-Triples has no `VERSION`, lowercase `LANG_DIR` and single spaces ins
 
 - source:: RDF 1.2 N-Triples §3 (Canonical), §5.3 (Grammar), §6 (Parsing); Working Draft, 23 October 2026
 - constrains:: [[decisions#N-Triples and N-Quads 1.2 move with the core]] {strength: must}
+- constrains:: [[decisions#Lexical checks at the syntax boundary]] {strength: must}
 
 ## RDF 1.2 N-Quads grammar
 
@@ -352,6 +418,7 @@ The keyword case rules are those of §6.5, and the version announcement is a hin
 - source:: RDF 1.2 Turtle §2.4, §2.10, §6.5 productions [3], [6], [9]–[11], [13], [17], [22], [28]–[36], [42]; Working Draft, 23 October 2026
 - constrains:: [[decisions#Triple terms parsed by restricted productions]] {strength: must}
 - constrains:: [[decisions#Version announcements are hints]] {strength: must}
+- constrains:: [[decisions#Lexical checks at the syntax boundary]] {strength: must}
 
 ## Turtle 1.2 reification mapping
 
@@ -391,6 +458,7 @@ Views combine `now`, `asOf t` or `history` with an optional valid-time point. Th
 - constrains:: [[decisions#Admit tiramemsu's sets]] {strength: must}
 - constrains:: [[decisions#Provenance as statements about statements]] {strength: must}
 - constrains:: [[decisions#Removals retract by exact match]] {strength: must}
+- constrains:: [[decisions#Citations live beside the certificate]] {strength: must, note: "binds openspec:certified-memory#Citations (eid meaning, liveness, clocks); the requirement resolves once add-proof-carrying-memory is archived"}
 
 ## RDF 1.2 RDF interpretations
 
@@ -400,6 +468,11 @@ The special datatypes `rdf:langString` and `rdf:dirLangString` have no ill-typed
 
 - source:: RDF 1.2 Semantics §7.1 (D-interpretations) and §8 (RDF Interpretations)
 - constrains:: [[decisions#Three recognized datatypes with abstract values]] {strength: must}
+- constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
+- constrains:: [[decisions#Recognized datatypes as a parameter of a separate interpretation]] {strength: must}
+- constrains:: [[decisions#Countermodels over recognized datatypes]] {strength: must, note: "binds countermodels#Countermodels over recognized datatypes"}
+
+Since `add-d-entailment`, §7.1, §7.2, §8 and §9 also bind the requirements `rdf-semantics#XSD interpretations`, `#XSD semantic conditions` and `#Entailment over recognized datatypes` (must); they become typed edges when the change is archived.
 
 ## RDF 1.2 RDFS conditions
 
@@ -409,6 +482,7 @@ The axioms are `rdf:reifies rdfs:domain rdfs:Resource`, `rdf:reifies rdfs:range 
 
 - source:: RDF 1.2 Semantics §9 (RDFS Interpretations)
 - constrains:: [[decisions#Propositions are the image of IT on its domain]] {strength: must}
+- constrains:: [[decisions#Conditions over triple terms are checked on every triple sort]] {strength: must}
 
 ## RDF 1.2 entailment patterns
 
@@ -418,6 +492,7 @@ RDF entailment has the patterns rdfD1, rdfD1a and rdfD2. RDFS adds rdfs14, which
 - constrains:: [[decisions#rdfs14 as generalized Horn rules plus graph queries]] {strength: must}
 - constrains:: [[decisions#Triple-term patterns in rules]] {strength: must}
 - constrains:: [[decisions#Regime rule sets for simple and RDF entailment]] {strength: must}
+- constrains:: [[decisions#Datatype rules in every position]] {strength: must, note: "binds rdfs-entailment#Datatype rules over recognized datatypes and #Datatype typing in every position"}
 
 ## RDF 1.2 semantics test suite
 
@@ -426,6 +501,7 @@ The W3C RDF 1.2 semantics suite has 29 active positive and negative entailment t
 - source:: w3c/rdf-tests `rdf/rdf12/rdf-semantics/manifest.ttl`
 - constrains:: [[decisions#The W3C semantics suite in the bridge package]] {strength: must}
 - constrains:: [[decisions#Vacuity with propositions]] {strength: should}
+- constrains:: [[decisions#The suite runner reads the recognized datatypes]] {strength: must, note: "binds rdf-semantics#RDF 1.2 semantics conformance"}
 
 ## RDFC-1.0
 
@@ -436,6 +512,9 @@ It fixes first-degree hashes, N-degree hashing and the issuer order. Its test su
 - source:: https://www.w3.org/TR/rdf-canon/ and w3c/rdf-canon `tests/manifest.jsonld`
 - constrains:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]] {strength: must}
 - constrains:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {strength: must}
+- constrains:: [[decisions#Canonical N-Quads as the comparison]] {strength: must, note: "requirement differential-testing › Document differential against oxilite"}
+- constrains:: [[decisions#Canonicity proven where first-degree hashes are distinct]] {strength: must}
+- constrains:: [[decisions#Steps 2 to 4 of RDFC as pure functions]] {strength: must}
 
 ## SHA-256 (FIPS 180-4)
 
@@ -444,6 +523,7 @@ SHA-256 is fixed by FIPS 180-4. It is the hash of RDFC-1.0, of graph digests and
 - source:: FIPS 180-4 §6.2
 - constrains:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]] {strength: must}
 - constrains:: [[decisions#Rules digest from a canonical rendering]] {strength: must}
+- constrains:: [[decisions#Source digests per executable]] {strength: must, note: "realizes openspec:trust-manifest#Trusted executables and source digests"}
 
 ## Ill-typed literals have no denotation
 
@@ -451,6 +531,12 @@ A literal of a recognized datatype whose lexical form is not in the datatype's l
 
 - source:: RDF 1.1 Semantics §7, RDF 1.2 Semantics §7.1; XSD 1.1 Part 2 §3.3.1
 - constrains:: [[decisions#The datatype clash is about xsd:string only]] {strength: must}
+- constrains:: [[decisions#Ill-typed strings in every D-interpretation]] {strength: must}
+- constrains:: [[decisions#Ill-typed strings get sort 0 in presentations]] {strength: must}
+- constrains:: [[decisions#Value equality as a relation on literals]] {strength: must}
+- constrains:: [[decisions#Ill-typed literals clash at any depth]] {strength: must, note: "binds inconsistency#Ill-typed literal clashes"}
+
+Since `add-d-entailment`, this constraint also binds the requirement `rdf-semantics#XSD interpretations` (must), and since `add-datatype-rules` the requirement `inconsistency#Ill-typed literal clashes` (must).
 
 ## OWL 2 inconsistency test suite
 
@@ -465,4 +551,38 @@ The W3C RDF 1.2 semantics suite marks some tests as negative entailments: the da
 
 - source:: w3c/rdf-tests `rdf/rdf12/rdf-semantics/manifest.ttl`
 - constrains:: [[decisions#Canonical presentation from the closure]] {strength: must}
+- constrains:: [[decisions#Triple-term sorts keyed by component sorts]] {strength: must}
 
+## RDF/XML grammar
+
+RDF/XML is read by the grammar of RDF 1.1 XML Syntax §7, with the RDF 1.2 productions for triple terms, annotations, base direction and the version announcement.
+
+- source:: RDF 1.1 XML Syntax §2, §7 (W3C Recommendation, 25 February 2014); RDF 1.2 XML Syntax §2.8, §2.19, §2.20, §3.1, §5.1.2, §6.2 (Working Draft, 10 December 2026)
+- constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "requirement rdf-xml › RDF XML parsing"}
+- constrains:: [[decisions#The version announcement gates RDF 1.2 in RDF/XML]] {strength: must, note: "requirement rdf-xml › RDF 1.2 additions to RDF XML"}
+
+## XML 1.0 and Namespaces in XML
+
+RDF/XML documents are XML 1.0 documents with namespaces: well-formedness, references, entities and namespace resolution follow those two Recommendations.
+
+- source:: XML 1.0 (Fifth Edition) §2 to §4; Namespaces in XML 1.0 (Third Edition)
+- constrains:: [[decisions#RDF/XML in the core package on its own XML reader]] {strength: must, note: "requirement rdf-xml › XML reader"}
+
+## oxilite command line
+
+The flags of `oxilite load` and `oxilite query` that `leanrdf-fuzz` relies on, as of the commit in `fuzz/OXILITE_REV` (oxilite 0.10.0).
+
+`load --location DB --file FILE [--format F] --no-system-graphs`, exit 1 with `error: Parser error ...` on a syntax error; `query --location DB --query Q --results-format json --no-system-graphs` (without the flag a store created by `query` gets system graphs); a query parse error starts `error: error at L:C:`.
+
+- source:: `crates/oxilite-cli/src/main.rs` at `fuzz/OXILITE_REV`
+- constrains:: [[decisions#oxilite through its command line]] {strength: must, note: "requirements differential-testing › Document differential against oxilite and SPARQL differential against oxilite"}
+
+## ODRL 2.2 policies
+
+ODRL 2.2 expresses policies as permissions, prohibitions and duties over parties, actions and assets, refined by constraints with operators and combined by logical constraints and conflict strategies.
+
+The policy vocabulary of `leanrdf-policy` maps a subset of it; the mapping table is in the package documentation.
+
+- source:: ODRL Information Model 2.2 (W3C Recommendation, 2018), §2.3–§2.6
+- constrains:: [[decisions#Classes, not individuals, in rules]] {strength: should, note: "the ODRL mapping of the policy vocabulary"}
+- constrains:: [[decisions#Value classes as computed facts]] {strength: should, note: "ODRL comparison operators lt … gt"}

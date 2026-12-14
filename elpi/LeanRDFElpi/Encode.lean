@@ -89,15 +89,38 @@ partial def decodeList {α : Type} (f : Elpi.Term → Except String α) (t : Elp
 /-! ## Interned terms -/
 
 /-- Guard flags of an interned term, so that guards are table lookups. -/
-def flagCmp : UInt8 := 1
-def flagStr : UInt8 := 2
-def flagLang : UInt8 := 4
-def flagDirLang : UInt8 := 8
+def flagCmp : UInt16 := 1
+def flagStr : UInt16 := 2
+def flagLang : UInt16 := 4
+def flagDirLang : UInt16 := 8
 
-/-- The guard flags of a term (see `Guard.check`). -/
-def termFlags : Term → UInt8
+/-- The number of a recognized datatype in `DType.all`, for the `valueIn` flags and the
+`rdf.is-val` goals. -/
+def dtypeIndex (d : Xsd.DType) : Nat := (Xsd.DType.all.idxOf? d).getD 0
+
+/-- The name of a comparison operator in the Elpi table `rdf.cmp-<op>`. -/
+def cmpOpName : CmpOp → String
+  | .lt => "lt"
+  | .le => "le"
+  | .eq => "eq"
+  | .ne => "ne"
+  | .ge => "ge"
+  | .gt => "gt"
+
+/-- The operators of `valueCompare`, in table order. -/
+def cmpOps : List CmpOp := [.lt, .le, .eq, .ne, .ge, .gt]
+
+/-- The flag of `valueIn _ d`: bits 4 to 8, one per recognized datatype. -/
+def flagVal (d : Xsd.DType) : UInt16 := (16 : UInt16) <<< (dtypeIndex d).toUInt16
+
+/-- The guard flags of a term (see `Guard.check`), the `valueIn` flags included: they are
+computed once, when the term is interned, from the literal's datatype and lexical form. -/
+def termFlags : Term → UInt16
   | .iri i => if (containerIndex? i).isSome then flagCmp else 0
-  | .lit (.typed _ dt) => if dt == Vocab.xsd.string then flagStr else 0
+  | t@(.lit (.typed _ dt)) =>
+    let str := if dt == Vocab.xsd.string then flagStr else 0
+    Xsd.DType.all.foldl (init := str) fun f d =>
+      if (Guard.valueIn "v" d).check (fun _ => t) then f ||| flagVal d else f
   | .lit (.lang _ _) => flagLang
   | .lit (.dirLang _ _ _) => flagDirLang
   | _ => 0
@@ -108,7 +131,7 @@ gets a number `< terms.size`. IRIs, blank nodes and literals are keyed by the te
 by the numbers of their components. Untrusted bookkeeping. -/
 structure Intern where
   terms : Array Term := #[]
-  flags : Array UInt8 := #[]
+  flags : Array UInt16 := #[]
   atoms : Std.HashMap Term Nat := {}
   /-- Triple terms by the numbers of subject, predicate and object. -/
   tts : Std.HashMap (Nat × Nat × Nat) Nat := {}

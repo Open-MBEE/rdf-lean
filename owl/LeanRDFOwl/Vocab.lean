@@ -60,6 +60,53 @@ def assertionProperty := o "assertionProperty"
 def targetIndividual := o "targetIndividual"
 def targetValue := o "targetValue"
 
+/-! ## The rest of the vocabulary of §5
+
+The IRIs that the full conditions of `Full.lean` name and the rules do not. -/
+
+def unionOf := o "unionOf"
+def oneOf := o "oneOf"
+def minCardinality := o "minCardinality"
+def cardinality := o "cardinality"
+def minQualifiedCardinality := o "minQualifiedCardinality"
+def qualifiedCardinality := o "qualifiedCardinality"
+def onDataRange := o "onDataRange"
+def onProperties := o "onProperties"
+def onDatatype := o "onDatatype"
+def withRestrictions := o "withRestrictions"
+def hasSelf := o "hasSelf"
+def hasKey := o "hasKey"
+def members := o "members"
+def distinctMembers := o "distinctMembers"
+def disjointUnionOf := o "disjointUnionOf"
+def datatypeComplementOf := o "datatypeComplementOf"
+def topObjectProperty := o "topObjectProperty"
+def bottomObjectProperty := o "bottomObjectProperty"
+def topDataProperty := o "topDataProperty"
+def bottomDataProperty := o "bottomDataProperty"
+def annotatedProperty := o "annotatedProperty"
+def annotatedSource := o "annotatedSource"
+def annotatedTarget := o "annotatedTarget"
+def imports := o "imports"
+def versionIRI := o "versionIRI"
+def ReflexiveProperty := o "ReflexiveProperty"
+def AllDifferent := o "AllDifferent"
+def AllDisjointClasses := o "AllDisjointClasses"
+def AllDisjointProperties := o "AllDisjointProperties"
+def Annotation := o "Annotation"
+def Axiom := o "Axiom"
+def DataRange := o "DataRange"
+def DeprecatedClass := o "DeprecatedClass"
+def DeprecatedProperty := o "DeprecatedProperty"
+def NamedIndividual := o "NamedIndividual"
+def Ontology := o "Ontology"
+def OntologyProperty := o "OntologyProperty"
+
+/-- `xsd:nonNegativeInteger`, the datatype of cardinalities (§5.3: `INNI`). -/
+def nonNegativeInteger : IRI := ⟨"http://www.w3.org/2001/XMLSchema#nonNegativeInteger"⟩
+/-- `xsd:boolean`, the datatype of the object of `owl:hasSelf` in OWL 2 DL. -/
+def boolean : IRI := ⟨"http://www.w3.org/2001/XMLSchema#boolean"⟩
+
 /-- The literal `"1"^^xsd:nonNegativeInteger` of cardinality restrictions. -/
 def one : Literal := .typed "1" ⟨"http://www.w3.org/2001/XMLSchema#nonNegativeInteger"⟩
 

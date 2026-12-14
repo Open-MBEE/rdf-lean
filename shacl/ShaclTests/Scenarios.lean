@@ -58,6 +58,7 @@ private def personClass : Shape :=
 theorem a_conforms : Conforms students personClass (ex "a") :=
   (results_nil (GIdx.build students) personClass (ex "a")).1
     (List.isEmpty_iff.1
+      -- native: hash-index
       (by native_decide : (results (GIdx.build students) personClass (ex "a")).isEmpty = true))
 
 private def hand : Graph := ttl "ex:hand ex:digit ex:f1 . ex:f1 a ex:Thumb, ex:Finger ."
@@ -72,6 +73,7 @@ private def handShapes (disjoint : Bool) : Graph := ttl (
 -- @tg: verifies:: [[openspec:shacl-core#SHACL Core semantics#Qualified shapes disjointness]] {level: unit}
 /-- A finger that is both a thumb and a finger counts for neither sibling shape. -/
 theorem hand_not_conforms : ¬ DataConforms hand (shapesOf (handShapes true)) := fun h =>
+  -- native: hash-index
   absurd ((validate_conforms _ _).2 h) (by native_decide)
 
 #guard let rep := validate hand (shapesOf (handShapes true))
@@ -96,6 +98,7 @@ private def nameShapes : Graph := ttl
 
 /-- The data graph does not conform, as a theorem. -/
 theorem people_not_conform : ¬ DataConforms people (shapesOf nameShapes) := fun h =>
+  -- native: hash-index
   absurd ((validate_conforms _ _).2 h) (by native_decide)
 
 /-! ## The command line -/
@@ -109,6 +112,17 @@ theorem people_not_conform : ¬ DataConforms people (shapesOf nameShapes) := fun
     throw (IO.userError s!"exit {code}\n{out}")
   let (code, _) ← runCommand ["validate", "--data", "missing.ttl", "--shapes", "missing.ttl"]
   unless code == 3 do throw (IO.userError s!"a missing file gives exit {code}")
+
+-- @tg: verifies:: [[openspec:shacl-core#SHACL command line and oxilite comparison#Undetermined from the command line]] {level: e2e}
+#eval show IO Unit from do
+  let (code, out) ← runCommand ["validate", "--data", "ShaclTests/data/samples/undetermined.ttl",
+    "--shapes", "ShaclTests/data/samples/undetermined-shapes.ttl"]
+  unless code == 1 && (out.splitOn "sh:conforms false").length == 2 &&
+      (out.splitOn "lrsh:reason \"undetermined\"").length == 2 &&
+      (out.splitOn "a sh:ValidationResult").length == 1 &&
+      (out.splitOn "a lrsh:UndeterminedResult").length == 2 &&
+      (out.splitOn "sh:focusNode <http://example.org/a>").length == 2 do
+    throw (IO.userError s!"exit {code}\n{out}")
 
 /-! ## Triple terms -/
 

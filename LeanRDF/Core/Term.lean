@@ -14,8 +14,8 @@ namespace LeanRDF
 
 -- @tg: implements:: [[openspec:rdf-core#RDF terms]]
 /-- An IRI (RDF 1.1 Concepts §3.2). Stored unvalidated; two IRIs are equal iff their strings
-are equal character by character.
--- SIMPLIFICATION: [[simplifications#IRIs checked only by the N-Triples grammar]] -/
+are equal character by character. The parsers and serializers check RFC 3987 (`Rfc3987`).
+-- SIMPLIFICATION: [[simplifications#Lexical checks only at the syntax boundary]] -/
 structure IRI where
   val : String
   deriving DecidableEq, Hashable, Ord, Repr, Inhabited
@@ -47,7 +47,9 @@ def Direction.ofString? (s : String) : Option Direction :=
 language tag, whose datatype is then `rdf:langString`, or a lexical form with a language tag and
 a base direction, whose datatype is then `rdf:dirLangString`. Build literals with the smart
 constructors of `LeanRDF.Core.Literal`, which reject `typed _ rdf:langString` and
-`typed _ rdf:dirLangString` and lowercase language tags. -/
+`typed _ rdf:dirLangString` and lowercase language tags. Language tags are stored unvalidated;
+the parsers and serializers check BCP 47 well-formedness (`Bcp47`).
+-- SIMPLIFICATION: [[simplifications#Lexical checks only at the syntax boundary]] -/
 inductive Literal where
   | typed (lex : String) (dt : IRI)
   | lang (lex : String) (tag : String)

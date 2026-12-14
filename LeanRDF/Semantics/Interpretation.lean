@@ -1,6 +1,7 @@
 module
 public import LeanRDF.Core.Graph
 public import LeanRDF.Core.Vocab
+public import LeanRDF.Core.Literal
 
 @[expose] public section
 
@@ -167,7 +168,8 @@ end SimpleInterp
 /-- A D-interpretation for `D = {rdf:langString, rdf:dirLangString, xsd:string}` (RDF 1.2
 Semantics §7.1). The values of the three datatypes are abstract: `langVal s t` is the pair
 `⟨s, t⟩`, `dirLangVal s t d` the triple `⟨s, t, d⟩`, and `strVal` the lexical-to-value mapping
-of `xsd:string`, partial for ill-typed strings.
+of `xsd:string`, defined exactly on its lexical space (`strVal_lex`, `strVal_lex_some`): an
+ill-typed string denotes nothing and every well-typed one denotes.
 -- SIMPLIFICATION: [[simplifications#Three recognized datatypes with abstract values]] -/
 structure DInterp extends SimpleInterp where
   langVal : String → String → Dom
@@ -183,5 +185,25 @@ structure DInterp extends SimpleInterp where
   strVal_inj : ∀ s s' v, strVal s = some v → strVal s' = some v → s = s'
   /-- §7.1: `IL("sss"^^xsd:string) = L2V(I(xsd:string))(sss)`. -/
   IL_str : ∀ s, IL (.typed s xsd.string) = strVal s
+  /-- §7.1: `L2V(I(xsd:string))` is undefined outside the lexical space, so an ill-typed
+  `xsd:string` literal denotes nothing (XSD 1.1 Part 2 §3.3.1). -/
+  strVal_lex : ∀ s, Xsd.isStringLexical s = false → strVal s = none
+  /-- §7.1: `L2V(I(xsd:string))` is defined on the whole lexical space, so every well-typed
+  `xsd:string` literal denotes. -/
+  strVal_lex_some : ∀ s, Xsd.isStringLexical s = true → (strVal s).isSome
+
+namespace DInterp
+
+/-- `strVal` is defined exactly on the lexical space of `xsd:string`. -/
+theorem strVal_isSome_iff (I : DInterp) (s : String) :
+    (I.strVal s).isSome ↔ Xsd.isStringLexical s = true := by
+  constructor
+  · intro h
+    cases hs : Xsd.isStringLexical s
+    · rw [I.strVal_lex s hs] at h; exact absurd h (by simp)
+    · rfl
+  · exact I.strVal_lex_some s
+
+end DInterp
 
 end LeanRDF

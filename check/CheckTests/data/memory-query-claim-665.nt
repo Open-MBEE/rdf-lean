@@ -1,0 +1,2 @@
+<urn:tiramemsu:stmt:4> <http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies> <<( <http://example.org/dist> <http://example.org/km> "665"^^<http://www.w3.org/2001/XMLSchema#integer> )>> .
+<urn:tiramemsu:stmt:4> <urn:tiramemsu:tm:txAdded> "4"^^<http://www.w3.org/2001/XMLSchema#integer> .

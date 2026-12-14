@@ -47,11 +47,13 @@ end LeanRDF.Tests.DatasetW3C
 
 namespace LeanRDF.Tests.DatasetW3C
 
+-- @tg: verifies:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads#The W3C suites still pass]] {level: integration}
 -- @tg: verifies:: [[openspec:datasets#Dataset W3C conformance#The whole N-Quads suite]] {level: integration}
 /-- info: (53, 34) -/
 #guard_msgs in
 #eval return (← runKind "rdf-n-quads" "positive", ← runKind "rdf-n-quads" "negative")
 
+-- @tg: verifies:: [[openspec:turtle#Lexical checks in Turtle and TriG#The W3C Turtle and TriG suites still pass]] {level: integration}
 -- @tg: verifies:: [[openspec:datasets#Dataset W3C conformance#The whole TriG suite]] {level: integration}
 /-- info: (99, 115, 143) -/
 #guard_msgs in

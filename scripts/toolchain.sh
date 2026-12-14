@@ -5,7 +5,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VERSION=${1:?usage: scripts/toolchain.sh vX.Y.Z}
-PACKAGES=". owl shacl sparql statements check gate elpi"
+PACKAGES=". owl shacl sparql statements check gate decide policy elpi fuzz trust"
 cd "$ROOT"
 restore() { for p in $PACKAGES; do mv "$p/lean-toolchain.pinned" "$p/lean-toolchain" 2>/dev/null || true; done; }
 trap restore EXIT
@@ -19,6 +19,8 @@ for p in $PACKAGES; do
 done
 for p in $PACKAGES; do
   echo "== $p on $VERSION"
+  # trust/ imports every test library, which must be built in its own package directory
+  if [ "$p" = trust ]; then scripts/trust-prebuild.sh; fi
   (cd "$p" && lake build && lake test)
 done
 echo "toolchain $VERSION: ok"

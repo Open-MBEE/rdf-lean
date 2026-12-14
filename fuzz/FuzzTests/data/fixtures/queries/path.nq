@@ -1,0 +1,3 @@
+<http://e/a> <http://e/p> <http://e/b> .
+<http://e/b> <http://e/p> <http://e/c> .
+<http://e/c> <http://e/p> <http://e/d> .

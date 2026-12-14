@@ -68,4 +68,35 @@ private def iriForbiddenRef (c : Char) : Bool :=
 #guard (List.range 0x300).all fun n =>
   iriForbidden (Char.ofNat n) == iriForbiddenRef (Char.ofNat n)
 
+/-! ## Lexical checks -/
+
+private def msgOf {α : Type} (r : Except ParseError α) : String :=
+  match r with
+  | .error e => e.msg
+  | .ok _ => ""
+
+-- @tg: verifies:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads#A lone singleton in a tag is rejected]] {level: unit}
+#guard msgOf (parseTriples "<http://example/s> <http://example/p> \"x\"@en-a-b .") ==
+  "language tag 'en-a-b' is not well-formed (BCP 47)"
+#guard msgOf (parseQuads "<http://example/s> <http://example/p> \"x\"@en-a-b <http://example/g> .") ==
+  "language tag 'en-a-b' is not well-formed (BCP 47)"
+-- a well-formed tag with a direction still parses
+#guard (parseTriples "<http://example/s> <http://example/p> \"x\"@en-US--ltr .").toOption.isSome
+
+-- @tg: verifies:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads#A malformed percent escape is rejected]] {level: unit}
+#guard msgOf (parseTriples "<http://example/%zz> <http://example/p> <http://example/o> .") ==
+  "IRI <http://example/%zz> is not an RFC 3987 IRI: invalid path"
+#guard msgOf (parseQuads "<http://example/s> <http://example/p> <http://example/o> <http://example/%zz> .") ==
+  "IRI <http://example/%zz> is not an RFC 3987 IRI: invalid path"
+
+-- @tg: verifies:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads#The serializer refuses a malformed tag]] {level: unit}
+#guard (match (Graph.ofList [⟨.iri ⟨"http://example/s"⟩, .iri ⟨"http://example/p"⟩,
+    .lit (.lang "x" "en-a-b")⟩]).toNTriples with
+  | .error e => e
+  | .ok _ => "") == "language tag 'en-a-b' is invalid"
+#guard (match (Graph.ofList [⟨.iri ⟨"http://example/%zz"⟩, .iri ⟨"http://example/p"⟩,
+    .iri ⟨"http://example/o"⟩⟩]).toNTriples with
+  | .error e => e
+  | .ok _ => "") == "IRI <http://example/%zz> cannot be written"
+
 end LeanRDF.Tests.NTriplesRobust

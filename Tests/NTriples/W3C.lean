@@ -42,6 +42,7 @@ private def runSuite (kind : String) (withRoundTrip : Bool) : IO Nat := do
     throw <| IO.userError s!"{failures.size} W3C {kind} test(s) failed:\n{"\n".intercalate failures.toList}"
   return n
 
+-- @tg: verifies:: [[openspec:ntriples#Lexical checks in N-Triples and N-Quads#The W3C suites still pass]] {level: integration}
 -- @tg: verifies:: [[openspec:ntriples#W3C conformance#Positive syntax tests parse]] {level: integration}
 /-- info: 41 -/
 #guard_msgs in

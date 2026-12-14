@@ -100,6 +100,39 @@ _:pet <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Dog>
 #guard (petsA.digest.toOption.map (·.startsWith "sha256:")) == some true
 #guard (petsA.digest.toOption.map (·.length)) == some (7 + 64)
 
+/-- W3C rdf-canon test022: two blank nodes that are next and previous of each other. Swapping them
+is an automorphism, so their first-degree hashes are equal and the dataset is outside the
+proven fragment. -/
+private def test022 := nq "
+_:e0 <http://example.org/vocab#next> _:e1 .
+_:e0 <http://example.org/vocab#prev> _:e1 .
+_:e1 <http://example.org/vocab#next> _:e0 .
+_:e1 <http://example.org/vocab#prev> _:e0 .
+"
+private def test022a := nq "
+_:q <http://example.org/vocab#prev> _:p .
+_:p <http://example.org/vocab#prev> _:q .
+_:q <http://example.org/vocab#next> _:p .
+_:p <http://example.org/vocab#next> _:q .
+"
+private def test022b := nq "
+_:z9 <http://example.org/vocab#next> _:b1 .
+_:b1 <http://example.org/vocab#next> _:z9 .
+_:b1 <http://example.org/vocab#prev> _:z9 .
+_:z9 <http://example.org/vocab#prev> _:b1 .
+"
+/-- The expected output of the suite, `test022-rdfc10.nq`. -/
+private def test022Expected :=
+  "_:c14n0 <http://example.org/vocab#next> _:c14n1 .\n" ++
+  "_:c14n0 <http://example.org/vocab#prev> _:c14n1 .\n" ++
+  "_:c14n1 <http://example.org/vocab#next> _:c14n0 .\n" ++
+  "_:c14n1 <http://example.org/vocab#prev> _:c14n0 .\n"
+
+-- @tg: verifies:: [[openspec:rdf-canonicalization#Canonical isomorphism#Canonicity beyond the fragment is tested]] {level: unit}
+#guard !firstDegreeDistinct sha256 test022 && !firstDegreeDistinct sha256 test022a
+#guard out test022 == test022Expected
+#guard out test022a == test022Expected && out test022b == test022Expected
+
 -- @tg: verifies:: [[openspec:rdf-canonicalization#Canonical isomorphism#Isomorphism theorems are axiom-clean]] {level: unit}
 /-- info: 'LeanRDF.Canon.canonicalLabels_injective' depends on axioms: [propext] -/
 #guard_msgs in

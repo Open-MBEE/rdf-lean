@@ -10,14 +10,25 @@ extension, `owl:inverseOf` relates total properties, and restrictions are on tot
 classes. `owl:Nothing` and the property characteristics are empty classes, and the remaining
 restriction vocabulary and `owl:intersectionOf` are empty. `owl:differentFrom` is inequality,
 `owl:disjointWith` relates classes with no common element, and the other vocabulary of the clash
-rules is empty; `ex:Unicorn` and `ex:Dragon` are two empty classes. The model satisfies a graph
-with `owl:sameAs`, `owl:inverseOf` and a someValuesFrom restriction and a graph with
-`owl:differentFrom`, and three countermodels show non-entailments.
+rules is empty; `ex:Unicorn` and `ex:Dragon` are two empty classes. For the list conditions,
+`rdf:first` and `rdf:rest` interpret one list `ex:l1 = (ex:Unicorn ex:E)`, and `owl:unionOf`
+relates only `ex:C` to it: `ex:C` and `ex:E` are universal classes, so `ICEXT(ex:C)` is the union
+of the empty `ICEXT(ex:Unicorn)` and `ICEXT(ex:E)`. `owl:oneOf`, `owl:hasKey`, `owl:members` and
+`owl:distinctMembers` are empty. The model satisfies a graph with `owl:sameAs`, `owl:inverseOf` and
+a someValuesFrom restriction and a graph with `owl:differentFrom`, and four countermodels show
+non-entailments.
 -/
 
 namespace LeanRDF.Owl.Tests.Model
 
 open Vocab Semantics LeanRDF.Tests.SmallModel
+
+/-- The IRIs of the union: the class `ex:C`, its second member `ex:E` and the list nodes. -/
+def exC : IRI := ⟨"http://example.org/C"⟩
+def exE : IRI := ⟨"http://example.org/E"⟩
+def exL1 : IRI := ⟨"http://example.org/l1"⟩
+def exL2 : IRI := ⟨"http://example.org/l2"⟩
+def exUnicorn : IRI := ⟨"http://example.org/Unicorn"⟩
 
 /-- The classes with a chosen (empty) extension. -/
 def customClasses : List IRI :=
@@ -29,7 +40,8 @@ def customProps : List IRI :=
   [sameAs, equivalentClass, equivalentProperty, inverseOf, onProperty, someValuesFrom,
     allValuesFrom, Owl.hasValue, maxCardinality, maxQualifiedCardinality, onClass, intersectionOf,
     propertyChainAxiom, differentFrom, disjointWith, complementOf, propertyDisjointWith, sourceIndividual,
-    assertionProperty, targetIndividual, targetValue]
+    assertionProperty, targetIndividual, targetValue, unionOf, rdf.first, rdf.rest, oneOf, hasKey,
+    members, distinctMembers]
 
 def isCustom : Term → Bool
   | .iri c => customClasses.contains c
@@ -67,6 +79,11 @@ def ext (p u v : Term) : Prop :=
   else if p = .iri someValuesFrom then UClass u ∧ UClass v
   else if p = .iri differentFrom then u ≠ v
   else if p = .iri disjointWith then ∀ x, ¬ (Ty base x u ∧ Ty base x v)
+  else if p = .iri unionOf then u = .iri exC ∧ v = .iri exL1
+  else if p = .iri rdf.first then
+    (u = .iri exL1 ∧ v = .iri exUnicorn) ∨ (u = .iri exL2 ∧ v = .iri exE)
+  else if p = .iri rdf.rest then
+    (u = .iri exL1 ∧ v = .iri exL2) ∨ (u = .iri exL2 ∧ v = .iri rdf.nil)
   else False
 
 /-- The parameters of the OWL model. -/
@@ -121,22 +138,46 @@ theorem iext_dw (x y : Term) :
     ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
     ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl]; rfl
 
-/-- The empty properties: the rest of the restriction vocabulary, `owl:intersectionOf`, and the
-clash vocabulary other than `owl:differentFrom` and `owl:disjointWith`. -/
+theorem iext_union (x y : Term) :
+    IEXT P (.iri unionOf) x y = (x = .iri exC ∧ y = .iri exL1) := by
+  rw [iext_custom (by decide), ext, ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl]
+
+theorem iext_first (x y : Term) : IEXT P (.iri rdf.first) x y =
+    ((x = .iri exL1 ∧ y = .iri exUnicorn) ∨ (x = .iri exL2 ∧ y = .iri exE)) := by
+  rw [iext_custom (by decide), ext, ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_left rfl]
+
+theorem iext_rest (x y : Term) : IEXT P (.iri rdf.rest) x y =
+    ((x = .iri exL1 ∧ y = .iri exL2) ∨ (x = .iri exL2 ∧ y = .iri rdf.nil)) := by
+  rw [iext_custom (by decide), ext, ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide),
+    ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl]
+
+/-- The empty properties: the rest of the restriction vocabulary, `owl:intersectionOf`, the
+clash vocabulary other than `owl:differentFrom` and `owl:disjointWith`, and the list vocabulary
+other than `owl:unionOf`. -/
 def emptyProps : List IRI :=
   [allValuesFrom, Owl.hasValue, maxCardinality, maxQualifiedCardinality, onClass, intersectionOf,
     propertyChainAxiom, complementOf, propertyDisjointWith, sourceIndividual, assertionProperty, targetIndividual,
-    targetValue]
+    targetValue, oneOf, hasKey, members, distinctMembers]
 
 theorem iext_empty {p : IRI} (hp : p ∈ emptyProps) (x y : Term) : ¬ IEXT P (.iri p) x y := by
   have hc : ∀ q ∈ emptyProps, q ∈ customProps := by decide
   have hn : ∀ q ∈ emptyProps, Term.iri q ≠ .iri sameAs ∧ Term.iri q ≠ .iri equivalentClass ∧
       Term.iri q ≠ .iri equivalentProperty ∧ Term.iri q ≠ .iri inverseOf ∧
       Term.iri q ≠ .iri onProperty ∧ Term.iri q ≠ .iri someValuesFrom ∧
-      Term.iri q ≠ .iri differentFrom ∧ Term.iri q ≠ .iri disjointWith := by decide
-  obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8⟩ := hn p hp
+      Term.iri q ≠ .iri differentFrom ∧ Term.iri q ≠ .iri disjointWith ∧
+      Term.iri q ≠ .iri unionOf ∧ Term.iri q ≠ .iri rdf.first ∧ Term.iri q ≠ .iri rdf.rest := by
+    decide
+  obtain ⟨n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11⟩ := hn p hp
   rw [iext_custom (hc p hp), ext, ite_eq_right n1, ite_eq_right n2, ite_eq_right n3,
-    ite_eq_right n4, ite_eq_right n5, ite_eq_right n6, ite_eq_right n7, ite_eq_right n8]
+    ite_eq_right n4, ite_eq_right n5, ite_eq_right n6, ite_eq_right n7, ite_eq_right n8,
+    ite_eq_right n9, ite_eq_right n10, ite_eq_right n11]
   exact id
 
 theorem iext_univ {p : Term} (hp : UProp p) (x y : Term) : IEXT P p x y := by
@@ -189,6 +230,43 @@ theorem sp_antisymm {p q : Term} (h1 : SP p q) (h2 : SP q p) : p = q := by
   · rcases h2 with h | h | ⟨h, -⟩
     · exact h.symm
     · exact absurd h (by decide)
+    · exact absurd h (by decide)
+
+/-- The one list of the model: `ex:l1` denotes `(ex:Unicorn ex:E)` and nothing else. -/
+theorem listOf_l1 {cs : List Term} (h : ListOf I.toSimpleInterp (.iri exL1) cs) :
+    cs = [.iri exUnicorn, .iri exE] := by
+  match cs, h with
+  | [], h =>
+    have h : Term.iri exL1 = .iri rdf.nil := h
+    exact absurd h (by decide)
+  | [_], ⟨h1, l, h2, h3⟩ =>
+    have h1 : IEXT P (.iri rdf.first) _ _ := h1
+    have h2 : IEXT P (.iri rdf.rest) _ _ := h2
+    rw [iext_rest] at h2
+    rcases h2 with ⟨-, rfl⟩ | ⟨h, -⟩
+    · have h3 : Term.iri exL2 = .iri rdf.nil := h3
+      exact absurd h3 (by decide)
+    · exact absurd h (by decide)
+  | a :: b :: cs, ⟨h1, l, h2, h3, l', h4, h5⟩ =>
+    have h1 : IEXT P (.iri rdf.first) _ _ := h1
+    have h2 : IEXT P (.iri rdf.rest) _ _ := h2
+    rw [iext_first] at h1; rw [iext_rest] at h2
+    rcases h1 with ⟨-, rfl⟩ | ⟨h, -⟩
+    · rcases h2 with ⟨-, rfl⟩ | ⟨h, -⟩
+      · have h3 : IEXT P (.iri rdf.first) _ _ := h3
+        have h4 : IEXT P (.iri rdf.rest) _ _ := h4
+        rw [iext_first] at h3; rw [iext_rest] at h4
+        rcases h3 with ⟨h, -⟩ | ⟨-, rfl⟩
+        · exact absurd h (by decide)
+        · rcases h4 with ⟨h, -⟩ | ⟨-, rfl⟩
+          · exact absurd h (by decide)
+          · match cs, h5 with
+            | [], _ => rfl
+            | _ :: _, ⟨h6, _⟩ =>
+              have h6 : IEXT P (.iri rdf.first) _ _ := h6
+              rw [iext_first] at h6
+              rcases h6 with ⟨h, -⟩ | ⟨h, -⟩ <;> exact absurd h (by decide)
+      · exact absurd h (by decide)
     · exact absurd h (by decide)
 
 /-! ## The OWL conditions -/
@@ -292,6 +370,20 @@ theorem conds : OWLConds I.toSimpleInterp where
   npaValue z s _ _ h := absurd h (iext_empty (p := sourceIndividual) (by decide) z s)
   maxCard0 r _ n _ h := absurd h (iext_empty (p := maxCardinality) (by decide) r n)
   maxQCard0 r _ _ n _ h := absurd h (iext_empty (p := maxQualifiedCardinality) (by decide) r n)
+  unionOf c l cs h hl := by
+    have h : IEXT P (.iri unionOf) c l := h
+    rw [iext_union] at h
+    obtain ⟨rfl, rfl⟩ := h
+    cases listOf_l1 hl
+    refine ⟨ic _, fun d _ => ic d, fun y => iff_of_true ?_ ⟨.iri exE, by simp, ?_⟩⟩
+    · exact inClass.2 (ty_univ (by unfold UClass; decide) y)
+    · exact inClass.2 (ty_univ (by unfold UClass; decide) y)
+  oneOf c l _ h := absurd h (iext_empty (p := oneOf) (by decide) c l)
+  hasKey c l _ h := absurd h (iext_empty (p := hasKey) (by decide) c l)
+  allDisjointClasses z l _ _ h := absurd h (iext_empty (p := members) (by decide) z l)
+  allDisjointProperties z l _ _ h := absurd h (iext_empty (p := members) (by decide) z l)
+  allDifferent z l _ _ h := absurd h (iext_empty (p := members) (by decide) z l)
+  allDifferentDistinct z l _ _ h := absurd h (iext_empty (p := distinctMembers) (by decide) z l)
   axioms a ha := by
     have h : ∀ b ∈ owlAxioms, b.2.1 = rdf.type ∧ UClass (.iri b.2.2) := by
       unfold UClass; decide
@@ -369,5 +461,34 @@ theorem disjointWith_not_sameAs :
     (h I isOWL (satisfies_one (by
       rw [iext_dw]
       exact fun z hz => ty_empty (c := ⟨"http://example.org/Unicorn"⟩) (by decide) z hz.1)))
+
+/-- The union `ex:C = ex:Unicorn ⊔ ex:E`, its list written with IRI nodes. -/
+def unionGraph : Graph := Graph.ofList
+  [T exC unionOf exL1, T exL1 rdf.first exUnicorn, T exL1 rdf.rest exL2, T exL2 rdf.first exE,
+    T exL2 rdf.rest rdf.nil]
+
+-- @tg: verifies:: [[openspec:owl-rl#OWL non-vacuity#The list conditions have a model]] {level: unit}
+/-- The model satisfies the seven list fields (`conds`) and the union graph. -/
+theorem union_model : I.IsOWL ∧ I.Satisfies unionGraph := by
+  refine ⟨isOWL, satisfies_of_iri P fun t ht => ?_⟩
+  simp only [unionGraph, Graph.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at ht
+  rcases ht with rfl | rfl | rfl | rfl | rfl
+  · exact ⟨_, _, _, rfl, by rw [iext_union]; exact ⟨rfl, rfl⟩⟩
+  · exact ⟨_, _, _, rfl, by rw [iext_first]; exact .inl ⟨rfl, rfl⟩⟩
+  · exact ⟨_, _, _, rfl, by rw [iext_rest]; exact .inl ⟨rfl, rfl⟩⟩
+  · exact ⟨_, _, _, rfl, by rw [iext_first]; exact .inr ⟨rfl, rfl⟩⟩
+  · exact ⟨_, _, _, rfl, by rw [iext_rest]; exact .inr ⟨rfl, rfl⟩⟩
+
+-- @tg: verifies:: [[openspec:owl-rl#OWL non-vacuity#The list conditions have a model]] {level: unit}
+/-- `{c owl:unionOf (d e)} ⊭ {c rdfs:subClassOf d}`: a union need not be below its first
+member. -/
+theorem union_not_subClass :
+    ¬ unionGraph.OWLEntails (Graph.ofList [T exC rdfs.subClassOf exUnicorn]) := fun h => by
+  obtain ⟨A, -, hA⟩ := h I isOWL union_model.2
+  have h : IEXT P (.iri rdfs.subClassOf) (.iri exC) (.iri exUnicorn) :=
+    (holds_iri_iff P A _ _ _).1 (hA _ (Graph.mem_ofList.2 (List.mem_singleton.2 rfl)))
+  rw [IEXT_sc] at h
+  exact ty_empty (c := exUnicorn) (by decide) (.iri exC)
+    (h.2.2 _ (ty_univ (by unfold UClass; decide) (.iri exC)))
 
 end LeanRDF.Owl.Tests.Model

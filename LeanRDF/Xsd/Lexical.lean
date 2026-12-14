@@ -362,6 +362,92 @@ theorem parseDecimal_canonical (q : Rat) (s : String) (h : canonicalDecimal? q =
         rw [hdm] at key
         exact key
 
+/-! ## Finite expansions -/
+
+/-- A divisor of a power of ten divides `10 ^ d`: every factor of `d` is 2 or 5, and there are
+fewer than `d` of them. By strong induction, splitting off `gcd d 10`. -/
+theorem dvd_pow_ten_self : ∀ {d k : Nat}, d ∣ 10 ^ k → d ∣ 10 ^ d
+  | 0, k, h => by
+    have := Nat.eq_zero_of_zero_dvd h
+    exact absurd this (Nat.ne_of_gt (Nat.pow_pos (by decide)))
+  | 1, _, _ => Nat.one_dvd _
+  | d + 2, k, h => by
+    have hd : 0 < d + 2 := by omega
+    generalize hg : Nat.gcd (d + 2) 10 = g
+    have hg1 : g ≠ 1 := by
+      intro e
+      have hc : Nat.Coprime (d + 2) (10 ^ k) := Nat.Coprime.pow_right k (by rw [Nat.coprime_iff_gcd_eq_one, hg, e])
+      have := Nat.Coprime.eq_one_of_dvd hc h
+      omega
+    have hg0 : g ≠ 0 := by
+      intro e; rw [← hg] at e; have := Nat.eq_zero_of_gcd_eq_zero_left e; omega
+    have hgd : g ∣ d + 2 := hg ▸ Nat.gcd_dvd_left _ _
+    have hg10 : g ∣ 10 := hg ▸ Nat.gcd_dvd_right _ _
+    obtain ⟨e, he⟩ := hgd
+    have hepos : 0 < e := by
+      rcases Nat.eq_zero_or_pos e with h0 | h0
+      · rw [h0, Nat.mul_zero] at he; omega
+      · exact h0
+    have hlt : e < d + 2 := by
+      have : 2 ≤ g := by omega
+      have : 2 * e ≤ g * e := Nat.mul_le_mul_right e this
+      omega
+    have he_dvd : e ∣ 10 ^ k := Nat.dvd_trans ⟨g, by rw [he, Nat.mul_comm]⟩ h
+    have ih : e ∣ 10 ^ e := dvd_pow_ten_self (k := k) he_dvd
+    -- d + 2 = g * e ∣ 10 * 10 ^ e = 10 ^ (e + 1) ∣ 10 ^ (d + 2)
+    have h1 : d + 2 ∣ 10 ^ (e + 1) := by
+      rw [he, Nat.pow_succ, Nat.mul_comm (10 ^ e) 10]
+      exact Nat.mul_dvd_mul hg10 ih
+    exact Nat.dvd_trans h1 (Nat.pow_dvd_pow 10 (by omega))
+termination_by d => d
+decreasing_by all_goals omega
+
+/-- A rational whose denominator divides a power of ten has a finite decimal expansion. -/
+theorem decimalPlaces?_isSome {q : Rat} {k : Nat} (h : q.den ∣ 10 ^ k) :
+    (decimalPlaces? q).isSome := by
+  unfold decimalPlaces?
+  rw [List.find?_isSome]
+  refine ⟨q.den, List.mem_range.2 (Nat.lt_succ_self _), ?_⟩
+  simp only [beq_iff_eq]
+  exact Nat.mod_eq_zero_of_dvd (dvd_pow_ten_self h)
+
+/-- A rational with a finite decimal expansion has a canonical decimal form. -/
+theorem canonicalDecimal?_isSome {q : Rat} {k : Nat} (h : q.den ∣ 10 ^ k) :
+    (canonicalDecimal? q).isSome := by
+  unfold canonicalDecimal? canonicalDecimalChars
+  by_cases hd : q.den = 1
+  · simp [hd]
+  · simp only [hd, ite_false, Option.isSome_map]
+    exact decimalPlaces?_isSome h
+
+theorem den_mkRat_dvd (n : Int) (d : Nat) (hd : d ≠ 0) : (mkRat n d).den ∣ d := by
+  rw [Rat.den_mkRat]
+  simp only [hd, ite_false]
+  exact Nat.div_dvd_of_dvd (Nat.gcd_dvd_left _ _)
+
+-- @tg: implements:: [[openspec:xsd-values#Canonical literals of values]] {note: "finite expansion of parsed decimals"}
+/-- Every decimal that `parseDecimal` returns has a denominator dividing a power of ten, so it
+has a finite expansion and a canonical form. -/
+theorem parseDecimal_den {s : String} {q : Rat} (h : parseDecimal s = some q) :
+    ∃ k, q.den ∣ 10 ^ k := by
+  unfold parseDecimal parseDecimalChars at h
+  simp only at h
+  split at h
+  · split at h
+    · simp at h
+    · obtain ⟨n, -, rfl⟩ := Option.map_eq_some_iff.1 h
+      exact ⟨0, by simp⟩
+  · split at h
+    · simp at h
+    · obtain ⟨n, -, rfl⟩ := Option.map_eq_some_iff.1 h
+      exact ⟨_, den_mkRat_dvd _ _ (Nat.ne_of_gt (Nat.pow_pos (by decide)))⟩
+
+/-- Every parsed decimal has a canonical decimal form. -/
+theorem parseDecimal_canonical_isSome {s : String} {q : Rat} (h : parseDecimal s = some q) :
+    (canonicalDecimal? q).isSome :=
+  let ⟨_, hk⟩ := parseDecimal_den h
+  canonicalDecimal?_isSome hk
+
 /-! ## `xsd:boolean` -/
 
 /-- The `xsd:boolean` lexical mapping (XSD 1.1 §3.3.2): `true`, `false`, `1` or `0`. -/

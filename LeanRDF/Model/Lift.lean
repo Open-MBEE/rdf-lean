@@ -101,7 +101,7 @@ structure RDFSSorts : Prop where
     P.E (P.sI rdfs.subPropertyOf) e.2.1 (P.sI rdfs.member)
   datatype_literal : ∀ e ∈ P.ext, e.1 = P.sI rdf.type → e.2.2 = P.sI rdfs.Datatype →
     P.E (P.sI rdfs.subClassOf) e.2.1 (P.sI rdfs.Literal)
-  proposition : P.E (P.sI rdf.type) P.tripleSort (P.sI rdfs.Proposition)
+  proposition : ∀ k ∈ P.tripleSortList, P.E (P.sI rdf.type) k (P.sI rdfs.Proposition)
   axioms : ∀ a ∈ rdfsAxioms, P.HoldsI a
   axioms_member : ∀ k ∈ P.memberSorts,
     (P.ipB (P.sI rdf.type) = true ∧ P.E (P.sI rdf.type) k (P.sI rdfs.ContainerMembershipProperty)) ∧
@@ -145,7 +145,7 @@ def rdfsChecks : List (String × Bool) :=
    ("RDFS: datatypes are subclasses of rdfs:Literal", decide (∀ e ∈ P.ext, e.1 = P.sI rdf.type →
       e.2.2 = P.sI rdfs.Datatype → P.E (P.sI rdfs.subClassOf) e.2.1 (P.sI rdfs.Literal))),
    ("RDFS: triple terms are rdfs:Proposition",
-      decide (P.E (P.sI rdf.type) P.tripleSort (P.sI rdfs.Proposition))),
+      decide (∀ k ∈ P.tripleSortList, P.E (P.sI rdf.type) k (P.sI rdfs.Proposition))),
    ("RDFS: the axiomatic triples", decide (∀ a ∈ rdfsAxioms, P.HoldsI a)),
    ("RDFS: the axiomatic triples of rdf:_n", decide (∀ k ∈ P.memberSorts,
       (P.ipB (P.sI rdf.type) = true ∧ P.E (P.sI rdf.type) k (P.sI rdfs.ContainerMembershipProperty)) ∧
@@ -159,6 +159,46 @@ theorem rdfsSorts_of {P : Presentation} (h : failed? P.rdfsChecks = none) : P.RD
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16⟩ := a
   exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16⟩
 
+/-! ## The conditions over recognized datatypes -/
+
+/-- A recognized datatype as checks name it: `xsd:<name>`. -/
+def dtypeLabel (d : Xsd.DType) : String := "xsd:" ++ d.name
+
+/-- The RDF condition of §8 for the recognized datatypes `ds` over sorts: the class of each
+`d ∈ ds` is exactly the sorts of the kinds of its value space. -/
+structure XsdSorts (ds : List Xsd.DType) : Prop where
+  typed_class : ∀ d ∈ ds, ∀ k, k < P.n →
+    (P.E (P.sI rdf.type) k (P.sI d.iri) ↔ P.kind k ∈ dtypeKinds d)
+
+/-- The RDFS condition of §9 for the recognized datatypes `ds` over sorts: each is an
+`rdfs:Datatype`. -/
+structure XsdRDFSSorts (ds : List Xsd.DType) : Prop where
+  datatypes : ∀ d ∈ ds, P.E (P.sI rdf.type) (P.sI d.iri) (P.sI rdfs.Datatype)
+
+/-- The checks of `XsdSorts`, one per datatype, with their names. -/
+def xsdChecks (ds : List Xsd.DType) : List (String × Bool) :=
+  ds.map fun d => ("RDF: the class " ++ dtypeLabel d ++ " is the values of " ++ dtypeLabel d,
+    decide (∀ k, k < P.n → (P.E (P.sI rdf.type) k (P.sI d.iri) ↔ P.kind k ∈ dtypeKinds d)))
+
+/-- The check of `XsdRDFSSorts` with its name. -/
+def xsdRdfsChecks (ds : List Xsd.DType) : List (String × Bool) :=
+  [("RDFS: the recognized XSD datatypes are rdfs:Datatype",
+    decide (∀ d ∈ ds, P.E (P.sI rdf.type) (P.sI d.iri) (P.sI rdfs.Datatype)))]
+
+theorem xsdSorts_of {P : Presentation} {ds : List Xsd.DType} (h : failed? (P.xsdChecks ds) = none) :
+    P.XsdSorts ds := by
+  have a := all_of_failed?_none h
+  refine ⟨fun d hd => ?_⟩
+  have := a _ (List.mem_map.2 ⟨d, hd, rfl⟩)
+  simpa using this
+
+theorem xsdRdfsSorts_of {P : Presentation} {ds : List Xsd.DType}
+    (h : failed? (P.xsdRdfsChecks ds) = none) : P.XsdRDFSSorts ds := by
+  have a := all_of_failed?_none h
+  simp only [xsdRdfsChecks, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
+    decide_eq_true_eq] at a
+  exact ⟨a⟩
+
 /-! ## Lifting -/
 
 variable {P}
@@ -171,7 +211,7 @@ theorem iriIdx_member (n : Nat) : P.iriIdx (rdf.member n) ∈ P.memberSorts := b
       List.mem_filter.2 ⟨lookup_mem h, isMemberIri_member n⟩, rfl⟩)
   · rw [ite_eq_left (isMemberIri_member n)]; exact .head _
 
-theorem sI_eq (hw : P.WellFormed) (i : IRI) : P.sI i = P.iriIdx i := sortOf_IS hw i
+theorem sI_eq {ds : List Xsd.DType} (hw : P.WellFormedOver ds) (i : IRI) : P.sI i = P.iriIdx i := sortOf_IS hw i
 
 /-- A ground triple holds in the interpretation when it holds over the sorts. -/
 theorem holdsIRI_of (hw : P.WellFormed) {a : IRI × IRI × IRI} (h : P.HoldsI a) :
@@ -183,7 +223,16 @@ theorem isRDF_of (hw : P.WellFormed) (h : P.RDFSorts) : (P.dinterp hw).IsRDF whe
   IP_iff x := h.IP_iff _ (sortOf_lt hw x)
   string_class x := by
     refine (h.string_class _ (sortOf_lt hw x)).trans ((kind_string_iff hw x).trans ?_)
-    exact ⟨fun ⟨s, e⟩ => ⟨s, e ▸ rfl⟩, fun ⟨s, e⟩ => ⟨s, (Option.some.inj e).symm⟩⟩
+    constructor
+    · rintro ⟨s, hs, rfl⟩
+      exact ⟨s, show (if Xsd.isStringLexical s then _ else _) = _ by simp only [hs]; rfl⟩
+    · rintro ⟨s, e⟩
+      have e : (if Xsd.isStringLexical s then some (CDom.lit (.typed s xsd.string)) else none) =
+          some x := e
+      by_cases hs : Xsd.isStringLexical s = true
+      · simp only [hs, ite_true] at e
+        exact ⟨s, hs, (Option.some.inj e).symm⟩
+      · simp [hs] at e
   langString_class x := (h.langString_class _ (sortOf_lt hw x)).trans (kind_lang_iff hw x)
   dirLangString_class x := (h.dirLangString_class _ (sortOf_lt hw x)).trans (kind_dirLang_iff hw x)
   axioms a ha := h.axioms a ha
@@ -193,8 +242,10 @@ theorem isRDF_of (hw : P.WellFormed) (h : P.RDFSorts) : (P.dinterp hw).IsRDF whe
     show P.E (P.sI rdf.type) (P.sI (rdf.member (n + 1))) (P.sI rdf.Property)
     rw [sI_eq hw (rdf.member (n + 1))]; exact hm.2
 
+-- @tg: implements:: [[openspec:countermodels#Lifting lemmas]]
 /-- The RDF and RDFS conditions over sorts make the presented D-interpretation an RDFS
-interpretation. -/
+interpretation. The proposition condition over all triple terms is discharged by the default and
+every table triple sort (`ttSort_mem`). -/
 theorem isRDFS_of (hw : P.WellFormed) (h1 : P.RDFSorts) (h : P.RDFSSorts) :
     (P.dinterp hw).IsRDFS := by
   refine ⟨isRDF_of hw h1, ?_⟩
@@ -225,7 +276,7 @@ theorem isRDFS_of (hw : P.WellFormed) (h1 : P.RDFSorts) (h : P.RDFSSorts) :
       exact ⟨a, b, fun u hu => c _ hu rfl rfl⟩
     cmp := fun x hx => h.cmp _ hx rfl rfl
     datatype_literal := fun x hx => h.datatype_literal _ hx rfl rfl
-    proposition := fun _ _ _ _ _ _ => h.proposition
+    proposition := fun x y z _ _ _ => h.proposition _ (ttSort_mem (P.sortOf x) (P.sortOf y) (P.sortOf z))
     axioms := fun a ha => h.axioms a ha
     axioms_member := fun n => by
       obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := h.axioms_member _ (iriIdx_member (n + 1))
@@ -234,6 +285,116 @@ theorem isRDFS_of (hw : P.WellFormed) (h1 : P.RDFSorts) (h : P.RDFSSorts) :
       · show P.E _ (P.sI (rdf.member (n + 1))) _; rw [e] at a2; exact a2
       · show P.E _ (P.sI (rdf.member (n + 1))) _; rw [e] at b2; exact b2
       · show P.E _ (P.sI (rdf.member (n + 1))) _; rw [e] at c2; exact c2 }
+
+
+/-! ## Lifting over recognized datatypes -/
+
+section Over
+
+variable {ds : List Xsd.DType}
+
+-- @tg: implements:: [[openspec:countermodels#Lifting lemmas]] {note: "over recognized datatypes"}
+/-- The RDF conditions over sorts make the presented interpretation over `ds` an RDF
+interpretation; kind purity over `ds` carries the class conditions from sorts to elements. -/
+theorem isRDF_ofOver (hw : P.WellFormedOver ds) (h : P.RDFSorts) :
+    (P.dinterpOver ds hw).toDInterp.IsRDF where
+  IP_iff x := h.IP_iff _ (sortOfOver_lt hw x)
+  string_class x := by
+    refine (h.string_class _ (sortOfOver_lt hw x)).trans ((kind_string_iff_over hw x).trans ?_)
+    constructor
+    · rintro ⟨s, hs, rfl⟩
+      exact ⟨s, show (if Xsd.isStringLexical s then _ else _) = _ by simp only [hs]; rfl⟩
+    · rintro ⟨s, e⟩
+      have e : (if Xsd.isStringLexical s then some (CDom.lit (.typed s xsd.string)) else none) =
+          some x := e
+      by_cases hs : Xsd.isStringLexical s = true
+      · simp only [hs, ite_true] at e
+        exact ⟨s, hs, (Option.some.inj e).symm⟩
+      · simp [hs] at e
+  langString_class x := (h.langString_class _ (sortOfOver_lt hw x)).trans (kind_lang_iff_over hw x)
+  dirLangString_class x :=
+    (h.dirLangString_class _ (sortOfOver_lt hw x)).trans (kind_dirLang_iff_over hw x)
+  axioms a ha := h.axioms a ha
+  axioms_member n := by
+    have hm := h.axioms_member _ (iriIdx_member (n + 1))
+    refine ⟨hm.1, ?_⟩
+    show P.E (P.sI rdf.type) (P.sI (rdf.member (n + 1))) (P.sI rdf.Property)
+    rw [sI_eq hw (rdf.member (n + 1))]; exact hm.2
+
+-- @tg: implements:: [[openspec:countermodels#Countermodels over recognized datatypes]] {note: "the class conditions of ds"}
+/-- The class condition of each `d ∈ ds` over sorts gives the RDF condition of §8 for `ds`. -/
+theorem xsdRDF_of (hw : P.WellFormedOver ds) (h : P.XsdSorts ds) :
+    XsdRDFConditions (P.dinterpOver ds hw) where
+  typed_class d hd x := by
+    refine (h.typed_class d hd _ (sortOfOver_lt hw x)).trans ((kind_value_iff hw hd x).trans ?_)
+    constructor
+    · rintro ⟨l, v, hr, hv, hs, rfl⟩
+      exact ⟨l, v, hr, hv, hs, IL_interpOver hw hr hv⟩
+    · rintro ⟨l, v, hr, hv, hs, e⟩
+      have e : (P.interpOver ds hw).IL l = some x := e
+      rw [IL_interpOver hw hr hv] at e
+      exact ⟨l, v, hr, hv, hs, (Option.some.inj e).symm⟩
+
+/-- The RDF conditions and the class conditions of `ds` over sorts make the presented
+interpretation over `ds` an RDF interpretation recognizing `ds`. -/
+theorem isXsdRDF_of (hw : P.WellFormedOver ds) (h1 : P.RDFSorts) (h2 : P.XsdSorts ds) :
+    (P.dinterpOver ds hw).IsRDF :=
+  ⟨isRDF_ofOver hw h1, xsdRDF_of hw h2⟩
+
+-- @tg: implements:: [[openspec:countermodels#Lifting lemmas]] {note: "RDFS over recognized datatypes"}
+/-- The RDF and RDFS conditions over sorts make the presented interpretation over `ds` an RDFS
+interpretation. -/
+theorem isRDFS_ofOver (hw : P.WellFormedOver ds) (h1 : P.RDFSorts) (h : P.RDFSSorts) :
+    (P.dinterpOver ds hw).toDInterp.IsRDFS := by
+  refine ⟨isRDF_ofOver hw h1, ?_⟩
+  have hr := isRDF_ofOver hw h1
+  exact {
+    resource := fun x => h.resource _ (sortOfOver_lt hw x)
+    langString_ext := fun x => by
+      refine (hr.langString_class x).trans ?_
+      exact ⟨fun ⟨s, t, e⟩ => ⟨s, t, e ▸ (P.dinterpOver ds hw).IL_lang s t⟩,
+        fun ⟨s, t, e⟩ => ⟨s, t, (Option.some.inj (((P.dinterpOver ds hw).IL_lang s t).symm.trans e)).symm⟩⟩
+    dirLangString_ext := fun x => by
+      refine (hr.dirLangString_class x).trans ?_
+      exact ⟨fun ⟨s, t, d, e⟩ => ⟨s, t, d, e ▸ (P.dinterpOver ds hw).IL_dirLang s t d⟩,
+        fun ⟨s, t, d, e⟩ =>
+          ⟨s, t, d, (Option.some.inj (((P.dinterpOver ds hw).IL_dirLang s t d).symm.trans e)).symm⟩⟩
+    string_ext := hr.string_class
+    datatypes := h.datatypes
+    domain := fun x y u v h1 h2 => h.domain _ h1 rfl _ h2 rfl
+    range := fun x y u v h1 h2 => h.range _ h1 rfl _ h2 rfl
+    subProp_refl := fun x hx => h.subProp_refl _ (sortOfOver_lt hw x) hx
+    subProp_trans := fun x y z h1 h2 => h.subProp_trans _ h1 rfl _ h2 rfl rfl
+    subProp_ext := fun x y hxy => by
+      obtain ⟨a, b, c⟩ := h.subProp_ext _ hxy rfl
+      exact ⟨a, b, fun u v huv => c _ huv rfl⟩
+    class_resource := fun x hx => h.class_resource _ hx rfl rfl
+    subClass_refl := fun x hx => h.subClass_refl _ hx rfl rfl
+    subClass_trans := fun x y z h1 h2 => h.subClass_trans _ h1 rfl _ h2 rfl rfl
+    subClass_ext := fun x y hxy => by
+      obtain ⟨a, b, c⟩ := h.subClass_ext _ hxy rfl
+      exact ⟨a, b, fun u hu => c _ hu rfl rfl⟩
+    cmp := fun x hx => h.cmp _ hx rfl rfl
+    datatype_literal := fun x hx => h.datatype_literal _ hx rfl rfl
+    proposition := fun x y z _ _ _ =>
+      h.proposition _ (ttSort_mem (P.sortOfOver ds x) (P.sortOfOver ds y) (P.sortOfOver ds z))
+    axioms := fun a ha => h.axioms a ha
+    axioms_member := fun n => by
+      obtain ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩⟩ := h.axioms_member _ (iriIdx_member (n + 1))
+      have e := (sI_eq hw (rdf.member (n + 1))).symm
+      refine ⟨⟨a1, ?_⟩, ⟨b1, ?_⟩, ⟨c1, ?_⟩⟩
+      · show P.E _ (P.sI (rdf.member (n + 1))) _; rw [e] at a2; exact a2
+      · show P.E _ (P.sI (rdf.member (n + 1))) _; rw [e] at b2; exact b2
+      · show P.E _ (P.sI (rdf.member (n + 1))) _; rw [e] at c2; exact c2 }
+
+-- @tg: implements:: [[openspec:countermodels#Countermodels over recognized datatypes]] {note: "RDFS over ds"}
+/-- The RDF, RDFS and datatype conditions over sorts make the presented interpretation over `ds`
+an RDFS interpretation recognizing `ds`. -/
+theorem isXsdRDFS_of (hw : P.WellFormedOver ds) (h1 : P.RDFSorts) (h2 : P.RDFSSorts)
+    (h3 : P.XsdSorts ds) (h4 : P.XsdRDFSSorts ds) : (P.dinterpOver ds hw).IsRDFS :=
+  ⟨isRDFS_ofOver hw h1 h2, xsdRDF_of hw h3, ⟨h4.datatypes⟩⟩
+
+end Over
 
 end Presentation
 

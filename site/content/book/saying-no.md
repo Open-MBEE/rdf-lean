@@ -11,7 +11,7 @@ To prove a no, you show a world in which the data is true and the query false. L
 
 ## The world is infinite, its description is finite
 
-An RDF interpretation that satisfies the RDF 1.2 conditions is infinite. It must give every triple term its own value, every string its own value, and every `rdf:_n` the axioms of a container membership property. LeanRDF therefore never writes down a world. It writes a finite **presentation** of one: a handful of *sorts*, each standing for a family of elements, and a table saying which sorts are related by which property sorts. All strings not mentioned in the data share one sort; all triple terms share another.
+An RDF interpretation that satisfies the RDF 1.2 conditions is infinite. It must give every triple term its own value, every string its own value, and every `rdf:_n` the axioms of a container membership property. LeanRDF therefore never writes down a world. It writes a finite **presentation** of one: a handful of *sorts*, each standing for a family of elements, and a table saying which sorts are related by which property sorts. All strings not mentioned in the data share one sort. A triple term's sort is looked up by the sorts of its three parts, and every triple term not listed shares a default triple sort.
 
 Every condition of the semantics has a finite form over the sorts. A lemma proves that if the finite form holds, the condition holds for every element of the infinite world. The checker decides the finite forms, so a theorem about an infinite model comes out of a finite computation.
 
@@ -21,7 +21,7 @@ The finder is the same idea as the search for certificates. Saturate the data in
 
 ```
 $ leanrdf-demo pets.nt query-tom-dog.nt
-No instance is derived. Countermodel: 54 sorts, 248 IEXT entries.
+No instance is derived. Countermodel: 55 sorts, 250 IEXT entries.
 Verdict: REFUTED. … by checkCountermodel_sound_rdfs, the data does not RDFS-entail the query.
 ```
 

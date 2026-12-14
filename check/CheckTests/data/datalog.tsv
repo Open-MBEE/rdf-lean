@@ -4,7 +4,8 @@
 # agree: CertifyingDatalog accepts the export, as leanrdf-check accepts the certificate.
 # reject: a tampered certificate (or one under the wrong rules) that both checkers refuse.
 # not-exportable: <reason>: not run. clash: clash certificates have no Datalog form.
-#   countermodel: a model, not a derivation. envelope: leanrdf-check rejects only the envelope
+#   countermodel: a model, not a derivation. datatypes: checked over recognized datatypes
+#   (--datatypes), which leanrdf-datalog does not take. envelope: leanrdf-check rejects only the envelope
 #   (the body is checked in another row). input: the file is not a certificate.
 # regime	data	certificate	expected
 rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner.json	agree
@@ -40,3 +41,12 @@ rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-tom-dog-countermod
 rdfs	examples/certificate-check/university.nt	examples/certificate-check/kurt-person.json	agree
 rdfs	examples/certificate-check/university.nt	examples/certificate-check/kurt-person-tampered.json	reject
 rdfs	examples/certificate-check/university-extended.nt	examples/certificate-check/kurt-person.json	not-exportable: envelope
+owl	check/CheckTests/data/union.nt	check/CheckTests/data/union.json	agree
+el	check/CheckTests/data/union.nt	check/CheckTests/data/union.json	agree
+rdfs	check/CheckTests/data/union.nt	check/CheckTests/data/union.json	reject
+owl	check/CheckTests/data/adp.nt	check/CheckTests/data/adp-clash.json	not-exportable: clash
+el	check/CheckTests/data/adp.nt	check/CheckTests/data/adp-clash.json	not-exportable: clash
+owl	check/CheckTests/data/cats.nt	check/CheckTests/data/cats-clash-v070.json	not-exportable: clash
+simple	check/CheckTests/data/opaque-literal.ttl	check/CheckTests/data/opaque-literal.json	not-exportable: datatypes
+rdf	check/CheckTests/data/malformed-literal.ttl	check/CheckTests/data/malformed-literal-clash.json	not-exportable: clash
+rdfs	check/CheckTests/data/malformed-literal.ttl	check/CheckTests/data/malformed-literal-clash.json	not-exportable: clash

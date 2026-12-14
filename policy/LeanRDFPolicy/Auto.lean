@@ -91,7 +91,7 @@ def findEvidence (G : Graph) (R : Request) : Evidence :=
   | .proven c => { deny := some { c with envelope := none } }
   | .unknown _ _ => {}
   | .refuted P =>
-    let ev : Evidence := { absence := some ⟨.rdfs, P, none⟩ }
+    let ev : Evidence := { absence := some ⟨.rdfs, P, none, []⟩ }
     match decideEntailment .rdfs G (pattern .permission R) with
     | .proven c => { ev with permit := some { c with envelope := none } }
     | _ => ev
@@ -121,7 +121,7 @@ theorem acceptClash_of_inconsistent {G q : Graph} {c : Certificate}
 
 theorem acceptAbsence_of_refuted {G q : Graph} {P : Presentation}
     (h : decideEntailment .rdfs G q = .refuted P) :
-    acceptAbsence G q none ⟨.rdfs, P, none⟩ = .ok () := by
+    acceptAbsence G q none ⟨.rdfs, P, none, []⟩ = .ok () := by
   have := decideEntailment_refuted_ok h
   simp only [acceptAbsence, bne_self_eq_false, Bool.false_eq_true, ite_false, Option.getD_none]
   rw [this]; rfl

@@ -183,6 +183,7 @@ private def keyCert : Certificate := ruleCert keyFacts "prp-key-3" (T (ex "a") (
 
 /-- The sameAs is OWL-entailed. -/
 theorem key_entails : keyG.OWLEntails (Graph.ofList [T (ex "a") (o sameAs) (ex "b")]) :=
+  -- native: hash-index
   Derives.owlFor_sound_graph keyCert.mu (checkQuery_derives (checkQueryB_ok (by native_decide)))
 
 private def u (n : String) : Term := ex n
@@ -261,6 +262,7 @@ private def adcG : Graph := Graph.ofList adcFacts
 
 /-- No OWL interpretation satisfies the graph. -/
 theorem adc_inconsistent : ¬ ∃ I : DInterp, I.IsOWL ∧ I.Satisfies adcG :=
+  -- native: hash-index
   checkClash_sound_owlFor (c := clashCert "cax-adc-3-1-3" adcFacts) (checkClashB_ok (by native_decide))
 
 /-! ## Conditions, chains and clashes -/

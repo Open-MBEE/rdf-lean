@@ -308,6 +308,7 @@ private def intDecM := load (include_str "../data/model/integer-decimal-query.js
 -- @tg: verifies:: [[openspec:countermodels#Countermodels over recognized datatypes#Different integer values are refuted]] {level: unit}
 theorem int1_not_int2_over : ¬ int1.RDFEntailsOver [.integer] int2 :=
   checkCountermodelOver_sound_rdf (P := intM) (budget := 1000000)
+    -- native: hash-index
     (checkCountermodelOverB_ok (by native_decide))
 theorem int1_not_int2 : ¬ int1.RDFEntails int2 := fun e => int1_not_int2_over (Graph.RDFEntails.over e)
 
@@ -317,7 +318,9 @@ over `[integer]` and the checker accepts no presentation at all, under any regim
 theorem int042_entails_int42 : int042.DEntailsOver [.integer] int42 := by
   intro I ⟨A, hA, hs⟩
   have e : I.IL (.typed "042" (xsdI "integer")) = I.IL (.typed "42" (xsdI "integer")) :=
+    -- native: string-op
     (I.IL_xsd_eq _ _ (.num 42) (.num 42) (by native_decide) (by native_decide) (by native_decide)
+      -- native: string-op
       (by native_decide)).2 rfl
   refine ⟨A, hA, fun t ht => ?_⟩
   simp only [int42, litT, Graph.mem_ofList, List.mem_singleton] at ht

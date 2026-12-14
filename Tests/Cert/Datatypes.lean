@@ -24,6 +24,7 @@ private def c42 : Certificate :=
 -- @tg: verifies:: [[openspec:certificates#Checking modulo values#Different lexical forms of one value]] {level: unit}
 #guard checkQueryOverB [.integer] simpleRules g042 q42 c42
 theorem age_42 : g042.DEntailsOver [.integer] q42 :=
+  -- native: guard
   checkQueryOver_sound_d (c := c42) wf (checkQueryOverB_ok (by native_decide))
 where
   wf : ∀ t ∈ q42, t.WellFormed := fun t ht => by
@@ -57,12 +58,14 @@ private def clashO (l : Term) : Certificate :=
 -- @tg: verifies:: [[openspec:inconsistency#Ill-typed literal clashes#An ill-typed integer in a triple term clashes]] {level: unit}
 #guard checkClashB (rdfRulesOver [.integer]) (dClashRulesOver [.integer]) malformed (clashO (int "c"))
 theorem malformed_unsat : ¬ ∃ I : XsdInterp [.integer], I.IsRDF ∧ I.Satisfies malformed :=
+  -- native: guard
   checkClash_sound_over_rdf (c := clashO (int "c")) (checkClashB_ok (by native_decide))
 -- the same certificate under D and under RDFS over `[integer]`
 #guard checkClashB simpleRules (dClashRulesOver [.integer]) malformed (clashO (int "c"))
 #guard checkClashB (rdfsRulesOver [.integer]) (rdfsClashRules ++ dClashRulesOver [.integer]) malformed
   (clashO (int "c"))
 theorem malformed_unsat_d : ¬ ∃ I : XsdInterp [.integer], I.Satisfies malformed :=
+  -- native: guard
   checkClash_sound_over_d (c := clashO (int "c")) (checkClashB_ok (by native_decide))
 
 -- @tg: verifies:: [[openspec:inconsistency#Ill-typed literal clashes#A well-typed integer does not clash]] {level: unit}

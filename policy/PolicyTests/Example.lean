@@ -27,6 +27,7 @@ def exampleGraph : Graph := decisionGraph examplePolicies exampleData adaReadsSp
 /-- The example's permit, checked with `native_decide` on the evidence the decision procedure
 finds, is the theorem that `ex:ada` may read `ex:spec42`. -/
 theorem example_allowed : Allowed exampleGraph adaReadsSpec :=
+  -- native: hash-index
   decideOn_permit_sound (ev := findEvidence exampleGraph adaReadsSpec) (by native_decide)
 
 /-- The requests of the recorded runs, and their outcomes. -/

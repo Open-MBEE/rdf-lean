@@ -74,7 +74,8 @@ private def chain4 : Graph := Graph.ofList
      ⟨iri ("l" ++ toString (i + 1)), .iri Vocab.rdf.rest,
        if i = 3 then .iri Vocab.rdf.nil else iri ("l" ++ toString (i + 2))⟩])
 
--- native: `Graph` is opaque (a hash set), so `listLengths` of a concrete graph does not reduce
+-- `Graph` is opaque (a hash set), so `listLengths` of a concrete graph does not reduce
+-- native: hash-index
 private theorem chain4_lengths : listLengths chain4 = [4] := by native_decide
 
 /-- The instance of `prp-spo2` at 4 is in the OWL rule list of a graph with a chain of four. -/

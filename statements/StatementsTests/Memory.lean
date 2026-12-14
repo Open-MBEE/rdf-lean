@@ -87,6 +87,7 @@ private def err (r : Except String Unit) : String := match r with | .error e => 
 
 -- @tg: verifies:: [[openspec:certified-memory#Memory soundness#An accepted memory check gives entailment of the view]] {level: unit}
 theorem ada_person : (store3.toRDF {}).RDFSEntails qAda :=
+  -- native: hash-index
   checkMem_sound (mc := adaPerson) (checkMemB_ok (by native_decide))
 
 -- @tg: verifies:: [[openspec:certified-memory#Memory soundness#Memory theorems are axiom-clean]] {level: unit}

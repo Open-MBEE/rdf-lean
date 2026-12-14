@@ -130,10 +130,12 @@ private def stratified : Graph := ttl "ex:S1 sh:node ex:S1 .
 -- @tg: verifies:: [[openspec:shacl-core#Proven schema validator#The theorem is obtained for a recursive example]] {level: unit}
 /-- The positive cycle conforms to its recursive schema, as a theorem. -/
 theorem cycle_conforms : SchemaConforms cycle (schemaOf cycleShapes) :=
+  -- native: hash-index
   (validateSchema_conforms _ _).1 (by native_decide)
 
 /-- The broken cycle does not conform, as a theorem. -/
 theorem brokenCycle_not_conforms : ¬ SchemaConforms brokenCycle (schemaOf cycleShapes) := fun h =>
+  -- native: hash-index
   absurd ((validateSchema_conforms _ _).2 h) (by native_decide)
 
 end LeanRDF.Shacl.Tests.Recursion

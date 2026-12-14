@@ -52,6 +52,7 @@ private def ageTyped : Graph := Graph.ofList [T (typed "42" .integer) ty (.iri D
 -- without `xsd:decimal`, the decimal typing has no rule
 #guard !checkQueryB (rdfRulesOver [.integer]) age ageTyped ageCert
 theorem age_typed : age.RDFEntailsOver [.integer, .decimal] ageTyped :=
+  -- native: guard
   checkQueryOver_sound_rdf (c := ageCert) (checkQueryOverB_ok (by native_decide))
 
 -- the rule lists over `ds` depend on the set `ds` only, and their names are unique
@@ -91,6 +92,7 @@ private def litTyped : Graph := Graph.ofList [T lit ty (.iri rdf.langString)]
 -- the default regime keeps the position simplification
 #guard !checkQueryB rdfsRules reif litTyped reifCert
 theorem lit_typed : reif.RDFSEntailsOver [] litTyped :=
+  -- native: guard
   checkQueryOver_sound (c := reifCert) (checkQueryOverB_ok (by native_decide))
 -- a literal in subject position, under RDFS over D₀
 #guard checkQueryB (rdfsRulesOver [])

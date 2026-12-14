@@ -120,6 +120,7 @@ private def unionCert : Certificate :=
 
 -- @tg: verifies:: [[openspec:certificate-check#Regime checker soundness#An accepted list-rule certificate gives OWL entailment]] {level: unit}
 theorem tom_pet_owl : unionData.OWLEntails unionQuery :=
+  -- native: hash-index
   checkRegimeB_sound (r := .owl) (c := unionCert) (by native_decide)
 
 #guard errorOf (checkRegime .rdfs unionData unionQuery unionCert) == "node 8: unknown rule cls-uni-3-2"

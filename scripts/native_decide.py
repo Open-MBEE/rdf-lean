@@ -25,8 +25,8 @@ from pathlib import Path
 REASONS = {
     "hash-index": "the computation runs on hash maps or hash sets (countermodels, SHACL, statements)",
     "parsed-data": "the data comes from a parser or a search, which the kernel cannot run",
-    "guard": "a rule guard the kernel does not reduce (containerMembership, illTypedString)",
-    "string-op": "a String operation the kernel does not reduce (String.toLower)",
+    "guard": "a rule guard the kernel does not reduce (containerMembership, illTypedString, the value guards)",
+    "string-op": "a String operation the kernel does not reduce (String.toLower, parsing a lexical form)",
     "size": "the certificate is over the bounds of Certificate.isSmallK",
 }
 

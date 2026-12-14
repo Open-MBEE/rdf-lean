@@ -71,6 +71,7 @@ theorem bob_adult : ∀ I : XsdInterp [.integer], I.IsRDFS → AdultTheory I.toS
     I.Satisfies bob → I.Satisfies bobAdult :=
   checkQueryOver_sound_with (C := AdultTheory) (extra := [adult])
     (fun r hr I hI => by simp only [List.mem_singleton] at hr; subst hr; exact hI.2)
+    -- native: guard
     (c := bobCert) (checkQueryOverB_ok (by native_decide))
 
 /-- `Guard.check_sound` gives the guard's meaning in every `XsdInterp [integer]`: the age

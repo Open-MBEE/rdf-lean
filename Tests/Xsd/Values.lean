@@ -179,6 +179,7 @@ example : ∀ x y, dv (dt "2026-01-01T10:00:00") = some x → dv (dt "2026-01-01
     ¬ x.Lt y ∧ ¬ y.Lt x := by
   intro x y hx hy
   have hc : x.compare? y = none := by
+    -- native: string-op
     have : dcmp (dt "2026-01-01T10:00:00") (dt "2026-01-01T10:00:00Z") = none := by native_decide
     simpa [dcmp, hx, hy] using this
   obtain ⟨h1, -, h3⟩ := DValue.compare?_spec x y

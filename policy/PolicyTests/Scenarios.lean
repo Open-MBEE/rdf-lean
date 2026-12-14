@@ -102,7 +102,7 @@ private def certFor (G q : Graph) : Option Certificate :=
 /-- The countermodel the decision procedure finds for a pattern, if it refutes it. -/
 private def modelFor (G q : Graph) : Option Countermodel :=
   match decideEntailment .rdfs G q with
-  | .refuted P => some ⟨.rdfs, P, none⟩
+  | .refuted P => some ⟨.rdfs, P, none, []⟩
   | _ => none
 
 -- @tg: verifies:: [[openspec:policy-decisions#Match patterns#A permission applies through a class hierarchy]] {level: unit}

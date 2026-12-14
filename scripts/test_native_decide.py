@@ -62,7 +62,8 @@ class NativeDecide(unittest.TestCase):
         code, out, _ = run("--root", str(ROOT), "--list", str(ROOT / "Tests/Model/Countermodels.lean"))
         self.assertEqual(code, 0)
         reasons = [l.rsplit(": ", 1)[1] for l in out.splitlines()]
-        self.assertEqual(reasons, ["hash-index"] * 4)
+        # the four model checks, the check over datatypes, and two lexical forms read by `IL_xsd_eq`
+        self.assertEqual(reasons, ["hash-index"] * 5 + ["string-op"] * 2)
 
     def test_repository_passes(self):
         self.assertEqual(run("--root", str(ROOT))[0], 0)

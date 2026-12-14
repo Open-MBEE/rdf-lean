@@ -39,6 +39,7 @@ def threeCopy : Dataset := copyOf relabel three
 #guard (threeCopy.toList.flatMap quadBNodes).all fun b => b.label.startsWith "n"
 
 theorem three_distinct : FirstDegreeDistinct sha256 three :=
+  -- native: hash-index
   (firstDegreeDistinct_iff sha256 three).1 (by native_decide)
 
 -- @tg: verifies:: [[openspec:rdf-canonicalization#Canonicity for distinct first-degree hashes#No N-degree hashing in the fragment]] {level: unit}
@@ -73,6 +74,7 @@ def reifCopy : Dataset := copyOf (applySwaps [(⟨"x"⟩, ⟨"t1"⟩), (⟨"y"�
 -- @tg: verifies:: [[openspec:rdf-canonicalization#Canonicity for distinct first-degree hashes#Triple-term blank nodes are covered]] {level: unit}
 theorem reif_canonical : canonicalNQuadsWith sha256 reif = canonicalNQuadsWith sha256 reifCopy :=
   canonicalNQuadsWith_iso sha256 (iso_copyOf (applySwaps_bijective _) reif)
+    -- native: hash-index
     ((firstDegreeDistinct_iff sha256 reif).1 (by native_decide))
 
 #guard (datasetBNodes reif).length == 2
@@ -137,13 +139,17 @@ _:y <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/Thing>
 
 /-- Neither theorem applies: the hashes are not distinct, nor are the signatures. -/
 theorem things_outside : ¬ FirstDegreeDistinct sha256 things := by
+  -- native: hash-index
   rw [← firstDegreeDistinct_iff]; native_decide
 
 theorem things_signatures : ¬ ∀ b ∈ datasetBNodes things, ∀ c ∈ datasetBNodes things,
     firstDegreeSignature things b = firstDegreeSignature things c → b = c := by
   intro h
+  -- native: hash-index
   have hx : (⟨"x"⟩ : BlankNode) ∈ datasetBNodes things := by native_decide
+  -- native: hash-index
   have hy : (⟨"y"⟩ : BlankNode) ∈ datasetBNodes things := by native_decide
+  -- native: hash-index
   have := h _ hx _ hy (by native_decide)
   simp at this
 

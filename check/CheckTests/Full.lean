@@ -24,6 +24,7 @@ private def owlCert : Certificate :=
     goals := [3] }
 
 private theorem owlCert_ok : checkRegime .owl owlData owlQuery owlCert = .ok () := by
+  -- native: hash-index
   have h : checkRegimeB .owl owlData owlQuery owlCert = true := by native_decide
   unfold checkRegimeB at h
   cases hc : checkRegime .owl owlData owlQuery owlCert with
@@ -54,7 +55,8 @@ private def catsCert : Certificate :=
 -- @tg: verifies:: [[openspec:certificate-check#Full OWL entailment from OWL verdicts#An OWL clash gives full-condition inconsistency]] {level: unit}
 theorem cats_full_unsat : ¬ ∃ I : DInterp, I.IsOWLFull ∧ I.Satisfies cats :=
   checkRegimeClash_owl_full (r := .owl) (c := catsCert) (.inl rfl)
-    (checkClashB_ok (rules := Owl.owlRules) (clashes := Owl.owlClashRules) (by native_decide))
+    -- native: hash-index
+    (checkClashB_ok (rules := Owl.owlRulesFor cats) (clashes := Owl.owlClashRulesFor cats) (by native_decide))
 
 -- @tg: verifies:: [[openspec:certificate-check#Full OWL entailment from OWL verdicts#The lifted theorems are axiom-clean]] {level: unit}
 /-- info: 'LeanRDF.Check.checkRegime_owl_full' depends on axioms: [propext, Classical.choice, Quot.sound] -/

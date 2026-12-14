@@ -93,6 +93,7 @@ private def elimG : Graph := Graph.ofList elimFacts
 theorem x_q : introG.OWLEntails (Graph.ofList [T (ex "X") sc (ex "Q")]) :=
   Derives.elFor_sound_graph _ (checkQuery_derives (checkQueryB_ok
     (c := ruleCert (quad ++ conjuncts.map (T (ex "X") sc ·)) "el-int-i-4" (T (ex "X") sc (ex "Q")))
+    -- native: hash-index
     (by native_decide)))
 
 /-- Intersections of two and three classes. -/

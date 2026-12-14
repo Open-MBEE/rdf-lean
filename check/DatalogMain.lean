@@ -42,7 +42,8 @@ def run (args : List String) : ExceptT String IO Unit := do
     | .ok c => pure c
     | .error e => throw s!"certificate {certPath}: {e}"
   if c.clash.isSome then throw "not exportable: a clash certificate has no Datalog form"
-  let j := (toDatalog a.regime.rules g c).pretty
+  -- the rules the checker uses: under owl and el, with the list rules of the data
+  let j := (toDatalog (a.regime.rulesFor g) g c).pretty
   match a.out with
   | some out => IO.FS.writeFile out (j ++ "\n")
   | none => IO.println j

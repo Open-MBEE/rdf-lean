@@ -11,7 +11,7 @@ total. It never searches: finders supply the evidence. -/
 -- @tg: implements:: [[openspec:release#Release version]]
 package «leanrdf-policy» where
   testDriver := "policyTests"
-  version := v!"0.10.0"
+  version := v!"0.11.0"
   description := "Certified PERMIT, DENY and NOT DECIDED for agent tool calls: a policy vocabulary, SHACL-checked policies, value classes, and decisions proven sound over RDFS."
   keywords := #["rdf", "rdfs", "policy", "odrl", "agents", "certificates", "verification"]
   homepage := "https://volland.github.io/rdf-lean/"

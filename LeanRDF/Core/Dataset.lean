@@ -131,6 +131,18 @@ def unionGraph (d : Dataset) : Graph := Graph.ofList (d.toList.map (·.triple))
 @[simp] theorem mem_toList {q : Quad} {d : Dataset} : q ∈ d.toList ↔ q ∈ d := by
   simp [toList_eq, List.mem_mergeSort, Std.HashSet.mem_toList, mem_def]
 
+/-- `toList` lists each quad once. -/
+theorem nodup_toList (d : Dataset) : d.toList.Nodup := by
+  rw [toList_eq]
+  refine (List.mergeSort_perm _ _).nodup_iff.mpr ?_
+  exact d.quads.distinct_toList.imp fun h e => by subst e; simp at h
+
+/-- Two datasets with the same members list them in permuted orders. -/
+theorem toList_perm_of_mem_iff {d e : Dataset} (h : ∀ q, q ∈ d ↔ q ∈ e) :
+    d.toList.Perm e.toList :=
+  (List.perm_ext_iff_of_nodup (nodup_toList d) (nodup_toList e)).2 fun q => by
+    rw [mem_toList, mem_toList, h]
+
 theorem mem_defaultGraph {t : Triple} {d : Dataset} :
     t ∈ d.defaultGraph ↔ Quad.ofTriple t none ∈ d := by
   simp only [defaultGraph, Graph.mem_ofList, List.mem_filterMap, mem_toList]

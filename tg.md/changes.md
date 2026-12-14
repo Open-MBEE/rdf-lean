@@ -341,7 +341,7 @@ Capabilities `kernel-check`, `certificates` and `certificate-check`. Implemented
 
 V3: RDFC-1.0 canonicity proven for datasets whose first-degree hashes are distinct. Ontology and verification track, proposed on 2026-12-12; see `docs/ROADMAP.md` §8.
 
-Capabilities `rdf-canonicalization`.
+Capabilities `rdf-canonicalization`. Steps 2 to 4 of §4.4.3 became pure functions with byte-identical output; `canonicalNQuadsWith_iso`, `Dataset.digest_iso` and `Graph.digest_iso` hold for isomorphic datasets in the fragment, which `firstDegreeDistinct` decides (33 of 64 W3C evaluation tests).
 
 - status:: proposed
 

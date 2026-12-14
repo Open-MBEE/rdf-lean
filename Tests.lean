@@ -42,6 +42,7 @@ import Tests.Text.Regex
 import Tests.Text.Hash
 import Tests.Canon.Scenarios
 import Tests.Canon.W3C
+import Tests.Canon.Canonicity
 import Tests.Guide.Core
 import Tests.RdfXml.Parse
 import Tests.RdfXml.W3C

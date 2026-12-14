@@ -115,7 +115,7 @@ RDFC-1.0 predates RDF 1.2 triple terms, so LeanRDF extends it to blank nodes at 
 
 The extension has three parts. A blank node is mentioned by every quad it occurs in at any depth. The serialization for hashing writes `_:a` and `_:z` at every depth. A blank node nested in a triple term is related through the position of the top-level term that contains it.
 
-On datasets without triple terms this is RDFC-1.0 unchanged, and the W3C suite passes. A future W3C canonicalization for RDF 1.2 may differ, and would then get its own digest prefix.
+On datasets without triple terms this is RDFC-1.0 unchanged, and the W3C suite passes. A future W3C canonicalization for RDF 1.2 may differ, and would then get its own digest prefix. The canonicity theorems cover the extension as implemented, since its blank nodes are hashed by the same functions.
 
 - source:: RDFC-1.0 §4.6–§4.8; RDF 1.2 Concepts §3.6
 - impact:: interoperability
@@ -123,7 +123,9 @@ On datasets without triple terms this is RDFC-1.0 unchanged, and the W3C suite p
 
 ## Canonicity is tested, not proven
 
-That isomorphic datasets get the same canonical N-Quads depends on the hash ordering of RDFC-1.0. It is tested on the W3C rdf-canon suite and on relabeled and reordered copies, not proven. SHA-256 is likewise tested on the NIST vectors, not proven.
+Canonicity is proven only where distinct blank nodes have distinct first-degree hashes (`canonicalNQuadsWith_iso`); beyond, where Hash N-Degree Quads runs, it is tested. SHA-256 is tested on the NIST vectors, not proven.
+
+On the fragment the theorem holds for every hash function, so it does not depend on SHA-256. `firstDegreeDistinct` decides the fragment, and 33 of the 64 W3C rdf-canon evaluation tests are in it. The others, and relabeled and reordered copies of them, are tested.
 
 `leanrdf-fuzz` also exercises canonicity on generated datasets: the document oracle compares LeanRDF's and oxilite's canonical N-Quads for every case both accept.
 
@@ -133,6 +135,8 @@ What is proven is that canonicalization never merges or invents blank nodes (`ca
 - impact:: assurance
 - deviates_from:: [[constraints#RDFC-1.0]]
 - deviates_from:: [[constraints#SHA-256 (FIPS 180-4)]]
+- explained_by:: [[decisions#Canonicity proven where first-degree hashes are distinct]]
+- changed_by:: [[changes#prove-rdfc-canonicity]] {note: "narrowed to the datasets outside the fragment"}
 
 ## Entailment decided only on a fragment
 

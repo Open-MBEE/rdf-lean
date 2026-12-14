@@ -1165,10 +1165,11 @@ Rejected: a `checkQuery` that takes a digest. That would put hashing into the so
 
 **Decision.** `canonicalLabels` returns the canonical issue order. The relabeling swaps the `i`-th blank node's current image with `_:c14n<i>`, one by one (`swapsFor`). A composition of swaps is a bijection (`applySwaps_bijective`), so `canonicalLabels_injective` and `canonical_iso` hold for every labeling and need no proof about the hashing. N-degree hashing counts its work, which is calls and permutations, and fails past `10000 + 100·n`. The W3C poison graphs that are computable need 3,348 units; the 10-clique needs far more.
 
-**Consequences.** The proven part covers every input. Canonicity is tested on the W3C suite. Relabeling costs O(n) swaps per blank-node occurrence, which is fine for certificate-sized graphs.
+**Consequences.** The proven part covers every input. Canonicity is proven where first-degree hashes are distinct and tested on the W3C suite beyond. Relabeling costs O(n) swaps per blank-node occurrence, which is fine for certificate-sized graphs.
 
 - motivated_by:: [[decisions#Dependency-free core package]] {weight: primary}
 - introduced_by:: [[changes#add-certificate-envelope]]
+- changed_by:: [[changes#prove-rdfc-canonicity]] {note: "canonicity proven where first-degree hashes are distinct"}
 
 ## Rules digest from a canonical rendering
 
@@ -2229,3 +2230,65 @@ The generator is its own Lake package, `trust/` (`leanrdf-trust`), requiring the
 
 - motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
 - introduced_by:: [[changes#add-trust-manifest]]
+
+## Canonicity proven where first-degree hashes are distinct
+
+`canonicalNQuadsWith_iso` proves that isomorphic datasets get equal canonical N-Quads when distinct blank nodes have distinct first-degree hashes (`FirstDegreeDistinct`).
+
+**Context.** Digests are SHA-256 of the canonical N-Quads, and two parties with isomorphic data must agree on them. Hash N-Degree Quads (§4.8) is a `partial def`, so nothing can be proven about what it returns.
+
+**Decision.** On the fragment every hash group has one blank node, step 4 of §4.4.3 issues every label in hash order and step 5 does nothing (`canonicalLabelsWith_distinct`, for every work limit). An isomorphism keeps first-degree signatures (`firstDegreeSignature_iso`), so the issue order of the copy is the image of the original's, and `swapsFor_apply_get` sends both `i`-th nodes to `c14n i`. `Dataset.digest_iso` and `Graph.digest_iso` follow. A proof for the whole algorithm, and one for an idealized model of it, were rejected: the first needs a total `hashNDegree` and is research-sized, the second leaves the code that computes digests unproven.
+
+**Consequences.** Canonicity is proven for 33 of the 64 W3C evaluation tests and tested beyond. Datasets with a non-trivial automorphism are outside the fragment.
+
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]] {weight: primary}
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## No hash assumption on the fragment; injectivity as a hypothesis of the corollary
+
+`canonicalNQuadsWith_iso` holds for every function `String → String`; only `canonicalNQuadsWith_iso_of_signatures` assumes that the hash tells the input's signatures apart, as a hypothesis.
+
+**Context.** SHA-256 maps an infinite set to a finite one, so no statement that it is injective is true, and `Canon.sha256` is tested against the NIST vectors, not proven.
+
+**Decision.** The fragment is stated by the hashes themselves, so a hash is only used as a function. The corollary states the fragment by distinct first-degree signatures and takes injectivity of the hash on those finitely many strings as a hypothesis. An `axiom` that SHA-256 is injective was rejected as false, and computational collision resistance has no meaning in Lean.
+
+**Consequences.** No pinned axiom list grows. For a concrete dataset `firstDegreeDistinct Canon.sha256 d` is decidable, so the main theorem applies with no hypothesis at all.
+
+- motivated_by:: [[decisions#Canonicity proven where first-degree hashes are distinct]] {weight: primary}
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]]
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## Steps 2 to 4 of RDFC as pure functions
+
+Steps 2 to 4 of §4.4.3 are named pure functions (`bnodeQuads`, `firstDegreeHashes`, `hashGroups`, `uniqueByHash`), and step 5 is `issueShared`, with the code unchanged.
+
+**Context.** The canonicity proof reads what steps 2 to 4 compute. Proofs about `for` loops depend on how `do` notation elaborates, which changes between Lean releases.
+
+**Decision.** Each function folds over a list or array into a `Std.HashMap`, and `bnodeQuads_spec`, `firstDegreeHashes_spec` and `hashGroups_spec` state its result through `datasetBNodes`, `firstDegreeSignature` and `firstDegreeHash`. Step 3 takes the outputs of step 2, and step 4 issues with `Issuer.issueFresh`, which skips the lookup that always missed there. Keeping the loops beside a separate specification was rejected as doubled code.
+
+**Consequences.** The W3C suite, the scenario tests, two digests recorded before the change and the certificate corpus are byte-identical.
+
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]] {weight: primary}
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]]
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]
+
+## The fragment as a Boolean the tools can report
+
+`firstDegreeDistinct hash d : Bool` decides `FirstDegreeDistinct hash d` (`firstDegreeDistinct_iff`), and the W3C driver prints how many evaluation tests are in the fragment.
+
+**Context.** A reader needs to know how much of the suite the proof covers, and a test needs to apply the theorem to a concrete dataset.
+
+**Decision.** The Boolean checks that the first-degree hashes of `datasetBNodes d` have no duplicate. The W3C driver compares its count, 33 of 64, with the recorded one. Tests decide it by `native_decide`, never the library. `firstDegreeDistinct_iso` makes the fragment closed under isomorphism. A field in digests or envelopes saying whether canonicity is proven was rejected: it would change the envelope format, and a digest is not more correct for being in the fragment.
+
+**Consequences.** The envelope format is unchanged. The check costs a scan of the quads per blank node, which is fine for test and certificate sizes.
+
+- motivated_by:: [[decisions#Canonicity proven where first-degree hashes are distinct]] {weight: primary}
+- motivated_by:: [[decisions#Fast trusted code proven equal to its specification]]
+- motivated_by:: [[decisions#RDFC-1.0 written in the core, with an isomorphism theorem]]
+- motivated_by:: [[decisions#Digests over RDFC-1.0 canonical N-Quads]]
+- introduced_by:: [[changes#prove-rdfc-canonicity]]

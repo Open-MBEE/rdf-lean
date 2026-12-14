@@ -129,7 +129,7 @@ def g2 : Graph := (NTriples.parse "_:b <http://example.org/p> <http://example.or
 #guard (g1.digest.toOption.map (·.startsWith "sha256:")) == some true
 ```
 
-`canonical_iso` proves that the canonical dataset is isomorphic to its input. That isomorphic inputs give equal output is tested on the W3C rdf-canon suite. RDFC-1.0 predates triple terms, and LeanRDF canonicalizes blank nodes inside them by an extension of its own. `LeanRDF.Hash` has SHA-256, SHA-384, SHA-512, SHA-1 and MD5 over UTF-8 strings.
+`canonical_iso` proves that the canonical dataset is isomorphic to its input. That isomorphic inputs give equal output is proven where distinct blank nodes have distinct first-degree hashes (`canonicalNQuadsWith_iso`, `Dataset.digest_iso`, `Graph.digest_iso`, for every hash function), decided by `firstDegreeDistinct`; there Hash N-Degree Quads never runs (`canonicalLabelsWith_distinct`). Beyond that fragment it is tested on the W3C rdf-canon suite. RDFC-1.0 predates triple terms, and LeanRDF canonicalizes blank nodes inside them by an extension of its own. `LeanRDF.Hash` has SHA-256, SHA-384, SHA-512, SHA-1 and MD5 over UTF-8 strings.
 
 ## XSD values
 

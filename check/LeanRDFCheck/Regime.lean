@@ -216,4 +216,147 @@ theorem checkRegimeClash_owl_full {r : Regime} {g : Graph} {c : Certificate}
   rintro ⟨I, hI, hg⟩
   rcases hr with rfl | rfl <;> exact hi ⟨I, hI.toIsOWL, hg⟩
 
+/-! ## Recognized datatypes
+
+With `--datatypes`, a certificate is checked under `simple`, `rdf` or `rdfs` over a list `ds` of
+recognized XSD datatypes: modulo values (`checkQueryOver`) with the regime's `Over` rule list,
+and a clash certificate with the clash rules of ill-typed literals over `ds`. The envelope binds
+the regime `<regime>+<ds>` and the digest of the `Over` rule list. -/
+
+open Xsd
+
+/-- A recognized datatype as written on the command line and in envelopes: `xsd:<name>`. -/
+def dtypeName (d : DType) : String := "xsd:" ++ d.name
+
+/-- Read a recognized datatype: `xsd:<name>`, its full IRI, or the IRI in angle brackets. -/
+def dtypeOfName? (s : String) : Option DType :=
+  DType.all.find? fun d => dtypeName d == s || d.iri.val == s || "<" ++ d.iri.val ++ ">" == s
+
+-- @tg: implements:: [[openspec:certificate-check#Recognized datatypes option]]
+/-- Read a comma-separated list of recognized datatypes, in `DType` order and each once, so the
+order of the names does not matter. -/
+def parseDatatypes (s : String) : Except String (List DType) := do
+  let names := (s.splitOn ",").map (·.trimAscii.toString) |>.filter (!·.isEmpty)
+  if names.isEmpty then
+    throw "--datatypes needs at least one of xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:dateTime"
+  let ds ← names.mapM fun n => match dtypeOfName? n with
+    | some d => pure d
+    | none => throw s!"unknown datatype {n}: expected xsd:string, xsd:integer, xsd:decimal, xsd:boolean or xsd:dateTime"
+  return DType.canon ds
+
+/-- The datatypes of `ds` as a comma-separated list. -/
+def datatypesText (ds : List DType) : String := ",".intercalate (ds.map dtypeName)
+
+/-- The recognized datatypes of a check over `ds`, as `datatypesNote` writes `D`. -/
+def datatypesNoteOver (ds : List DType) : String :=
+  "D = {xsd:string, rdf:langString, rdf:dirLangString" ++
+    String.join ((ds.filter (· != .string)).map (", " ++ dtypeName ·)) ++ "}"
+
+namespace Regime
+
+/-- Whether a regime can be checked over recognized datatypes. -/
+def hasOver : Regime → Bool
+  | .simple | .rdf | .rdfs => true
+  | .owl | .el => false
+
+/-- The regime of a check over `ds`, as bound in an envelope: `<regime>+<ds>`. -/
+def overName (r : Regime) (ds : List DType) : String := r.name ++ "+" ++ datatypesText ds
+
+/-- The `Over` rule list of a regime. -/
+def rulesOver : Regime → List DType → List Rule
+  | .simple, _ => RDFS.simpleRules
+  | .rdf, ds => RDFS.rdfRulesOver ds
+  | .rdfs, ds => RDFS.rdfsRulesOver ds
+  | .owl, _ => Owl.owlRules
+  | .el, _ => Owl.owlELRules
+
+/-- The entailment an accepted certificate over `ds` proves. -/
+def EntailsOver : Regime → List DType → Graph → Graph → Prop
+  | .simple, ds, g, q => g.DEntailsOver ds q
+  | .rdf, ds, g, q => g.RDFEntailsOver ds q
+  | .rdfs, ds, g, q => g.RDFSEntailsOver ds q
+  | .owl, _, _, _ | .el, _, _, _ => True
+
+/-- The theorem of the library that proves `EntailsOver` from an accepted certificate. -/
+def theoremNameOver : Regime → String
+  | .simple => "checkQueryOver_sound_d"
+  | .rdf => "checkQueryOver_sound_rdf"
+  | .rdfs => "checkQueryOver_sound"
+  | .owl | .el => ""
+
+/-- The entailment over `ds` as a word, for reports. -/
+def entailsNameOver : Regime → String
+  | .simple => "DEntailsOver" | .rdf => "RDFEntailsOver" | .rdfs => "RDFSEntailsOver"
+  | .owl | .el => ""
+
+/-- The clash rules over `ds` of a regime: the ill-typed literal clashes, and under RDFS the
+`xsd:string` clash as well. -/
+def clashRulesOver : Regime → List DType → List ClashRule
+  | .simple, ds | .rdf, ds => dClashRulesOver ds
+  | .rdfs, ds => rdfsClashRules ++ dClashRulesOver ds
+  | .owl, _ | .el, _ => []
+
+/-- What an accepted clash certificate over `ds` proves. -/
+def InconsistentOver : Regime → List DType → Graph → Prop
+  | .simple, ds, g => ¬ ∃ I : XsdInterp ds, I.Satisfies g
+  | .rdf, ds, g => ¬ ∃ I : XsdInterp ds, I.IsRDF ∧ I.Satisfies g
+  | .rdfs, ds, g => ¬ ∃ I : XsdInterp ds, I.IsRDFS ∧ I.Satisfies g
+  | .owl, _, _ | .el, _, _ => True
+
+/-- The theorem an accepted clash certificate over `ds` stands for. -/
+def clashTheoremNameOver : Regime → String
+  | .simple => "checkClash_sound_over_d"
+  | .rdf => "checkClash_sound_over_rdf"
+  | .rdfs => "checkClash_sound_over_rdfs"
+  | .owl | .el => ""
+
+end Regime
+
+/-- Check a certificate for `q` over `g` under a regime, over the recognized datatypes `ds`. -/
+def checkRegimeOver (r : Regime) (ds : List DType) (g q : Graph) (c : Certificate) :
+    Except String Unit :=
+  match r with
+  | .simple =>
+    if queryWellFormed q then checkQueryOver ds RDFS.simpleRules g q c
+    else .error "the query is not well-formed RDF, which simple entailment requires"
+  | .rdf => checkQueryOver ds (RDFS.rdfRulesOver ds) g q c
+  | .rdfs => checkQueryOver ds (RDFS.rdfsRulesOver ds) g q c
+  | .owl | .el => .error s!"--datatypes is checked under simple, rdf or rdfs, not {r.name}"
+
+/-- Soundness over recognized datatypes: an accepted certificate proves the regime's entailment
+over `ds`. -/
+theorem checkRegimeOver_sound {r : Regime} {ds : List DType} {g q : Graph} {c : Certificate}
+    (h : checkRegimeOver r ds g q c = .ok ()) : r.EntailsOver ds g q := by
+  cases r with
+  | simple =>
+    simp only [checkRegimeOver] at h
+    split at h
+    · rename_i hwf
+      exact checkQueryOver_sound_d (queryWellFormed_spec hwf) h
+    · cases h
+  | rdf => exact checkQueryOver_sound_rdf h
+  | rdfs => exact checkQueryOver_sound h
+  | owl => trivial
+  | el => trivial
+
+/-- Check a clash certificate under a regime, over the recognized datatypes `ds`. -/
+def checkRegimeClashOver (r : Regime) (ds : List DType) (g : Graph) (c : Certificate) :
+    Except String Unit :=
+  match r with
+  | .simple => checkClash RDFS.simpleRules (dClashRulesOver ds) g c
+  | .rdf => checkClash (RDFS.rdfRulesOver ds) (dClashRulesOver ds) g c
+  | .rdfs => checkClash (RDFS.rdfsRulesOver ds) (rdfsClashRules ++ dClashRulesOver ds) g c
+  | .owl | .el => .error s!"--datatypes is checked under simple, rdf or rdfs, not {r.name}"
+
+/-- Soundness: an accepted clash certificate over `ds` proves that the data has no model of the
+regime recognizing `ds`. -/
+theorem checkRegimeClashOver_sound {r : Regime} {ds : List DType} {g : Graph} {c : Certificate}
+    (h : checkRegimeClashOver r ds g c = .ok ()) : r.InconsistentOver ds g := by
+  cases r with
+  | simple => exact checkClash_sound_over_d h
+  | rdf => exact checkClash_sound_over_rdf h
+  | rdfs => exact checkClash_sound_over_rdfs h
+  | owl => trivial
+  | el => trivial
+
 end LeanRDF.Check

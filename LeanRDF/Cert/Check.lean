@@ -296,4 +296,81 @@ theorem checkQueryB_sound {g q : Graph} {c : Certificate}
     (h : checkQueryB RDFS.rdfsRules g q c = true) : g.RDFSEntails q :=
   checkQuery_sound (checkQueryB_ok h)
 
+/-! ## Checking modulo values -/
+
+open Xsd
+
+theorem _root_.LeanRDF.Term.isSubject_vnorm (ds : List DType) (t : Term) :
+    (t.vnorm ds).isSubject = t.isSubject := by
+  cases t <;> rfl
+
+theorem _root_.LeanRDF.Term.isPredicate_vnorm (ds : List DType) (t : Term) :
+    (t.vnorm ds).isPredicate = t.isPredicate := by
+  cases t <;> rfl
+
+theorem _root_.LeanRDF.Term.isObject_vnorm (ds : List DType) (t : Term) :
+    (t.vnorm ds).isObject = t.isObject := by
+  induction t with
+  | triple s p o _ _ ho =>
+    simp only [Term.vnorm, Term.isObject, Term.isSubject_vnorm, Term.isPredicate_vnorm, ho]
+  | _ => rfl
+
+/-- Value normalization keeps a query well formed. -/
+theorem _root_.LeanRDF.Graph.wellFormed_vnorm {ds : List DType} {q : Graph}
+    (hq : ∀ t ∈ q, t.WellFormed) : ∀ t ∈ q.vnorm ds, t.WellFormed := by
+  intro t ht
+  obtain ⟨u, hu, rfl⟩ := Graph.mem_vnorm.1 ht
+  have := hq u hu
+  simp only [Triple.WellFormed, Triple.vnorm, Term.isSubject_vnorm, Term.isPredicate_vnorm,
+    Term.isObject_vnorm] at this ⊢
+  exact this
+
+-- @tg: implements:: [[openspec:certificates#Checking modulo values]]
+/-- Check a certificate for `q` over `g` modulo the values of the recognized datatypes `ds`: the
+certificate is checked by `checkQuery` against the value normalizations of both graphs, so its
+fact nodes are triples of `g.vnorm ds` and its goals instances of `q.vnorm ds`. -/
+def checkQueryOver (ds : List DType) (rules : List Rule) (g q : Graph) (c : Certificate) :
+    Except String Unit :=
+  checkQuery rules (g.vnorm ds) (q.vnorm ds) c
+
+-- @tg: implements:: [[openspec:certificates#Checking modulo values]]
+/-- Soundness over recognized datatypes: a certificate accepted for `q` under `rdfsRulesOver ds`
+proves that `g` RDFS-entails `q` recognizing `ds`. -/
+theorem checkQueryOver_sound {ds : List DType} {g q : Graph} {c : Certificate}
+    (h : checkQueryOver ds (RDFS.rdfsRulesOver ds) g q c = .ok ()) : g.RDFSEntailsOver ds q := by
+  intro I hI hg
+  apply (I.satisfies_vnorm q).1
+  exact Derives.satisfies_graph rdfsRulesOver_sound c.mu (checkQuery_derives h) I.toSimpleInterp
+    hI.toRDFSXsdCore (fun _ hx => hI.1.1.IP_IR hx) ((I.satisfies_vnorm g).2 hg)
+
+-- @tg: implements:: [[openspec:certificates#Checking modulo values]]
+/-- Soundness over recognized datatypes in RDF entailment: a certificate accepted for `q` under
+`rdfRulesOver ds` proves that `g` RDF-entails `q` recognizing `ds`. -/
+theorem checkQueryOver_sound_rdf {ds : List DType} {g q : Graph} {c : Certificate}
+    (h : checkQueryOver ds (RDFS.rdfRulesOver ds) g q c = .ok ()) : g.RDFEntailsOver ds q := by
+  intro I hI hg
+  apply (I.satisfies_vnorm q).1
+  exact Derives.satisfies_graph rdfRulesOver_sound c.mu (checkQuery_derives h) I.toSimpleInterp
+    hI.toRDFXsdCore (fun _ hx => RDFConditions.IP_IR hI.1 hx) ((I.satisfies_vnorm g).2 hg)
+
+-- @tg: implements:: [[openspec:certificates#Checking modulo values]]
+/-- Soundness over recognized datatypes in D-entailment: a certificate accepted for a
+well-formed `q` under `simpleRules`, one of fact nodes of `g.vnorm ds`, proves that `g`
+D-entails `q` recognizing `ds`. -/
+theorem checkQueryOver_sound_d {ds : List DType} {g q : Graph} {c : Certificate}
+    (hq : ∀ t ∈ q, t.WellFormed) (h : checkQueryOver ds RDFS.simpleRules g q c = .ok ()) :
+    g.DEntailsOver ds q := by
+  intro I hg
+  apply (I.satisfies_vnorm q).1
+  exact checkQuery_sound_simple (Graph.wellFormed_vnorm hq) h I.toSimpleInterp
+    ((I.satisfies_vnorm g).2 hg)
+
+/-- `checkQueryOver` as a Boolean, for `native_decide` in tests. -/
+def checkQueryOverB (ds : List DType) (rules : List Rule) (g q : Graph) (c : Certificate) : Bool :=
+  (checkQueryOver ds rules g q c).toBool
+
+theorem checkQueryOverB_ok {ds : List DType} {rules : List Rule} {g q : Graph} {c : Certificate}
+    (h : checkQueryOverB ds rules g q c = true) : checkQueryOver ds rules g q c = .ok () :=
+  checkQueryB_ok h
+
 end LeanRDF.Cert

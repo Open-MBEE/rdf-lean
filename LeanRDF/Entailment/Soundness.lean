@@ -2,6 +2,7 @@ module
 public import LeanRDF.Entailment.Rules
 public import LeanRDF.Entailment.Derivation
 public import LeanRDF.Semantics.Entails
+public import LeanRDF.Semantics.Xsd
 
 @[expose] public section
 
@@ -550,5 +551,178 @@ theorem Derives.sound_graph {g q : Graph} (μ : BlankNode → Term)
     instAssign_IR I.toSimpleInterp (fun _ hx => hI.1.IP_IR hx) A hA μ, fun t ht => ?_⟩
   exact holds_of_instantiate I.toSimpleInterp A μ
     (Derives.holds rdfsRules_sound I.toSimpleInterp hI.toCore A hg (h t ht))
+
+/-! ## Rules over recognized datatypes -/
+
+open Xsd
+
+/-- The datatype axioms of RDFS for `ds` (RDF 1.2 Semantics §9): `I(d) ∈ ICEXT(I(rdfs:Datatype))`
+for each `d ∈ ds`. -/
+def XsdDatatypes (ds : List DType) (I : SimpleInterp) : Prop :=
+  ∀ d ∈ ds, I.InClass (I.IS d.iri) (I.IS rdfs.Datatype)
+
+/-- The interpretations `rdfRulesOver ds` is sound in: the RDF core and the core conditions of
+`ds`. -/
+def RDFXsdCore (ds : List DType) (I : SimpleInterp) : Prop := RDFCore I ∧ XsdCore ds I
+
+/-- The interpretations `rdfsRulesOver ds` is sound in: the RDFS core, the core conditions of
+`ds` and the datatype axioms of `ds`. -/
+def RDFSXsdCore (ds : List DType) (I : SimpleInterp) : Prop :=
+  RDFSCore I ∧ XsdCore ds I ∧ XsdDatatypes ds I
+
+theorem XsdInterp.IsRDF.toRDFXsdCore {ds : List DType} {I : XsdInterp ds} (h : I.IsRDF) :
+    RDFXsdCore ds I.toSimpleInterp :=
+  ⟨h.1.toRDFCore, h.toCore⟩
+
+theorem XsdInterp.IsRDFS.toRDFSXsdCore {ds : List DType} {I : XsdInterp ds} (h : I.IsRDFS) :
+    RDFSXsdCore ds I.toSimpleInterp :=
+  ⟨h.1.toCore, h.toCore, h.2.2.datatypes⟩
+
+/-- A true GrdfD1 premise makes the literal `lll` denote, in every position. -/
+theorem RDFS.LitPos.denote_of_holds {I : SimpleInterp} {A : BlankNode → I.Dom} {σ : Subst}
+    (p : LitPos) (h : I.Holds A (p.body.apply σ)) : ∃ x, I.denote A (σ "lll") = some x := by
+  cases p with
+  | o => obtain ⟨_, _, x, -, -, hx, -⟩ := holds_any h; exact ⟨x, hx⟩
+  | s => obtain ⟨x, _, _, hx, -, -, -⟩ := holds_any h; exact ⟨x, hx⟩
+  | inS =>
+    obtain ⟨y, -, hy, -, -⟩ := holds_iri h
+    obtain ⟨x, _, _, hx, -, -, -⟩ := I.denote_triple.mp hy
+    exact ⟨x, hx⟩
+  | inO =>
+    obtain ⟨y, -, hy, -, -⟩ := holds_iri h
+    obtain ⟨_, _, x, -, -, hx, -⟩ := I.denote_triple.mp hy
+    exact ⟨x, hx⟩
+
+/-- A GrdfD1 rule is sound in `C` when, in `C`, a denoting literal that passes the guard is in the
+class. -/
+theorem grdfD1At_sound {C : SimpleInterp → Prop} {base : String} {cls : IRI} {gd : Guard}
+    (p : LitPos)
+    (hcls : ∀ (I : SimpleInterp), C I → ∀ (A : BlankNode → I.Dom) (σ : Subst), gd.Holds σ →
+      ∀ x, I.denote A (σ "lll") = some x → I.InClass x (I.IS cls)) :
+    (grdfD1At base cls gd p).SoundIn C := by
+  intro I hI A σ hg hb
+  obtain ⟨x, hx⟩ := p.denote_of_holds (hb _ (.head _))
+  exact Holds.intro I hx rfl rfl (hcls I hI A σ (hg gd (.head _)) x hx)
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype typing in every position]]
+/-- The base datatypes in every position are sound under `RDFSCore`. -/
+theorem baseDatatypePositionRules_sound : ∀ r ∈ baseDatatypePositionRules, r.Sound := by
+  intro r hr
+  simp only [baseDatatypePositionRules, List.flatMap_cons, List.flatMap_nil, List.map_cons,
+    List.map_nil, List.cons_append, List.nil_append, List.append_nil, List.mem_cons,
+    List.not_mem_nil, or_false] at hr
+  have str : ∀ p, (grdfD1At "GrdfD1-string" xsd.string (.stringLiteral "lll") p).Sound :=
+    fun p => grdfD1At_sound p fun I hI A σ hg x hx => by
+      obtain ⟨s, hs⟩ := hg
+      rw [hs, denote_lit] at hx
+      exact hI.string_lit s x hx
+  have lang : ∀ p, (grdfD1At "GrdfD1-langString" rdf.langString (.langLiteral "lll") p).Sound :=
+    fun p => grdfD1At_sound p fun I hI A σ hg x hx => by
+      obtain ⟨s, t, hs⟩ := hg
+      rw [hs, denote_lit] at hx
+      exact hI.lang_lit s t x hx
+  have dir : ∀ p, (grdfD1At "GrdfD1-dirLangString" rdf.dirLangString (.dirLangLiteral "lll") p).Sound :=
+    fun p => grdfD1At_sound p fun I hI A σ hg x hx => by
+      obtain ⟨s, t, d, hs⟩ := hg
+      rw [hs, denote_lit] at hx
+      exact hI.dirLang_lit s t d x hx
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals first | exact str _ | exact lang _ | exact dir _
+
+/-- A well-typed literal of a recognized datatype `d ∈ ds` denotes an element of the value space
+of `d`, so of `ICEXT(I(d))`. -/
+theorem XsdCore.inClass_of_valueIn {ds : List DType} {I : SimpleInterp} (hI : XsdCore ds I)
+    {d : DType} (hd : d ∈ ds) {lex : String} {val : DValue} (hv : d.lexValue lex = some val)
+    {x : I.Dom} (hx : I.IL (.typed lex d.iri) = some x) : I.InClass x (I.IS d.iri) :=
+  (hI.typed_class d hd x).2
+    ⟨.typed lex d.iri, val, DType.recognizes_iff.2 ⟨d, hd, rfl⟩,
+      by rw [Literal.dvalue?_typed]; exact hv, ⟨lex, by rw [Literal.dvalue?_typed]; exact hv⟩, hx⟩
+
+/-- GrdfD1 for `d ∈ ds` is sound in every interpretation with the core conditions of `ds`. -/
+theorem grdfD1Value_sound {C : SimpleInterp → Prop} {ds : List DType} (hC : ∀ I, C I → XsdCore ds I)
+    {d : DType} (hd : d ∈ ds) (p : LitPos) : (grdfD1Value d p).SoundIn C :=
+  grdfD1At_sound p fun I hI A σ hg x hx => by
+    obtain ⟨lex, val, hs, hv⟩ := hg
+    rw [hs, denote_lit] at hx
+    exact (hC I hI).inClass_of_valueIn hd hv hx
+
+/-- `GrdfD1-decimal-of-integer` is sound when `xsd:integer` and `xsd:decimal` are recognized. -/
+theorem grdfD1DecimalOfInteger_sound {C : SimpleInterp → Prop} {ds : List DType}
+    (hC : ∀ I, C I → XsdCore ds I) (hi : DType.integer ∈ ds) (hd : DType.decimal ∈ ds) :
+    grdfD1DecimalOfInteger.SoundIn C := by
+  intro I hI A σ hg hb
+  obtain ⟨lex, val, hs, hv⟩ := hg (.valueIn "lll" .integer) (.head _)
+  obtain ⟨x, hx⟩ : ∃ x, I.denote A (σ "lll") = some x := by
+    obtain ⟨x, _, hx, -, -⟩ := holds_iri (hb _ (.head _))
+    exact ⟨x, hx⟩
+  refine Holds.intro I hx rfl rfl ((hC I hI).typed_class _ hd x |>.2 ?_)
+  rw [hs, denote_lit] at hx
+  have hrec : (Literal.typed lex DType.integer.iri).recognized ds = true :=
+    DType.recognizes_iff.2 ⟨_, hi, rfl⟩
+  have hval : (Literal.typed lex DType.integer.iri).dvalue? = some val := by
+    rw [Literal.dvalue?_typed]; exact hv
+  refine ⟨_, val, hrec, hval, ?_, hx⟩
+  simp only [DType.lexValue] at hv
+  obtain ⟨n, -, rfl⟩ := Option.map_eq_some_iff.1 hv
+  apply DValue.inSpace_iff.1
+  simp only [DValue.inSpace]
+  exact decimalPlaces?_isSome (DValue.den_one_dvd (by simp))
+
+/-- The datatype rules over `ds` are sound in every interpretation with the core conditions. -/
+theorem datatypeRulesOver_sound {C : SimpleInterp → Prop} {ds : List DType}
+    (hC : ∀ I, C I → XsdCore ds I) : ∀ r ∈ datatypeRulesOver ds, r.SoundIn C := by
+  intro r hr
+  rcases List.mem_append.1 hr with hr | hr
+  · obtain ⟨d, hd, hr⟩ := List.mem_flatMap.1 hr
+    have hd := DType.mem_canon.1 hd
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact grdfD1Value_sound hC hd _
+    · exact grdfD1Value_sound hC hd _
+  · split at hr
+    · rename_i h
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr
+      exact grdfD1DecimalOfInteger_sound hC h.1 h.2
+    · simp at hr
+
+/-- The datatype rules over `ds` inside propositions are sound in every interpretation with the
+core conditions. -/
+theorem propositionDatatypeRulesOver_sound {C : SimpleInterp → Prop} {ds : List DType}
+    (hC : ∀ I, C I → XsdCore ds I) : ∀ r ∈ propositionDatatypeRulesOver ds, r.SoundIn C := by
+  intro r hr
+  obtain ⟨d, hd, hr⟩ := List.mem_flatMap.1 hr
+  have hd := DType.mem_canon.1 hd
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact grdfD1Value_sound hC hd _
+  · exact grdfD1Value_sound hC hd _
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype rules over recognized datatypes]]
+/-- Every rule of `rdfRulesOver ds` is sound under the RDF core and the core conditions of
+`ds`. -/
+theorem rdfRulesOver_sound {ds : List DType} : ∀ r ∈ RDFS.rdfRulesOver ds, r.SoundIn (RDFXsdCore ds) := by
+  intro r hr
+  rcases List.mem_append.1 hr with hr | hr
+  · exact (rdfRules_sound r hr).mono fun _ h => h.1
+  · exact datatypeRulesOver_sound (fun _ h => h.2) r hr
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Datatype rules over recognized datatypes]]
+/-- Every rule of `rdfsRulesOver ds` is sound under the RDFS core, the core conditions of `ds`
+and its datatype axioms. -/
+theorem rdfsRulesOver_sound {ds : List DType} :
+    ∀ r ∈ RDFS.rdfsRulesOver ds, r.SoundIn (RDFSXsdCore ds) := by
+  intro r hr
+  simp only [rdfsRulesOver, List.mem_append] at hr
+  rcases hr with (((hr | hr) | hr) | hr) | hr
+  · exact (rdfsRules_sound r hr).mono fun _ h => h.1
+  · exact (baseDatatypePositionRules_sound r hr).mono fun _ h => h.1
+  · exact datatypeRulesOver_sound (fun _ h => h.2.1) r hr
+  · exact propositionDatatypeRulesOver_sound (fun _ h => h.2.1) r hr
+  · obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hr
+    have hd := DType.mem_canon.1 (List.mem_filter.1 hd).1
+    intro I hI A _ _ _
+    have h := hI.2.2 d hd
+    exact (holds_iri_iff I A _ _ _).2 ⟨(I.IEXT_wt _ _ _ h).1, h⟩
 
 end LeanRDF

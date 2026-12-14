@@ -1,4 +1,4 @@
-# regime	data	query	certificate	expected exit
+# regime	data	query	certificate	expected exit	[--datatypes]
 rdfs	pets.nt	query-mammal-owner.nt	pets-mammal-owner.json	0
 rdfs	pets.nt	query-tom-animal.nt	pets-tom-animal.json	0
 rdfs	pets.nt	query-mammal-owner.nt	pets-mammal-owner-swapped.json	2
@@ -33,3 +33,7 @@ rdfs	union.nt	union-query.nt	union.json	2
 owl	adp.nt	-	adp-clash.json	4
 el	adp.nt	-	adp-clash.json	2
 owl	cats.nt	-	cats-clash-v070.json	2
+simple	opaque-literal.ttl	opaque-literal-query.ttl	opaque-literal.json	0	xsd:integer
+simple	opaque-literal.ttl	opaque-literal-query.ttl	opaque-literal.json	2
+rdf	malformed-literal.ttl	-	malformed-literal-clash.json	4	xsd:integer
+rdfs	malformed-literal.ttl	-	malformed-literal-clash.json	2	xsd:integer

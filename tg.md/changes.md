@@ -261,7 +261,7 @@ O1b: datatype rules over recognized datatypes, GrdfD1 in every position inside `
 
 `rdfsRules` and its digest are unchanged.
 
-Capabilities `rdfs-entailment`, `certificates`, `inconsistency` and `certificate-check`. Depends on [[changes#add-d-entailment]].
+Capabilities `rdfs-entailment`, `certificates`, `inconsistency`, `certificate-check` and `rdf-semantics`. Depends on [[changes#add-d-entailment]]. Implemented on `feat/add-datatype-rules`: the guards `valueIn` and `containsIllTyped`, `rdfRulesOver`, `rdfsRulesOver`, `checkQueryOver`, `dClashRulesOver`, `leanrdf-check --datatypes`, and the W3C tests `opaque-literal` and `malformed-literal`.
 
 - status:: proposed
 

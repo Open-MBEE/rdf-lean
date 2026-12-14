@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Value guards
-`Guard` SHALL gain `valueIn v d` (the value of `v` is in the value space of `d`) and `containsIllTyped ds v` (an ill-typed literal of a datatype in `ds` occurs in `v` at any depth). `Guard.check_sound` SHALL cover them, and `Guard.render` SHALL render each new guard so that the rendering stays injective and the five existing guards render as before.
+`Guard` SHALL gain `valueIn v d` (`v` is a well-typed literal of the recognized datatype `d`: its datatype is `d` and its value, in the value space of `d`, exists) and `containsIllTyped ds v` (an ill-typed literal of a datatype in `ds` occurs in `v` at any depth). `Guard.check_sound` SHALL cover them, and `Guard.render` SHALL render each new guard so that the rendering stays injective and the five existing guards render as before.
 
-#### Scenario: valueIn accepts integers as decimals
-- **WHEN** `valueIn ?l decimal` is checked with `?l ↦ "7"^^xsd:integer` and with `?l ↦ "7"^^xsd:string`
-- **THEN** it accepts the first and rejects the second
+#### Scenario: valueIn accepts well-typed literals of its datatype
+- **WHEN** `valueIn ?l integer` is checked with `?l ↦ "7"^^xsd:integer`, `?l ↦ "c"^^xsd:integer` and `?l ↦ "7"^^xsd:string`, and `valueIn ?l decimal` with `?l ↦ "7"^^xsd:integer`
+- **THEN** it accepts the first and rejects the other three; an integer literal is typed `xsd:decimal` by `GrdfD1-decimal-of-integer`, not by the guard
 
 #### Scenario: containsIllTyped looks inside triple terms
 - **WHEN** `containsIllTyped [integer] ?o` is checked with `?o ↦ <<( :a :b "c"^^xsd:integer )>>` and with `?o ↦ <<( :a :b "1"^^xsd:integer )>>`

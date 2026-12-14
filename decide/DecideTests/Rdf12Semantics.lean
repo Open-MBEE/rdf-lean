@@ -1,9 +1,11 @@
 import LeanRDFDecide
 
 /-! The W3C RDF 1.2 semantics suite, decided by `decideEntailment`. The suite is read in place
-from `elpi/BridgeTests/data/rdf12-semantics` (data only, no Elpi). Tests listed in its
-`expected-not-run.txt` need a recognized datatype outside `D = {xsd:string, rdf:langString,
-rdf:dirLangString}` and are not run. Every other test of the simple, RDF and RDFS regimes is
+from `elpi/BridgeTests/data/rdf12-semantics` (data only, no Elpi). Tests that recognize a
+datatype outside `D = {xsd:string, rdf:langString, rdf:dirLangString}` are not run: those listed
+in its `expected-not-run.txt` (`rdf:JSON`), and those with recognized datatypes in the sixth
+column of `index.txt` (`opaque-literal` and `malformed-literal`, run by the bridge over
+`{xsd:integer}`), since the decision procedure is over D₀. Every other test of the simple, RDF and RDFS regimes is
 decided: a test in the fragment must get its expected verdict, and a test outside it its expected
 verdict or UNKNOWN. -/
 
@@ -48,7 +50,8 @@ def runSuite : IO (Counts × List String) := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (kind, name, regime, action, result) := (ws[0]!, ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    if skip.contains name then c := { c with skipped := c.skipped + 1 }; continue
+    if skip.contains name || (ws[5]?.getD "-") != "-" then
+      c := { c with skipped := c.skipped + 1 }; continue
     let some r := regimeOf regime | fails := fails ++ [s!"{name}: regime {regime}"]; continue
     match ← graphOf action, ← graphOf result with
     | .ok g, .ok q =>

@@ -87,4 +87,88 @@ theorem rdfsClashRules_sound : ∀ r ∈ rdfsClashRules, r.SoundIn RDFSClashCore
   simp only [rdfsClashRules, List.mem_cons, List.not_mem_nil, or_false] at hr
   subst hr; exact dClashString_sound
 
+/-! ## Ill-typed literals over recognized datatypes -/
+
+/-- Ill-typed literals of datatypes in `ds` denote nothing (RDF 1.2 Semantics §7.1): the part of
+the conditions of `XsdInterp ds` that the clash rules over `ds` rely on. -/
+def SimpleInterp.IllTypedNone (ds : List Xsd.DType) (I : SimpleInterp) : Prop :=
+  ∀ l : Literal, l.recognized ds = true → l.dvalue? = none → I.IL l = none
+
+theorem XsdCore.illTypedNone {ds : List Xsd.DType} {I : SimpleInterp} (h : XsdCore ds I) :
+    I.IllTypedNone ds := h.IL_none
+
+theorem XsdInterp.illTypedNone {ds : List Xsd.DType} (I : XsdInterp ds) :
+    I.toSimpleInterp.IllTypedNone ds := I.IL_xsd_none
+
+/-- A term containing an ill-typed literal of a datatype in `ds` denotes nothing when such
+literals do not: a triple term denotes only when its components do. -/
+theorem SimpleInterp.denote_illTyped {ds : List Xsd.DType} {I : SimpleInterp}
+    (hI : I.IllTypedNone ds) (A : BlankNode → I.Dom) {t : Term} (h : t.IllTypedIn ds) :
+    I.denote A t = none := by
+  induction h with
+  | lit hr hv => exact hI _ hr hv
+  | s _ ih =>
+    cases hd : I.denote A (.triple _ _ _) with
+    | none => rfl
+    | some v =>
+      obtain ⟨x, -, -, hx, -⟩ := I.denote_triple.mp hd
+      rw [ih] at hx; cases hx
+  | p _ ih =>
+    cases hd : I.denote A (.triple _ _ _) with
+    | none => rfl
+    | some v =>
+      obtain ⟨-, y, -, -, hy, -⟩ := I.denote_triple.mp hd
+      rw [ih] at hy; cases hy
+  | o _ ih =>
+    cases hd : I.denote A (.triple _ _ _) with
+    | none => rfl
+    | some v =>
+      obtain ⟨-, -, z, -, -, hz, -⟩ := I.denote_triple.mp hd
+      rw [ih] at hz; cases hz
+
+/-- `d-clash-s`: a triple whose subject contains an ill-typed literal of a datatype in `ds`. -/
+def dClashS (ds : List Xsd.DType) : ClashRule :=
+  { name := "d-clash-s", body := [⟨.var "s", .var "p", .var "o"⟩], guards := [.containsIllTyped ds "s"] }
+
+/-- `d-clash-p`: a triple whose predicate contains an ill-typed literal of a datatype in `ds`. -/
+def dClashP (ds : List Xsd.DType) : ClashRule :=
+  { name := "d-clash-p", body := [⟨.var "s", .var "p", .var "o"⟩], guards := [.containsIllTyped ds "p"] }
+
+/-- `d-clash-o`: a triple whose object contains an ill-typed literal of a datatype in `ds`. -/
+def dClashO (ds : List Xsd.DType) : ClashRule :=
+  { name := "d-clash-o", body := [⟨.var "s", .var "p", .var "o"⟩], guards := [.containsIllTyped ds "o"] }
+
+-- @tg: implements:: [[openspec:inconsistency#Ill-typed literal clashes]]
+/-- The clash rules of ill-typed literals over `ds`, at any depth: `d-clash-s`, `d-clash-p` and
+`d-clash-o`. The datatypes are written in `DType` order, so the order of `ds` does not matter. -/
+def dClashRulesOver (ds : List Xsd.DType) : List ClashRule :=
+  let ds := Xsd.DType.canon ds
+  [dClashS ds, dClashP ds, dClashO ds]
+
+-- @tg: implements:: [[openspec:inconsistency#Ill-typed literal clashes]]
+/-- The clash rules over `ds` are sound in every interpretation where ill-typed literals of `ds`
+denote nothing:
+a triple with a term that does not denote is false. -/
+theorem dClashRulesOver_sound {C : SimpleInterp → Prop} {ds : List Xsd.DType}
+    (hC : ∀ I, C I → I.IllTypedNone ds) : ∀ r ∈ dClashRulesOver ds, r.SoundIn C := by
+  have hc : ∀ I, C I → I.IllTypedNone (Xsd.DType.canon ds) := fun I hI l hl =>
+    hC I hI l (by
+      simpa only [Literal.recognized, Xsd.DType.recognizes, List.any_eq, Xsd.DType.mem_canon] using hl)
+  intro r hr
+  simp only [dClashRulesOver, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl <;> intro I hI A σ hg hb <;>
+    obtain ⟨s, p, o, hs, hp, ho, -⟩ := hb _ (.head _) <;>
+    have hX := hc I hI
+  · simp only [TPat.apply, Pat.apply] at hs
+    rw [SimpleInterp.denote_illTyped hX A (hg _ (.head _))] at hs; cases hs
+  · simp only [TPat.apply, Pat.apply] at hp
+    rw [SimpleInterp.denote_illTyped hX A (hg _ (.head _))] at hp; cases hp
+  · simp only [TPat.apply, Pat.apply] at ho
+    rw [SimpleInterp.denote_illTyped hX A (hg _ (.head _))] at ho; cases ho
+
+/-- The clash rules over `ds` are sound under `XsdCore ds`. -/
+theorem dClashRulesOver_sound_core {ds : List Xsd.DType} :
+    ∀ r ∈ dClashRulesOver ds, r.SoundIn (XsdCore ds) :=
+  dClashRulesOver_sound fun _ h => h.illTypedNone
+
 end LeanRDF

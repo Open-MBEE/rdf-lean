@@ -85,7 +85,8 @@ def runRefutations : IO (List String × List String × Nat) := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (kind, name, regime, action, result) := (ws[0]!, ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    if skip.contains name then continue
+    -- countermodels are over D₀: tests with recognized datatypes wait for add-datatype-countermodels
+    if skip.contains name || (ws[5]?.getD "-") != "-" then continue
     let some r := regimeOf regime | continue
     let g ← graphOf action
     let q ← graphOf result
@@ -122,7 +123,8 @@ def continuedAgrees : IO Bool := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (name, regime, action, result) := (ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    if skip.contains name then continue
+    -- countermodels are over D₀: tests with recognized datatypes wait for add-datatype-countermodels
+    if skip.contains name || (ws[5]?.getD "-") != "-" then continue
     let some r := regimeOf regime | continue
     let g ← graphOf action
     let q ← graphOf result

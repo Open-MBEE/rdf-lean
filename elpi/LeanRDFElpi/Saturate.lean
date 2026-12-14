@@ -310,10 +310,22 @@ private def ttAlts (I : Intern) (args : Array Elpi.Term) : Elpi.LazyList (Array 
         else acc)
 
 /-- A guard table: the term has the flag. -/
-private def flagAlts (I : Intern) (flag : UInt8) (args : Array Elpi.Term) : Elpi.LazyList (Array Elpi.Term) :=
+private def flagAlts (I : Intern) (flag : UInt16) (args : Array Elpi.Term) : Elpi.LazyList (Array Elpi.Term) :=
   match natArg? args[0]! with
   | some x => if x < I.flags.size && (I.flags[x]! &&& flag) != 0 then .cons args (Thunk.mk fun _ => .nil) else .nil
   | none => .nil
+
+/-- `rdf.is-val X K`: the term `X` is a well-typed literal of the recognized datatype number
+`K` (`Guard.valueIn`). -/
+private def valAlts (I : Intern) (args : Array Elpi.Term) : Elpi.LazyList (Array Elpi.Term) :=
+  match natArg? args[0]!, natArg? args[1]! with
+  | some x, some k =>
+    match Xsd.DType.all[k]? with
+    | some d =>
+      if x < I.flags.size && (I.flags[x]! &&& flagVal d) != 0 then .cons args (Thunk.mk fun _ => .nil)
+      else .nil
+    | none => .nil
+  | _, _ => .nil
 
 /-- `rdf.has P`: some fact has the predicate `P`. -/
 private def hasAlts (ix : FactIndex) (args : Array Elpi.Term) : Elpi.LazyList (Array Elpi.Term) :=
@@ -330,7 +342,8 @@ def builtinSigs : List (String × String) :=
    ("rdf.is-cmp", "pred rdf.is-cmp i:int."),
    ("rdf.is-str", "pred rdf.is-str i:int."),
    ("rdf.is-lang", "pred rdf.is-lang i:int."),
-   ("rdf.is-dirlang", "pred rdf.is-dirlang i:int.")]
+   ("rdf.is-dirlang", "pred rdf.is-dirlang i:int."),
+   ("rdf.is-val", "pred rdf.is-val i:int, i:int.")]
 
 private def mkBuiltin (name : String) (modes : Array Elpi.Mode)
     (f : Array Elpi.Term → Elpi.LazyList (Array Elpi.Term)) : Elpi.Builtin Id :=
@@ -350,7 +363,8 @@ private def roundBuiltins (c : Closure) (d : Delta) : List (Elpi.Builtin Id) :=
    mkBuiltin "rdf.is-cmp" i1 (flagAlts c.intern flagCmp),
    mkBuiltin "rdf.is-str" i1 (flagAlts c.intern flagStr),
    mkBuiltin "rdf.is-lang" i1 (flagAlts c.intern flagLang),
-   mkBuiltin "rdf.is-dirlang" i1 (flagAlts c.intern flagDirLang)]
+   mkBuiltin "rdf.is-dirlang" i1 (flagAlts c.intern flagDirLang),
+   mkBuiltin "rdf.is-val" #[.i, .i] (valAlts c.intern)]
 
 /-! ## The program -/
 

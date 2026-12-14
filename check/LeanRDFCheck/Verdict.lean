@@ -103,7 +103,19 @@ structure Report where
   sorts : Option Nat := none
   /-- Under `owl` and `el`: the list lengths of the data over the caps, which have no rule. -/
   skipped : Option String := none
+  /-- The recognized datatypes of a check with `--datatypes`. -/
+  datatypes : Option (List Xsd.DType) := none
   deriving Inhabited
+
+/-- The theorem the verdict stands for, if any. -/
+def Report.theoremName (r : Report) : Option String :=
+  match r.verdict, r.regime, r.datatypes with
+  | .proven, some rg, none => some rg.theoremName
+  | .proven, some rg, some _ => some rg.theoremNameOver
+  | .inconsistent, some rg, none => some rg.clashTheoremName
+  | .inconsistent, some rg, some _ => some rg.clashTheoremNameOver
+  | .refuted, some rg, _ => rg.countermodel?.map (·.theoremName)
+  | _, _, _ => none
 
 -- @tg: implements:: [[openspec:certificate-check#JSON verdict]]
 /-- The report as one JSON object. -/
@@ -113,12 +125,10 @@ def Report.toJson (r : Report) : Json :=
   Json.mkObj <|
     [("verdict", Json.str r.verdict.name), ("exit", Lean.toJson r.verdict.exitCode.toNat)]
     ++ opt "regime" (r.regime.map (Json.str ·.name))
-    ++ opt "theorem" (match r.verdict with
-        | .proven => r.regime.map (Json.str ·.theoremName)
-        | .inconsistent => r.regime.map (Json.str ·.clashTheoremName)
-        | .refuted => (r.regime.bind (·.countermodel?)).map (Json.str ·.theoremName)
-        | _ => none)
+    ++ opt "theorem" (r.theoremName.map Json.str)
     ++ (if r.verdict == .refuted then [("datatypes", Json.str datatypesNote)] else [])
+    ++ (if r.verdict != .refuted then opt "datatypes" (r.datatypes.map (Json.str ∘ datatypesNoteOver))
+        else [])
     ++ opt "sorts" (r.sorts.map Lean.toJson)
     ++ opt "clash" (r.clash.map Json.str)
     ++ opt "dataTriples" (r.dataTriples.map Lean.toJson)
@@ -164,8 +174,18 @@ def Report.toText (r : Report) : String := Id.run do
   if let some k := r.skipped then out := out ++ s!"List rules: {k}\n"
   match r.verdict, r.regime with
   | .proven, some rg =>
-    out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name}: by {rg.theoremName}, the data {rg.entailsName} the query."
+    match r.datatypes with
+    | none =>
+      out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name}: by {rg.theoremName}, the data {rg.entailsName} the query."
+    | some ds =>
+      out := out ++ s!"Verdict: PROVEN. The verified checker accepted the certificate under {rg.name} modulo the values of {datatypesText ds}, with {datatypesNoteOver ds}: by {rg.theoremNameOver}, the data {rg.entailsNameOver} [{datatypesText ds}] the query."
   | .inconsistent, some rg =>
+    if let some ds := r.datatypes then
+      out := out ++ s!"Clash: {r.clash.getD ""}\n"
+      let model := match rg with
+        | .simple => "interpretation" | .rdf => "RDF model" | _ => "RDFS model"
+      out := out ++ s!"Verdict: INCONSISTENT. The verified checker accepted the clash certificate under {rg.name}, with {datatypesNoteOver ds}: by {rg.clashTheoremNameOver}, the data has no {model} recognizing {datatypesText ds}, so every query follows from it."
+      return out
     out := out ++ s!"Clash: {r.clash.getD ""}\n"
     let model := if rg == .rdfs then "RDFS model" else "OWL model"
     out := out ++ s!"Verdict: INCONSISTENT. The verified checker accepted the clash certificate under {rg.name}: by {rg.clashTheoremName}, the data has no {model}, so every query follows from it."

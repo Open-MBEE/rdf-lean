@@ -41,13 +41,20 @@ def Pat.render : Pat → String
 /-- A triple pattern. -/
 def TPat.render (t : TPat) : String := t.s.render ++ " " ++ t.p.render ++ " " ++ t.o.render
 
-/-- A guard. -/
+-- @tg: implements:: [[openspec:rdfs-entailment#Value guards]]
+/-- A guard. The five guards of the base rule lists render as before the value guards were
+added, so `rulesDigest` of `rdfsRules`, `rdfRules` and `owlRules` keeps its value; the datatype
+IRIs of a value guard are written in N-Triples syntax. -/
 def Guard.render : Guard → String
   | .containerMembership v => "containerMembership(?" ++ v ++ ")"
   | .stringLiteral v => "stringLiteral(?" ++ v ++ ")"
   | .langLiteral v => "langLiteral(?" ++ v ++ ")"
   | .dirLangLiteral v => "dirLangLiteral(?" ++ v ++ ")"
   | .illTypedString v => "illTypedString(?" ++ v ++ ")"
+  | .valueIn v d => "valueIn(?" ++ v ++ ", " ++ (Term.iri d.iri).toNTriples ++ ")"
+  | .containsIllTyped ds v =>
+    "containsIllTyped(" ++ ", ".intercalate (ds.map fun d => (Term.iri d.iri).toNTriples) ++
+      (if ds.isEmpty then "" else ", ") ++ "?" ++ v ++ ")"
 
 /-- A rule as one line: name, body patterns, head, guards. -/
 def Rule.render (r : Rule) : String :=

@@ -133,13 +133,16 @@ The ten static EL rules handle two and three members, and `elListRules g` the ot
 
 ## Datatype rules see asserted positions only
 
-The GrdfD1 rules type a literal that is the object of a triple; a literal inside a triple term, or in subject or predicate position, is not typed.
+In the default `rdf` and `rdfs` regimes, the GrdfD1 rules type a literal that is the object of a triple; a literal inside a triple term, or in subject or predicate position, is not typed.
 
 RDF 1.2 Semantics §8.1.1 states rdfD1 for a literal that *appears* in a triple, triple terms included. Soundness is unaffected, since every typing the rules derive is entailed; the rule set is only less complete. The decision procedure's fragment conditions D2 (no triple terms) and D6 (literals asserted as objects) exclude the inputs where this matters ([[simplifications#Entailment decided only on a fragment]]).
+
+Since `add-datatype-rules`, the `Over` rule lists narrow it: `rdfsRulesOver ds`, for every `ds` including `[]`, types literals in subject position and at any depth inside propositions, and `rdfRulesOver ds` types literals of `ds` in subject and object position. `rdfsRules` and `rdfRules` keep it, so their digests do not change; a literal in predicate position, and under RDF a literal inside a triple term, is still not typed.
 
 - source:: RDF 1.2 Semantics §8.1.1
 - impact:: incompleteness
 - deviates_from:: [[constraints#RDF 1.2 entailment patterns]]
+- explained_by:: [[decisions#rdfsRules stays frozen]]
 
 ## Canonical labels for blank nodes in triple terms
 

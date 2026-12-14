@@ -136,4 +136,11 @@ rule of the list. -/
   | .arr p => p.size == rules.length
   | _ => false
 
+-- @tg: verifies:: [[openspec:rdfs-entailment#Datatype typing in every position#The base rule lists and their digests are unchanged]] {level: unit}
+/- The rules digest of `owlRules` is the one bound in the recorded `owl` envelopes
+(`examples/inconsistency/cats-clash.json`, `examples/write-gate/tom-clash.json`,
+`check/CheckTests/data/cats-clash*.json`): the value guards of `add-datatype-rules` change no
+rule of `rdfsRules`, nor the rendering of a base guard. -/
+#guard rulesDigest owlRules == "sha256:17ee17baece622f8d5edde46606d4d8fa9916adcad803901df155ad31c41d07e"
+
 end LeanRDF.Owl.Tests.Rules

@@ -7,7 +7,8 @@ Elpi `rdf.step` clauses generated from Lean `Rule` values, so the proven rule li
 source of rules. A rule with `k` premises gives `k` clauses (semi-naive evaluation): clause `i`
 takes premise `i` from the triples of the last round (`rdf.delta`) and the others from every
 triple known so far (`rdf.known`). Guards are table lookups (`rdf.is-cmp`, `rdf.is-str`,
-`rdf.is-lang`, `rdf.is-dirlang`). Each clause first tests that some fact has each constant
+`rdf.is-lang`, `rdf.is-dirlang`, and `rdf.is-val X K` for `valueIn` with the datatype number
+`K`, from flags computed when a literal is interned). Each clause first tests that some fact has each constant
 predicate of its known premises (`rdf.has`), which only prunes clauses that cannot match.
 
 Terms are interned (`Intern`): a rule constant is an Elpi `int`. A triple-term pattern in a body
@@ -129,8 +130,10 @@ private def guardGoal : Guard → StateM CState (String × Option String)
   | .stringLiteral v => do let x ← varOf v; return (s!"rdf.is-str {x}", some x)
   | .langLiteral v => do let x ← varOf v; return (s!"rdf.is-lang {x}", some x)
   | .dirLangLiteral v => do let x ← varOf v; return (s!"rdf.is-dirlang {x}", some x)
-  -- Only clash rules use this guard, and clash rules are matched in Lean, not in Elpi.
+  | .valueIn v d => do let x ← varOf v; return (s!"rdf.is-val {x} {dtypeIndex d}", some x)
+  -- Only clash rules use these guards, and clash rules are matched in Lean, not in Elpi.
   | .illTypedString _ => return ("fail", none)
+  | .containsIllTyped _ _ => return ("fail", none)
 
 /-- Is a position bound, given the bound Elpi variables? -/
 private def boundPos (bound : List String) : CPos → Bool

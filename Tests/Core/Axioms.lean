@@ -99,3 +99,42 @@ the axioms of a theorem change. -/
 /-- info: 'LeanRDF.Graph.RDFSEntailsOver.mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Graph.RDFSEntailsOver.mono
+
+/-! The value guards, the rule lists over recognized datatypes, checking modulo values and the
+clashes of ill-typed literals (`add-datatype-rules`). -/
+
+/-- info: 'LeanRDF.Guard.check_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Guard.check_sound
+
+/-- info: 'LeanRDF.rdfRulesOver_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.rdfRulesOver_sound
+
+/-- info: 'LeanRDF.rdfsRulesOver_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.rdfsRulesOver_sound
+
+/-- info: 'LeanRDF.Cert.checkQueryOver_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkQueryOver_sound
+
+/-- info: 'LeanRDF.Cert.checkQueryOver_sound_rdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkQueryOver_sound_rdf
+
+/-- info: 'LeanRDF.Cert.checkQueryOver_sound_d' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkQueryOver_sound_d
+
+/-- info: 'LeanRDF.Cert.checkClash_sound_over_d' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkClash_sound_over_d
+
+/-- info: 'LeanRDF.Cert.checkClash_sound_over_rdf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkClash_sound_over_rdf
+
+/-- info: 'LeanRDF.Cert.checkClash_sound_over_rdfs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkClash_sound_over_rdfs

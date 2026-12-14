@@ -9,6 +9,7 @@ import BridgeTests.OxiliteOwl
 import BridgeTests.Classify
 import BridgeTests.CustomRule
 import BridgeTests.Rdf12Semantics
+import BridgeTests.Datatypes
 import BridgeTests.Clash
 import BridgeTests.OwlInconsistency
 import BridgeTests.Countermodel

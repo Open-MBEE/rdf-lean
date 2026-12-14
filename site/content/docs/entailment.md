@@ -93,4 +93,21 @@ For a literal whose datatype is in `ds`, `Literal.dvalue?` computes its value wi
 | `Literal.vcanon ds`, `Graph.vnorm ds` | the canonical literal of a value, applied to every literal of a graph, inside triple terms too |
 | `XsdInterp.satisfies_vnorm` | `I.Satisfies (g.vnorm ds) ↔ I.Satisfies g` |
 
-The base relations do not change: a theorem about `RDFSEntails` is still about D₀. No rule or checker uses the `Over` relations yet. `Tests/Semantics/XsdModel.lean` builds an RDFS `XsdInterp` over all five datatypes and proves that `"1"^^xsd:integer` does not entail `"2"^^xsd:integer`.
+The base relations do not change: a theorem about `RDFSEntails` is still about D₀. `Tests/Semantics/XsdModel.lean` builds an RDFS `XsdInterp` over all five datatypes and proves that `"1"^^xsd:integer` does not entail `"2"^^xsd:integer`.
+
+### Rules over recognized datatypes
+
+Two guards test values. `valueIn ?l d` holds for a well-typed literal of `d`: its datatype is `d` and its lexical form has a value. `containsIllTyped ds ?v` holds when a literal of a datatype in `ds` with no value occurs in the term, at any depth inside triple terms. Each `Over` relation has its own rule list:
+
+| Rule list | Contents | Sound in |
+|---|---|---|
+| `rdfRulesOver ds` | `rdfRules`, then `GrdfD1-value-<d>` for each `d ∈ ds` in object and subject position, and `GrdfD1-decimal-of-integer` when `xsd:integer` and `xsd:decimal` are both in `ds` | `RDFXsdCore ds` (`rdfRulesOver_sound`) |
+| `rdfsRulesOver ds` | `rdfsRules`, GrdfD1 for `xsd:string`, `rdf:langString` and `rdf:dirLangString` in subject position and inside propositions, the rules of `rdfRulesOver ds` beyond `rdfRules` and their forms inside propositions, and `d rdf:type rdfs:Datatype` for each `d ∈ ds` | `RDFSXsdCore ds` (`rdfsRulesOver_sound`) |
+
+Under RDFS every denoting triple term is typed `rdfs:Proposition` by the Grdfs14 rules, so the inside-proposition forms type a literal at any depth: `ex:r rdf:reifies <<( ex:a ex:p "x"@en )>>` gives `"x"@en rdf:type rdf:langString` under `rdfsRulesOver []`, by `Grdfs14-o` and `GrdfD1-langString-in-o`. The rule lists depend only on the set `ds`. A decimal literal with an integer value, such as `"1.0"^^xsd:decimal`, is not typed `xsd:integer`.
+
+`rdfsRules` and `rdfRules` do not change, and neither do their rules digests, so every recorded certificate keeps its verdict. The default `rdf` and `rdfs` regimes still type a literal only where it is asserted (see the simplification *Datatype rules see asserted positions only*).
+
+A certificate over `ds` is checked modulo values: `checkQueryOver ds rules g q c` is `checkQuery rules (g.vnorm ds) (q.vnorm ds) c`, so its fact nodes may show `"42"^^xsd:integer` where the data says `"042"^^xsd:integer`. `checkQueryOver_sound`, `checkQueryOver_sound_rdf` and `checkQueryOver_sound_d` give `RDFSEntailsOver`, `RDFEntailsOver` and `DEntailsOver` of `g` and `q` themselves.
+
+An ill-typed literal of a datatype in `ds` denotes nothing, and neither does a triple term that contains one. The clash rules `d-clash-s`, `d-clash-p` and `d-clash-o` (`dClashRulesOver ds`) find a triple with such a term in subject, predicate or object position. `checkClash_sound_over_d`, `checkClash_sound_over_rdf` and `checkClash_sound_over_rdfs` (the last with `rdfsClashRules ++ dClashRulesOver ds`) prove that no interpretation of the regime recognizing `ds` satisfies the graph. With them the W3C tests `opaque-literal` (D-entailment over `{xsd:integer}`) and `malformed-literal` (inconsistent under RDF over `{xsd:integer}`) run.

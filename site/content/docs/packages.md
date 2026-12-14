@@ -1,7 +1,7 @@
 ---
 title: Packages and installation
 order: 2
-summary: The eight Lake packages, what each one contains and requires, and how to depend on them from your own project.
+summary: The twelve Lake packages, what each one contains and requires, and how to depend on them from your own project.
 ---
 # Packages and installation
 
@@ -19,8 +19,10 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | `leanrdf-policy` | `policy/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-check`, `leanrdf-decide` | policy decisions for tool calls: the `pol:` vocabulary with value classes, the policy shapes, `decide` with `decide_permit_sound`, `decide_deny_sound`, `permit_consistent` and `decide_inconsistent_sound`, `decideAuto` with `decideAuto_total`, and `leanrdf-policy`; no Elpi |
 | `leanrdf-gate` | `gate/` | `leanrdf`, `leanrdf-shacl`, `leanrdf-statements`, `leanrdf-check` | the write gate: deltas and manifests, `admit` with `admit_conforms`, `admit_derived`, `admit_consistent` and `reject_sound`, record emission with provenance, and `leanrdf-gate`; no search |
 | `leanrdf-elpi` | `elpi/` | `leanrdf`, `leanrdf-owl`, `leanrdf-statements`, lean-elpi v0.3.3 | Elpi saturation from the proven rules, certificates from closures (with citations over statement graphs, `memCertificate`), `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify` |
+| `leanrdf-fuzz` | `fuzz/` | `leanrdf`, `leanrdf-sparql`, `leanrdf-check` | seeded differential fuzzing of the parsers against oxilite and certificate mutation testing (`leanrdf-fuzz`); a test tool, not a dependency for users |
+| `leanrdf-trust` | `trust/` | every package except `leanrdf-elpi`, `leanrdf-fuzz` and `leanrdf-policy` | the trust-base manifest (`leanrdf-trust manifest`): main theorems with their axioms, `native_decide` dependencies and source digests; a release tool |
 
-All packages use Lean 4.37.0-rc1, are version 0.8.0 and are licensed MIT OR Apache-2.0.
+All packages use Lean 4.37.0-rc1, are version 0.9.0 and are licensed MIT OR Apache-2.0.
 
 ## Depending on LeanRDF
 
@@ -42,7 +44,7 @@ require «leanrdf-policy» from git "https://github.com/Volland/rdf-lean" @ "mai
 require «leanrdf-elpi» from git "https://github.com/Volland/rdf-lean" @ "main" / "elpi"
 ```
 
-Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. A project on Lean 4.36.0 keeps its toolchain with `lake update --keep-toolchain`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, `v0.6.0` added `leanrdf-gate`, `v0.6.1` made the core, OWL and SHACL libraries Lean modules and added skolemization, `v0.7.0` added OWL 2 RL property chains and exposed the OWL rule definitions to importing packages, `v0.8.0` added certified memory: certificates that cite statement records, checked in a view, with retraction impact, and `v0.9.0` added `leanrdf-policy`: certified decisions for agents' tool calls.
+Use the same `lean-toolchain` as LeanRDF (`leanprover/lean4:v4.37.0-rc1`), then run `lake update` and `lake build`. A project on Lean 4.36.0 keeps its toolchain with `lake update --keep-toolchain`. Pin a commit hash instead of `main` for reproducible builds. The tag `v0.1.0` marks the first release, which had the core and Elpi packages only; `v0.2.0` moved every package to RDF 1.2, `v0.3.0` added `leanrdf-statements`, `v0.3.1` aligned it with tiramemsu, `v0.4.0` added `leanrdf-check` and certificate envelopes, `v0.5.0` added clash certificates and countermodels, `v0.5.0-lean4.37.0-rc1` is the same release on Lean 4.37.0-rc1, `v0.6.0` added `leanrdf-gate`, `v0.6.1` made the core, OWL and SHACL libraries Lean modules and added skolemization, `v0.7.0` added OWL 2 RL property chains and exposed the OWL rule definitions to importing packages, `v0.8.0` added certified memory: certificates that cite statement records, checked in a view, with retraction impact, and `v0.9.0` added `leanrdf-policy`, certified decisions for agents' tool calls, together with the ontology and verification track: datatypes, OWL list rules and full conditions, `leanrdf-decide`, RDF/XML, recursive SHACL, `leanrdf-trust` and `leanrdf-fuzz`.
 
 ## Imports
 

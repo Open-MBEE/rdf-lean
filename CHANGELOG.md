@@ -2,7 +2,7 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## 0.9.0 — unreleased
+## 0.9.0 — 2026-12-14
 
 Policy decisions (F9, `add-policy-decisions`): an agent's tool call is decided against an ODRL-style policy base, and PERMIT, DENY and INCONSISTENT are each a theorem about the decision graph. The release also carries the ontology and verification track: lexical checks, triple-term sorts, an RDFS decision procedure, RDF/XML, SPARQL datasets, differential testing against oxilite, a smaller trusted base with a trust manifest, RDFC-1.0 canonicity, recursive SHACL, the full OWL 2 conditions, list rules of every length, and D-entailment with datatype rules, countermodels and value comparisons. Every package is at version 0.9.0.
 
@@ -44,7 +44,7 @@ Policy decisions (F9, `add-policy-decisions`): an agent's tool call is decided a
 - **SPARQL keywords are read by the longest match** (SPARQL 1.1 §19.8, note 3): a keyword needs no white space before another keyword or a number, so `FROMNAMED<g>` is `FROM NAMED <g>` and `LIMIT1` is `LIMIT 1`; a prefixed name or a longer keyword still wins. Found by the weekly differential run against oxilite (seed 202651).
 
 
-## 0.8.0 — unreleased
+## 0.8.0 — 2026-12-13
 
 Certified memory (F7, `add-proof-carrying-memory`): certificates that cite tiramemsu statement records, checked in a view of the store, with exact retraction impact. Every package is at version 0.8.0.
 

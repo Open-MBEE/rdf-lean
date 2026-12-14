@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 implemented for v0.8.0 (`add-proof-carrying-memory`); F9 implemented for v0.9.0 (`add-policy-decisions`); the ontology and verification track (§8) proposed on 2026-12-12.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -190,7 +190,7 @@ Each line is one OpenSpec change (two for v0.5), following the project's existin
 
 ## 8. Ontology and verification track (2026-12-12)
 
-The agentic features above sit on a semantic core with known limits, each recorded in [`tg.md/simplifications.md`](../tg.md/simplifications.md). This track improves that core. The O items concern modelling and semantics; the V items concern the trusted base and assurance. Each item is one OpenSpec change under `openspec/changes/`. None of them carries a release: releases after v0.9.0 bundle whichever changes are archived.
+The agentic features above sit on a semantic core with known limits, each recorded in [`tg.md/simplifications.md`](../tg.md/simplifications.md). This track improves that core. The O items concern modelling and semantics; the V items concern the trusted base and assurance. Each item is one OpenSpec change under `openspec/changes/`. All sixteen were archived on 2026-12-14 and released together in v0.9.0; later releases bundle whichever changes are archived.
 
 | ID | Change | What it closes | Roadmap link |
 |---|---|---|---|

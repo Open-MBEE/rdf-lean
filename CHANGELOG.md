@@ -2,9 +2,9 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.11.0 — 2026-12-14
 
-Domain rules as declared axioms (F14, `add-domain-rules`). Without `--axioms` nothing changes: every rules digest is unchanged, and 0.10.0 certificates are accepted as before.
+Domain rules as declared axioms (F14, `add-domain-rules`). Every package is at version 0.11.0. Without `--axioms` nothing changes: every rules digest is unchanged, and 0.10.0 certificates are accepted as before.
 
 ### Added
 

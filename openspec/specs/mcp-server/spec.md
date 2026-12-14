@@ -59,7 +59,7 @@ The server SHALL read JSON-RPC 2.0 messages, one per line, and write each answer
 - **THEN** the eight tools are listed, in that order, each with an `inputSchema` of type `object` with `additionalProperties` false, and each description contains "`unknown` never means `refuted`"
 
 ### Requirement: Argument mapping
-A `tools/call` SHALL map each argument to the flag of the tool's command line (paths relative to the server's working directory, arrays of certificates or prefixes to repeated flags or positional arguments, datatypes joined by commas), add `--json`, and call the command line's `run` in-process. An unknown tool, a missing required argument, an argument the tool does not have and a value of the wrong type SHALL be answered with error -32602, without running anything.
+A `tools/call` SHALL map each argument to the flag of the tool's command line (paths relative to the server's working directory, arrays of certificates or prefixes to repeated flags or positional arguments, datatypes joined by commas, `axioms` to `--axioms`), add `--json`, and call the command line's `run` in-process. An unknown tool, a missing required argument, an argument the tool does not have and a value of the wrong type SHALL be answered with error -32602, without running anything.
 
 #### Scenario: Arguments become flags
 - **WHEN** `gate` is called with `clash` `["a.json", "b.json"]` and `tx` 9
@@ -68,6 +68,10 @@ A `tools/call` SHALL map each argument to the flag of the tool's command line (p
 #### Scenario: Bad arguments are invalid params
 - **WHEN** `tools/call` names an unknown tool, omits a required argument, passes an argument the tool does not have, or passes a string where a number is expected
 - **THEN** each answer is an error with code -32602
+
+#### Scenario: Axioms become a flag
+- **WHEN** `entail` is called with `axioms` `"r.n3"`
+- **THEN** the command line has `--axioms r.n3` before `--json`
 
 ### Requirement: Tool results
 The result of a `tools/call` SHALL be the command line's JSON output unchanged: as the text of one `text` content item, and as `structuredContent`. `isError` SHALL be true exactly when the exit code is 3 (`input-error`). Every other verdict (`proven`, `unknown`, `rejected`, `inconsistent`, `refuted`, and the policy decisions permit, deny and not decided) SHALL be a normal result. The server SHALL add no verdict, theorem or claim of its own.

@@ -474,4 +474,4 @@ F14: domain rules as declared axioms. Users write Horn rules in an N3 subset, an
 
 Capability `domain-rules`, with changes to `certificate-check`, `entailment-decision`, `policy-decisions`, `mcp-server` and `distribution`. Depends on [[changes#add-policy-decisions]], [[changes#add-mcp-server]] and [[changes#add-distribution]]. Implemented on `feat/add-domain-rules`: entailment under domain rules and its checkers in `LeanRDF/` and `check/`, `--axioms` for `leanrdf-check`, `leanrdf-decide`, `leanrdf-policy decide` and `leanrdf-datalog`, the `axioms` argument of the MCP tools and the wrappers, and `examples/domain-rules/`. See [[decisions#Domain rules are trusted axioms]], [[decisions#N3 subset for domain rules]], [[decisions#Countermodels check domain rules over sorts]] and [[simplifications#An N3 subset for domain rules]].
 
-- status:: proposed
+- status:: archived

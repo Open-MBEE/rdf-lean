@@ -101,7 +101,7 @@ A decision procedure for simple, RDF and RDFS entailment in the fragment: satura
 - **THEN** none gives `unknown`
 
 ### Requirement: Decision command line
-`leanrdf-decide --data D --query Q [--rules simple|rdf|rdfs] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N]` SHALL run `decideEntailment` and exit with the existing verdict codes: 0 proven, 1 unknown, 3 input error, 4 inconsistent, 5 refuted. The report SHALL name the theorem, say whether the input is in the fragment, and tell `resource limit` from `outside the fragment` for `unknown`. Evidence files SHALL be checkable by `leanrdf-check`.
+`leanrdf-decide --data D --query Q [--rules simple|rdf|rdfs] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N] [--axioms R]` SHALL run `decideEntailment` and exit with the existing verdict codes: 0 proven, 1 unknown, 3 input error, 4 inconsistent, 5 refuted. The report SHALL name the theorem, say whether the input is in the fragment, and tell `resource limit` from `outside the fragment` for `unknown`. Evidence files SHALL be checkable by `leanrdf-check`.
 
 #### Scenario: JSON for a refutation
 - **WHEN** the pet ontology and `ex:tom rdf:type ex:Dog` are decided with `--json`
@@ -114,6 +114,10 @@ A decision procedure for simple, RDF and RDFS entailment in the fragment: satura
 #### Scenario: A limit is not a verdict
 - **WHEN** a query whose search needs more assignments than `--max-assignments` is decided
 - **THEN** it exits 1 with the reason `resource limit`, and the report says whether the input is in the fragment
+
+#### Scenario: Axioms change the theorem
+- **WHEN** a query is proven with `--axioms rules.n3 --json`
+- **THEN** the output names `checkQuery_sound_under` and lists the axioms, and the fragment is not claimed
 
 ### Requirement: Decision conformance
 The W3C RDF 1.2 semantics tests of the simple, RDF and RDFS regimes SHALL be decided from the vendored suite. Tests listed in the suite's `expected-not-run.txt`, which need a recognized datatype outside `D`, SHALL not be run. Every test in the fragment SHALL give `proven` for a positive test and `refuted` for a negative one. No test SHALL give `proven` for a negative test or `refuted` for a positive one. The driver SHALL print the number of tests in the fragment.

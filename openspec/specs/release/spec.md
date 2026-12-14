@@ -123,3 +123,10 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.10.0 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.10.0` is listed with its notes and its tarballs, after `v0.9.0`
+
+### Requirement: Domain rules release
+`v0.11.0` SHALL be tagged on `main` after `add-domain-rules` is archived, and published as a GitHub release whose notes list the rule syntax, entailment under domain rules and its theorems, the envelope's axioms, `--axioms` in the command lines, the MCP tools and the wrappers, what the version proves and what it trusts. The release workflow SHALL attach the Linux and macOS tarballs and `SHA256SUMS` to it.
+
+#### Scenario: Release v0.11.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.11.0` is listed with its notes and its tarballs, after `v0.10.0`

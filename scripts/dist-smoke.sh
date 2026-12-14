@@ -38,7 +38,8 @@ expect() {  # expect CODE VERDICT CMD...: the exit code and the "verdict" of the
 B="$DIR/bin"
 for exe in "$B"/*; do
   # every executable starts and answers a usage error or its help without a toolchain
-  set +e; run "$exe" --help >/dev/null 2>&1; code=$?; set -e
+  # (leanrdf-mcp serves standard input until its end)
+  set +e; run "$exe" --help </dev/null >/dev/null 2>&1; code=$?; set -e
   [ "$code" -le 3 ] || { echo "smoke: $exe --help exited $code" >&2; exit 1; }
 done
 expect 0 proven "$B/leanrdf-check" --data data/university.nt --query data/query-kurt-person.nt --cert data/kurt-person.json --json

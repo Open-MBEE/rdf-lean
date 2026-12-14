@@ -158,4 +158,24 @@ theorem checkRegimeClash_sound {r : Regime} {g : Graph} {c : Certificate}
   | simple => trivial
   | rdf => trivial
 
+/-! ## The full OWL conditions -/
+
+-- @tg: implements:: [[openspec:certificate-check#Full OWL entailment from OWL verdicts]]
+/-- An accepted certificate under `owl` or `el` proves entailment under the full OWL 2
+RDF-Based conditions (relative to the recognized datatypes). -/
+theorem checkRegime_owl_full {r : Regime} {g q : Graph} {c : Certificate}
+    (hr : r = .owl ∨ r = .el) (h : checkRegime r g q c = .ok ()) : g.OWLFullEntails q := by
+  have he := checkRegime_sound h
+  rcases hr with rfl | rfl <;> exact Graph.OWLEntails.toFull he
+
+-- @tg: implements:: [[openspec:certificate-check#Full OWL entailment from OWL verdicts]]
+/-- An accepted clash certificate under `owl` or `el` proves that no interpretation of the full
+OWL 2 RDF-Based conditions satisfies the data. -/
+theorem checkRegimeClash_owl_full {r : Regime} {g : Graph} {c : Certificate}
+    (hr : r = .owl ∨ r = .el) (h : checkRegimeClash r g c = .ok ()) :
+    ¬ ∃ I : DInterp, I.IsOWLFull ∧ I.Satisfies g := by
+  have hi := checkRegimeClash_sound h
+  rintro ⟨I, hI, hg⟩
+  rcases hr with rfl | rfl <;> exact hi ⟨I, hI.toIsOWL, hg⟩
+
 end LeanRDF.Check

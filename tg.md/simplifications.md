@@ -26,6 +26,8 @@ Other datatypes are unrecognized, so their literals are interpreted only through
 
 The one D-clash over these datatypes, an `xsd:string` literal outside the lexical space, is the clash rule `dClashString` since [[changes#add-inconsistency-certificates]]. Since [[changes#tighten-lexical-checks]], `DInterp` defines `strVal` exactly on that lexical space, so the RDFS clash theorem needs no extra assumption ([[decisions#Ill-typed strings in every D-interpretation]]).
 
+It also binds `OWLCondsFull` ([[simplifications#OWL 2 full conditions relative to LeanRDF's datatypes]]).
+
 Since `add-xsd-values`, `LeanRDF.Xsd` computes XSD values for queries and validation (`Literal.value?`, `XsdValue.compare?`), but entailment still does not use them: `"01"^^xsd:integer` and `"1"^^xsd:integer` are different terms to every rule and interpretation. The decision procedure's fragment condition D8 (the classes of the three datatypes hold only their literals) keeps the canonical countermodel within these value spaces ([[simplifications#Entailment decided only on a fragment]]).
 
 - source:: RDF 1.2 Semantics §7 and §8
@@ -60,11 +62,23 @@ The semantics keeps the infinite `∀ n` conditions; only the derivation side is
 
 `OWLConds` transcribes only the conditions the included rules need, and for some "iff" conditions only rule-shaped consequences of their reverse direction.
 
-Omitted are the conditions on vocabulary no included rule or clash rule uses (lists, unions, keys, datatypes, and every cardinality other than zero and one) and, for `rdfs:domain`, `rdfs:range`, `rdfs:subPropertyOf` and `owl:equivalentProperty`, the extensional reverse directions. Every field is a consequence of the full semantics, so more interpretations qualify and every soundness theorem holds for full OWL 2 RDF-Based entailment.
+Omitted are the conditions on vocabulary no included rule or clash rule uses (lists, unions, keys, datatypes, and every cardinality other than zero and one) and, for `rdfs:domain`, `rdfs:range`, `rdfs:subPropertyOf` and `owl:equivalentProperty`, the extensional reverse directions. Every field is a consequence of the full semantics, so more interpretations qualify and every soundness theorem holds for full OWL 2 RDF-Based entailment. This is now the theorem `OWLCondsFull.toOWLConds`, whose proof found `avf` too strong outside `IR` ([[decisions#The full conditions imply the rule conditions]]).
 
 - source:: OWL 2 RDF-Based Semantics §5
 - impact:: soundness-neutral
 - deviates_from:: [[constraints#OWL 2 RDF-Based Semantics]]
+
+## OWL 2 full conditions relative to LeanRDF's datatypes
+
+`OWLCondsFull` reads the datatype side of OWL 2 RDF-Based Semantics over D₀ and canonical literals only; §5.7 and the datatype map of Definition 4.1 are not transcribed.
+
+OWL refutations, once a checker exists, are relative to D₀ = `{xsd:string, rdf:langString, rdf:dirLangString}` and the canonical literals of `xsd:nonNegativeInteger` and `"true"^^xsd:boolean`. The field `numbers` is an assumption standing in for Definition 4.1, and non-canonical numerals (`"02"^^xsd:nonNegativeInteger`) are not read as numbers. The rows with `owl:onProperties` are read for a single property. Positive results are unaffected.
+
+- source:: OWL 2 RDF-Based Semantics Definition 4.1 and §5.7
+- impact:: scope
+- deviates_from:: [[constraints#OWL 2 RDF-Based Semantics]]
+- deviates_from:: [[constraints#XSD datatypes]]
+- explained_by:: [[decisions#Full conditions relative to the recognized datatypes]]
 
 ## OWL 2 RL without list rules
 

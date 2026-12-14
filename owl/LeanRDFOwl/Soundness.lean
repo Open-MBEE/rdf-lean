@@ -274,7 +274,7 @@ theorem clsAvf_sound : clsAvf.SoundIn OWLCore := by
   obtain ⟨u, x'', hu, hx'', ht⟩ := holds_iri (hb _ b2)
   obtain ⟨u', p', v, hu', hp', hv, h⟩ := holds_any (hb _ b3)
   cases same hx hx'; cases same hx hx''; cases same hp hp'; cases same hu hu'
-  exact Holds.intro I hv rfl hy ((hI.2.avf _ _ _ ha ho u).1 ht v h)
+  exact Holds.intro I hv rfl hy ((hI.2.avf _ _ _ ha ho u (I.IEXT_wt _ _ _ ht).2.1).1 ht v h)
 
 theorem clsHv1_sound : clsHv1.SoundIn OWLCore := by
   intro I hI A σ _ hb
@@ -515,8 +515,8 @@ theorem scmAvf1_sound : scmAvf1.SoundIn OWLCore := by
   cases same hc1 hc1'; cases same hc2 hc2'; cases same hp hp'; cases same hy1 hy1'; cases same hy2 hy2'
   exact Holds.intro I hc1 rfl hc2 (hI.2.subClass_of _ _ (hI.2.restriction_class _ _ ho1)
     (hI.2.restriction_class _ _ ho2) fun x hx =>
-      (hI.2.avf _ _ _ ha2 ho2 x).2 fun z hxz =>
-        hI.1.subClass_ext _ _ hsub z ((hI.2.avf _ _ _ ha1 ho1 x).1 hx z hxz))
+      (hI.2.avf _ _ _ ha2 ho2 x (I.IEXT_wt _ _ _ hx).2.1).2 fun z hxz =>
+        hI.1.subClass_ext _ _ hsub z ((hI.2.avf _ _ _ ha1 ho1 x (I.IEXT_wt _ _ _ hx).2.1).1 hx z hxz))
 
 theorem scmAvf2_sound : scmAvf2.SoundIn OWLCore := by
   intro I hI A σ _ hb
@@ -528,8 +528,8 @@ theorem scmAvf2_sound : scmAvf2.SoundIn OWLCore := by
   cases same hc1 hc1'; cases same hc2 hc2'; cases same hy hy'; cases same hp1 hp1'; cases same hp2 hp2'
   exact Holds.intro I hc2 rfl hc1 (hI.2.subClass_of _ _ (hI.2.restriction_class _ _ ho2)
     (hI.2.restriction_class _ _ ho1) fun x hx =>
-      (hI.2.avf _ _ _ ha1 ho1 x).2 fun z hxz =>
-        (hI.2.avf _ _ _ ha2 ho2 x).1 hx z (hI.1.subProp_ext _ _ hsub x z hxz))
+      (hI.2.avf _ _ _ ha1 ho1 x (I.IEXT_wt _ _ _ hx).2.1).2 fun z hxz =>
+        (hI.2.avf _ _ _ ha2 ho2 x (I.IEXT_wt _ _ _ hx).2.1).1 hx z (hI.1.subProp_ext _ _ hsub x z hxz))
 
 /-! ## The rule set -/
 

@@ -725,4 +725,25 @@ theorem rdfsRulesOver_sound {ds : List DType} :
     have h := hI.2.2 d hd
     exact (holds_iri_iff I A _ _ _).2 ⟨(I.IEXT_wt _ _ _ h).1, h⟩
 
+/-! ## Comparison guards -/
+
+-- @tg: implements:: [[openspec:rdfs-entailment#Value comparison guards]]
+/-- The meaning of a comparison guard in an interpretation whose recognized datatypes include
+those of the compared literals: both literals denote, their values stand in the operator, and
+they denote the same element exactly when their values are equal. So a rule with a comparison
+guard is sound in every such interpretation in which its domain statement holds. -/
+theorem Guard.valueCompare_denote {ds : List DType} {I : SimpleInterp} (hI : XsdCore ds I)
+    {op : CmpOp} {a b : GArg} {σ : Subst} (h : (Guard.valueCompare op a b).Holds σ)
+    {la lb : Literal} (ha : a.term σ = .lit la) (hb : b.term σ = .lit lb)
+    (hra : la.recognized ds = true) (hrb : lb.recognized ds = true) :
+    ∃ x y xa xb, la.dvalue? = some x ∧ lb.dvalue? = some y ∧ op.Holds x y ∧
+      I.IL la = some xa ∧ I.IL lb = some xb ∧ (xa = xb ↔ x = y) := by
+  obtain ⟨x, y, hx, hy, hh⟩ := h
+  simp only [GArg.value?, ha, hb, Term.dvalue?] at hx hy
+  obtain ⟨xa, hxa⟩ := hI.IL_some la x hra hx
+  obtain ⟨xb, hxb⟩ := hI.IL_some lb y hrb hy
+  have he := hI.IL_eq la lb x y hra hrb hx hy
+  rw [hxa, hxb, Option.some.injEq] at he
+  exact ⟨x, y, xa, xb, hx, hy, hh, hxa, hxb, he⟩
+
 end LeanRDF

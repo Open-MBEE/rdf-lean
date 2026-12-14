@@ -157,4 +157,45 @@ theorem dvalue?_eq_value? (d : DType) (lex : String) :
 /-- info: 'LeanRDF.Xsd.DateTime.parse_canonical' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms DateTime.parse_canonical
 
+/-! ## Semantic value order -/
+
+private def dv (l : Literal) : Option DValue := l.dvalue?
+private def dcmp (a b : Literal) : Option Ordering := do (← dv a).compare? (← dv b)
+
+-- @tg: verifies:: [[openspec:xsd-values#Semantic value order#Numbers compare across integer and decimal]] {level: unit}
+#guard dv (lit "2" "integer") == some (.num 2) && dv (lit "1.5" "decimal") == some (.num (3/2))
+#guard dcmp (lit "2" "integer") (lit "1.5" "decimal") == some .gt
+#guard dcmp (lit "18.0" "decimal") (lit "018" "integer") == some .eq
+example : DValue.Lt (.num (3/2)) (.num 2) :=
+  ((DValue.compare?_spec (.num 2) (.num (3/2))).2.2).1 (by decide +kernel)
+
+-- @tg: verifies:: [[openspec:xsd-values#Semantic value order#Indeterminate dateTime pairs are incomparable]] {level: unit}
+#guard dcmp (dt "2026-01-01T10:00:00") (dt "2026-01-01T10:00:00Z") == none
+#guard dcmp (dt "2026-01-01T10:00:00") (dt "2026-01-03T10:00:00Z") == some .lt
+-- the same instant with different timezones: XSD-equal, but not the same value
+#guard dcmp (dt "2026-01-01T10:00:00+02:00") (dt "2026-01-01T08:00:00Z") == none
+#guard dcmp (dt "2026-01-01T10:00:00+02:00") (dt "2026-01-01T10:00:00+02:00") == some .eq
+example : ∀ x y, dv (dt "2026-01-01T10:00:00") = some x → dv (dt "2026-01-01T10:00:00Z") = some y →
+    ¬ x.Lt y ∧ ¬ y.Lt x := by
+  intro x y hx hy
+  have hc : x.compare? y = none := by
+    have : dcmp (dt "2026-01-01T10:00:00") (dt "2026-01-01T10:00:00Z") = none := by native_decide
+    simpa [dcmp, hx, hy] using this
+  obtain ⟨h1, -, h3⟩ := DValue.compare?_spec x y
+  exact ⟨fun h => (by rw [← h1, hc] at h; cases h), fun h => (by rw [← h3, hc] at h; cases h)⟩
+
+-- @tg: verifies:: [[openspec:xsd-values#Semantic value order#Values of different kinds are incomparable]] {level: unit}
+#guard DValue.compare? (.num 1) (.bool true) == none
+#guard dcmp (lit "1" "integer") (lit "true" "boolean") == none &&
+  dcmp (lit "a" "string") (lit "1" "integer") == none
+#guard dcmp (lit "a" "string") (lit "b" "string") == some .lt &&
+  dcmp (lit "false" "boolean") (lit "true" "boolean") == some .lt
+example : ¬ DValue.Lt (.num 1) (.bool true) := fun h => nomatch h
+
+-- @tg: verifies:: [[openspec:xsd-values#Semantic value order#Order theorems are axiom-clean]] {level: unit}
+/-- info: 'LeanRDF.Xsd.DValue.compare?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms DValue.compare?_spec
+/-- info: 'LeanRDF.Xsd.DateTime.compare?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms DateTime.compare?_spec
+
 end LeanRDF.Tests.XsdValues

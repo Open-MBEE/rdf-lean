@@ -138,3 +138,22 @@ clashes of ill-typed literals (`add-datatype-rules`). -/
 /-- info: 'LeanRDF.Cert.checkClash_sound_over_rdfs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LeanRDF.Cert.checkClash_sound_over_rdfs
+
+-- add-value-comparison-guards: the semantic value order and comparison guards
+-- (`Guard.check_sound`, which covers `valueCompare`, is pinned above).
+
+/-- info: 'LeanRDF.Xsd.DValue.compare?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Xsd.DValue.compare?_spec
+
+/-- info: 'LeanRDF.Xsd.DateTime.compare?_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Xsd.DateTime.compare?_spec
+
+/-- info: 'LeanRDF.Guard.valueCompare_denote' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Guard.valueCompare_denote
+
+/-- info: 'LeanRDF.Cert.checkQueryOver_sound_with' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms LeanRDF.Cert.checkQueryOver_sound_with

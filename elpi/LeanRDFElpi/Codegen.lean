@@ -8,7 +8,8 @@ source of rules. A rule with `k` premises gives `k` clauses (semi-naive evaluati
 takes premise `i` from the triples of the last round (`rdf.delta`) and the others from every
 triple known so far (`rdf.known`). Guards are table lookups (`rdf.is-cmp`, `rdf.is-str`,
 `rdf.is-lang`, `rdf.is-dirlang`, and `rdf.is-val X K` for `valueIn` with the datatype number
-`K`, from flags computed when a literal is interned). Each clause first tests that some fact has each constant
+`K`, from flags computed when a literal is interned, and `rdf.cmp-<op> X Y` for `valueCompare`,
+from the values of the interned literals). Each clause first tests that some fact has each constant
 predicate of its known premises (`rdf.has`), which only prunes clauses that cannot match.
 
 Terms are interned (`Intern`): a rule constant is an Elpi `int`. A triple-term pattern in a body
@@ -124,16 +125,31 @@ private def compilePat : Pat → StateM CState CPos
 private def compileTPat (b : TPat) : StateM CState (CPos × CPos × CPos) := do
   return (← compilePat b.s, ← compilePat b.p, ← compilePat b.o)
 
-/-- A guard as an Elpi goal over an interned term, and its variable. -/
-private def guardGoal : Guard → StateM CState (String × Option String)
-  | .containerMembership v => do let x ← varOf v; return (s!"rdf.is-cmp {x}", some x)
-  | .stringLiteral v => do let x ← varOf v; return (s!"rdf.is-str {x}", some x)
-  | .langLiteral v => do let x ← varOf v; return (s!"rdf.is-lang {x}", some x)
-  | .dirLangLiteral v => do let x ← varOf v; return (s!"rdf.is-dirlang {x}", some x)
-  | .valueIn v d => do let x ← varOf v; return (s!"rdf.is-val {x} {dtypeIndex d}", some x)
+/-- The Elpi argument of a comparison: the variable, or the number of the interned literal. -/
+private def gargSrc : GArg → StateM CState (String × List String)
+  | .var n => do let x ← varOf n; return (x, [x])
+  | .lit l => do
+    let st ← get
+    let (I, k) := st.intern.add (.lit l)
+    set { st with intern := I }
+    return (toString k, [])
+
+/-- A guard as an Elpi goal over interned terms, and its variables. -/
+private def guardGoal : Guard → StateM CState (String × List String)
+  | .containerMembership v => do let x ← varOf v; return (s!"rdf.is-cmp {x}", [x])
+  | .stringLiteral v => do let x ← varOf v; return (s!"rdf.is-str {x}", [x])
+  | .langLiteral v => do let x ← varOf v; return (s!"rdf.is-lang {x}", [x])
+  | .dirLangLiteral v => do let x ← varOf v; return (s!"rdf.is-dirlang {x}", [x])
+  | .valueIn v d => do let x ← varOf v; return (s!"rdf.is-val {x} {dtypeIndex d}", [x])
+  -- a lookup in the comparison table of the operator, which the saturation fills from the
+  -- values of the interned literals when a rule of the list compares values
+  | .valueCompare op a b => do
+    let (x, vx) ← gargSrc a
+    let (y, vy) ← gargSrc b
+    return (s!"rdf.cmp-{cmpOpName op} {x} {y}", vx ++ vy)
   -- Only clash rules use these guards, and clash rules are matched in Lean, not in Elpi.
-  | .illTypedString _ => return ("fail", none)
-  | .containsIllTyped _ _ => return ("fail", none)
+  | .illTypedString _ => return ("fail", [])
+  | .containsIllTyped _ _ => return ("fail", [])
 
 /-- Is a position bound, given the bound Elpi variables? -/
 private def boundPos (bound : List String) : CPos → Bool
@@ -145,7 +161,7 @@ private def boundPos (bound : List String) : CPos → Bool
 then the delta premise `i`, then the known premises by how many
 positions are bound; triple terms are built before a lookup when their parts are bound and
 taken apart after it otherwise; each guard as soon as its variable is bound. -/
-private def clauseGoals (prem : Array (CPos × CPos × CPos)) (guards : List (String × Option String))
+private def clauseGoals (prem : Array (CPos × CPos × CPos)) (guards : List (String × List String))
     (i : Nat) : List String := Id.run do
   let mut bound : List String := []
   -- a known premise with a constant predicate that no fact has yet cannot match: test each
@@ -218,6 +234,10 @@ def compileRule (I : Intern) (r : Rule) (first : Nat) :
     return (out, infos)
   let ((cls, infos), st) := act.run { intern := I }
   return (st.intern, cls, infos, none)
+
+/-- Whether a rule compares values, so that the saturation fills the comparison tables. -/
+def usesValueCompare (r : Rule) : Bool :=
+  r.guards.any fun | .valueCompare .. => true | _ => false
 
 /-- The clauses of a rule on its own (constants numbered from 0): one per premise position, or
 one comment line for an axiom, which is not a clause but a fact of the first round. -/

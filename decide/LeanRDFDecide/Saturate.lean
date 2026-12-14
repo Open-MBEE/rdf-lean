@@ -125,7 +125,7 @@ def PosOK (body : List TPat) : Pat → Bool
 test body variables, it is range-restricted, and it is not named `"fact"`. -/
 def _root_.LeanRDF.Rule.Saturable (r : Rule) : Bool :=
   PosOK r.body r.head.s && PosOK r.body r.head.p && PosOK r.body r.head.o &&
-    r.guards.all (fun gd => (r.body.flatMap TPat.vars).contains gd.var) &&
+    r.guards.all (fun gd => gd.vars.all fun v => (r.body.flatMap TPat.vars).contains v) &&
     decide r.RangeRestricted && r.name != "fact"
 
 /-- A rule list the saturation handles: every rule saturable, names unique. -/
@@ -640,7 +640,8 @@ theorem round_complete {rules : List Rule} {g : Graph} {U : List Term} (hok : Ru
   obtain ⟨⟨⟨-, hgv⟩, hrr⟩, -⟩ := hs
   have hsub := PSubst.toSubst_apply_eq hv
   have hguard : r.guards.all (·.check x.1.toSubst) = true :=
-    List.all_eq_true.2 fun gd hgd => by rw [Guard.check_congr (hsub _ (hgv gd hgd))]; exact hg gd hgd
+    List.all_eq_true.2 fun gd hgd => by
+      rw [Guard.check_congr fun v hv => hsub _ (hgv gd hgd v hv)]; exact hg gd hgd
   have hhead : r.head.apply x.1.toSubst = r.head.apply τ :=
     TPat.apply_congr fun n hn => hsub n (hrr n hn)
   have hC : ∀ u ∈ T.concl, Over U u := hT.over

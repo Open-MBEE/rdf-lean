@@ -1758,6 +1758,8 @@ theorem nilClass {e : IRI} {n t : Nm} (h : IS e = .nm n) (hg : grp n ≠ 0)
     have hcl := (sIC_nm c).1 hz
     exact ⟨c, .empty, rfl, rfl, by rw [hrel, (hP c hcl).1 hc]; simp⟩
 
+-- Lean 4.36.0 needs more than the default heartbeats for this structure (`whnf` on the name tables).
+set_option maxHeartbeats 1000000 in
 theorem boolean_ok : Boolean S where
   intersectionOf := fun z l cs hl => by
     obtain ⟨rfl, rfl⟩ := listOf hl
@@ -1825,6 +1827,8 @@ theorem atMost_empty (x : E) (k : Nat) : AtMost S (.nm .empty) x k := by
     have : extB x .empty y = true := hy y (by simp)
     simp [ext_empty] at this
 
+-- Lean 4.36.0 needs more than the default heartbeats for this structure (`whnf` on the name tables).
+set_option maxHeartbeats 1000000 in
 theorem restrictions_ok : Restrictions S where
   someValuesFrom := fun _ _ _ h => (noExt IS_someValuesFrom h).elim
   someValuesFromN := fun _ _ _ _ hl => by have := (listOf hl).1; simp at this

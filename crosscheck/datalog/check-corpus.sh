@@ -30,7 +30,7 @@ check_list() {
   for c in "$root"/examples/certificate-check/*.json "$root"/$data/*countermodel*.json; do
     grep -qF "${c#$root/}" "$tsv" || { echo "datalog.tsv lacks ${c#$root/}"; bad=1; }
   done
-  while IFS=$'\t' read -r regime d c expected; do
+  while IFS=$'\t' read -r regime d c expected _; do
     [[ -z "$regime" || "$regime" == \#* ]] && continue
     if [[ -f "$root/$c" ]] && grep -q '"clash"' "$root/$c" && [[ "$expected" != "not-exportable: clash" ]]; then
       echo "a clash certificate must be not-exportable: clash: $c"; bad=1
@@ -44,14 +44,16 @@ if [[ $listed == 1 ]]; then check_list; fi
 datalog="$root/check/.lake/build/bin/leanrdf-datalog"
 
 fail=0; agree=0; reject=0; skipped=0
-while IFS=$'\t' read -r regime data cert expected; do
+while IFS=$'\t' read -r regime data cert expected axioms; do
   [[ -z "$regime" || "$regime" == \#* ]] && continue
   if [[ "$expected" == not-exportable:* ]]; then
     skipped=$((skipped + 1))
     continue
   fi
   out="$work/$(basename "$cert" .json)-$(basename "$data" .nt).json"
-  "$datalog" --rules "$regime" --data "$root/$data" --cert "$root/$cert" --out "$out"
+  # a fifth column: the domain rules the certificate rests on (--axioms)
+  ax=(); [[ -n "${axioms:-}" ]] && ax=(--axioms "$root/$axioms")
+  "$datalog" --rules "$regime" --data "$root/$data" --cert "$root/$cert" "${ax[@]+"${ax[@]}"}" --out "$out"
   if log=$("$root/crosscheck/datalog/run.sh" "$out" 2>&1); then got=agree; else got=reject; fi
   # @tg: verifies:: [[openspec:certificate-check#Datalog cross-check of the corpus#An accepted certificate is accepted by CertifyingDatalog]] {level: integration}
   # @tg: verifies:: [[openspec:certificate-check#Datalog cross-check of the corpus#A fake fact is rejected by both checkers]] {level: integration}

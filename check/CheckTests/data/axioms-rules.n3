@@ -1,0 +1,11 @@
+# Domain rules of the NDA example: business rules no W3C semantics covers, declared as axioms.
+@prefix ex:   <http://example.org/> .
+@prefix math: <http://www.w3.org/2000/10/swap/math#> .
+
+# A contractor who signed an NDA that is active holds an NDA.
+# name: nda-holder
+{ ?x a ex:Contractor . ?x ex:signed ?n . ?n ex:status ex:Active . } => { ?x a ex:NDAHolder . } .
+
+# An NDA holder may read every design document.
+# name: nda-holder-reads-design-docs
+{ ?x a ex:NDAHolder . ?d a ex:DesignDoc . } => { ?x ex:mayRead ?d . } .

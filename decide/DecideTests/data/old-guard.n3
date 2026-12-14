@@ -1,0 +1,4 @@
+@prefix ex: <http://example.org/> .
+@prefix math: <http://www.w3.org/2000/10/swap/math#> .
+# name: old
+{ ?x ex:age ?a . ?a math:greaterThan 100 . } => { ?x a ex:Old . } .

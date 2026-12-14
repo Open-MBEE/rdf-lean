@@ -1,0 +1,2 @@
+{"axioms":{"count":2,"digest":"sha256:932f16930f9b24f07cb5de7d4c368214ec1fad2b06e278cd8478dfa912fae3ce","rules":["nda-holder","nda-holder-reads-design-docs"],"trust":"trusted input: the verdict rests on these domain rules, which are assumed, not proven"},"bound":true,"dataTriples":10,"exit":0,"goals":[7],"graph":"sha256:4b55589dd6be3372d40c0e1eda31cf93676eddc207817e67f7970779e7b192bf","nodes":8,"query":"sha256:433ee1508681b0c7f790d94d002c0891c5f425a58bbb6de4030861cd52b4f420","queryTriples":1,"regime":"rdfs","theorem":"checkQuery_sound_under","verdict":"proven"}
+# exit 0

@@ -63,6 +63,12 @@ class ArgumentMapping(unittest.TestCase):
              "--action", "ex:x", "--target", "ex:t", "--purpose", "ex:u",
              "--prefix", "hr=http://example.org/hr#", "--json"])
 
+    # @tg: verifies:: [[openspec:domain-rules#Domain rules option#The wrappers take axioms]] {level: unit}
+    def test_axioms(self):
+        self.assertEqual(
+            leanrdf.command_line("entail", {"data": "d.nt", "query": "q.nt", "axioms": "r.n3"}),
+            ["leanrdf-decide", "--data", "d.nt", "--query", "q.nt", "--axioms", "r.n3", "--json"])
+
     def test_paths(self):
         self.assertEqual(leanrdf.command_line("validate", {"data": Path("a.ttl"), "shapes": "b.ttl"}),
                          ["leanrdf-shacl", "validate", "--data", "a.ttl", "--shapes", "b.ttl", "--json"])
@@ -188,6 +194,27 @@ class Calls(unittest.TestCase):
         v = leanrdf.policy_decide(policies=ex(pg, "policies.ttl"), data=ex(pg, "data.nt"), agent="ex:ada",
                                   action="ex:read", target="ex:payroll", purpose="ex:review")
         self.assertVerdict(v, "unknown", 1)
+
+    # @tg: verifies:: [[openspec:domain-rules#Domain rules option#The wrappers take axioms]] {level: e2e}
+    def test_axioms(self):
+        dr = "domain-rules"
+        rules = ex(dr, "rules.n3")
+        v = leanrdf.entail(data=ex(dr, "data.nt"), query=ex(dr, "alice-reads.nt"), axioms=rules)
+        self.assertVerdict(v, "proven", 0)
+        self.assertEqual(v.theorem, "checkQuery_sound_under")
+        self.assertEqual(v.raw["axioms"]["rules"], ["nda-holder", "nda-holder-reads-design-docs"])
+        v = leanrdf.check(data=ex(dr, "data.nt"), query=ex(dr, "alice-reads.nt"),
+                          cert=ex(dr, "alice-reads.json"), axioms=rules)
+        self.assertVerdict(v, "proven", 0)
+        v = leanrdf.check(data=ex(dr, "data.nt"), query=ex(dr, "alice-reads.nt"),
+                          cert=ex(dr, "alice-reads.json"))
+        self.assertVerdict(v, "rejected", 2)
+        v = leanrdf.policy_decide(policies=ex(dr, "policies.ttl"), data=ex(dr, "data.nt"), agent="ex:alice",
+                                  action="ex:read", target="ex:spec42", purpose="ex:review",
+                                  permit=ex(dr, "alice-permit.json"), absence=ex(dr, "alice-absence.json"),
+                                  axioms=rules)
+        self.assertVerdict(v, "proven", 0)
+        self.assertEqual((v.raw["decision"], v.theorem), ("permit", "decide_permit_sound_under"))
 
     def test_relative_paths_use_cwd(self):
         cc = EX / "certificate-check"

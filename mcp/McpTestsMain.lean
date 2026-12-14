@@ -303,11 +303,42 @@ def session : IO (List String) := do
     msgs.all (get · ["jsonrpc"] == "2.0") &&
     ids == [toJson (1 : Nat), toJson (2 : Nat), toJson (3 : Nat), Json.null, toJson (4 : Nat)]) text
 
+-- @tg: verifies:: [[openspec:domain-rules#Domain rules option#The MCP tools take axioms]] {level: e2e}
+/-- `entail`, `check` and `policy_decide` with `axioms`: the result is the command line's, with
+the `_under` theorem and the rules listed. -/
+def axiomsTools : IO (List String) := do
+  let dr := "domain-rules"
+  let rules := ex dr "rules.n3"
+  let req := ["--agent", "ex:alice", "--action", "ex:read", "--target", "ex:spec42", "--purpose", "ex:review"]
+  let underThm (thm : String) : UInt32 → Json → Bool := fun _ j =>
+    get j ["theorem"] == Json.str thm && get j ["axioms", "count"] == toJson (2 : Nat)
+  let entail ← sameAsCli "entail: axioms" "entail"
+    [("data", ex dr "data.nt"), ("query", ex dr "alice-reads.nt"), ("axioms", rules)]
+    Decide.Cli.run ["--data", ex dr "data.nt", "--query", ex dr "alice-reads.nt", "--axioms", rules]
+    fun c j => verdictIs "proven" 0 c j && underThm "checkQuery_sound_under" c j
+  let check ← sameAsCli "check: axioms" "check"
+    [("data", ex dr "data.nt"), ("query", ex dr "alice-reads.nt"), ("cert", ex dr "alice-reads.json"),
+     ("axioms", rules)]
+    Check.Cli.run ["--data", ex dr "data.nt", "--query", ex dr "alice-reads.nt", "--cert",
+      ex dr "alice-reads.json", "--axioms", rules]
+    fun c j => verdictIs "proven" 0 c j && underThm "checkQuery_sound_under" c j
+  let policy ← sameAsCli "policy_decide: axioms" "policy_decide"
+    [("policies", ex dr "policies.ttl"), ("data", ex dr "data.nt"), ("agent", "ex:alice"),
+     ("action", "ex:read"), ("target", "ex:spec42"), ("purpose", "ex:review"),
+     ("permit", ex dr "alice-permit.json"), ("absence", ex dr "alice-absence.json"), ("axioms", rules)]
+    Policy.Cli.run (["decide", "--policies", ex dr "policies.ttl", "--data", ex dr "data.nt"] ++ req ++
+      ["--permit", ex dr "alice-permit.json", "--absence", ex dr "alice-absence.json", "--axioms", rules])
+    fun c j => c == 0 && underThm "decide_permit_sound_under" c j
+  let mapped := Mcp.entailTool.args (Json.mkObj [("data", "d.nt"), ("query", "q.nt"), ("axioms", "r.n3")])
+  return entail ++ check ++ policy ++
+    expect "axioms argument" (mapped.toOption == some ["--data", "d.nt", "--query", "q.nt",
+      "--axioms", "r.n3", "--json"]) s!"{mapped.toOption}"
+
 def main : IO UInt32 := do
   let fails := (← initializeEcho) ++ (← initializeFallback) ++ (← ping) ++ (← notification) ++
     (← malformed) ++ (← unknownMethod) ++ (← toolsList) ++ (← argumentMapping) ++
     (← badArguments) ++ (← everyTool) ++ (← notErrors) ++ (← inputError) ++
-    (← entailThenCheck) ++ (← session)
+    (← entailThenCheck) ++ (← session) ++ (← axiomsTools)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println (if fails.isEmpty then "leanrdf-mcp tests: ok" else s!"leanrdf-mcp tests: {fails.length} failure(s)")
   return if fails.isEmpty then 0 else 1

@@ -221,6 +221,8 @@ jobs:
           test: true
       - name: Examples (tool-call guard)
         run: scripts/examples.sh policy
+      - name: Examples (domain rules)
+        run: scripts/examples.sh domain-rules
 
   mcp:
     name: leanrdf-mcp (MCP server)

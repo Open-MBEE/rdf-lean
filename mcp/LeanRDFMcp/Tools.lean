@@ -159,6 +159,12 @@ private def datatypesParam : Param :=
   { key := "datatypes", flag := some "--datatypes", kind := .joined,
     doc := "Recognized XSD datatypes (xsd:string, xsd:integer, xsd:decimal, xsd:boolean, xsd:dateTime): check modulo their values, under simple, rdf or rdfs." }
 
+-- @tg: implements:: [[openspec:domain-rules#Domain rules option]]
+/-- `axioms`: domain rules the verdict rests on (`--axioms`). -/
+private def axiomsParam : Param :=
+  { key := "axioms", flag := some "--axioms", kind := .path,
+    doc := "Domain rules (an N3 rules file) the verdict is relative to: g ∪ R ⊨ q. The rules are trusted input, listed in the result's `axioms`; the theorem named is the _under one." }
+
 /-- `check`: `leanrdf-check` on a certificate. -/
 def checkTool : Tool where
   name := "check"
@@ -184,7 +190,7 @@ def checkTool : Tool where
     { key := "cert", flag := some "--cert", kind := .path, required := true,
       doc := "The certificate (JSON)." },
     regimeParam ["simple", "rdf", "rdfs", "owl", "el"],
-    datatypesParam]
+    datatypesParam, axiomsParam]
   run := Check.Cli.run
 
 /-- `check_countermodel`: `leanrdf-check --countermodel`. -/
@@ -204,7 +210,7 @@ def countermodelTool : Tool where
     { key := "countermodel", flag := some "--countermodel", kind := .path, required := true,
       doc := "The countermodel (JSON)." },
     regimeParam ["simple", "rdf", "rdfs"],
-    datatypesParam]
+    datatypesParam, axiomsParam]
   run := Check.Cli.run
 
 /-- `impact`: `leanrdf-check impact`. -/
@@ -253,7 +259,8 @@ def entailTool : Tool where
     { key := "max_triples", flag := some "--max-triples", kind := .nat,
       doc := "The saturation limit. Default 4194304." },
     { key := "max_assignments", flag := some "--max-assignments", kind := .nat,
-      doc := "The countermodel search limit. Default 1000000." }]
+      doc := "The countermodel search limit. Default 1000000." },
+    axiomsParam]
   run := Decide.Cli.run
 
 /-- `validate`: `leanrdf-shacl validate`. -/
@@ -360,7 +367,8 @@ def policyTool : Tool where
     { key := "clash", flag := some "--clash", kind := .path,
       doc := "A clash certificate for the decision graph." },
     { key := "prefixes", flag := some "--prefix", kind := .repeated,
-      doc := "Extra prefixes, each p=IRI." }]
+      doc := "Extra prefixes, each p=IRI." },
+    axiomsParam]
   run := Policy.Cli.run
 
 -- @tg: implements:: [[openspec:mcp-server#Tools]]

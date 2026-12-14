@@ -7,7 +7,8 @@
 #   countermodel: a model, not a derivation. datatypes: checked over recognized datatypes
 #   (--datatypes), which leanrdf-datalog does not take. envelope: leanrdf-check rejects only the envelope
 #   (the body is checked in another row). input: the file is not a certificate.
-# regime	data	certificate	expected
+# A fifth column names the domain rules (--axioms) a certificate rests on.
+# regime	data	certificate	expected	[axioms]
 rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner.json	agree
 rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-tom-animal.json	agree
 rdfs	check/CheckTests/data/pets.nt	check/CheckTests/data/pets-mammal-owner-swapped.json	reject
@@ -50,3 +51,4 @@ owl	check/CheckTests/data/cats.nt	check/CheckTests/data/cats-clash-v070.json	not
 simple	check/CheckTests/data/opaque-literal.ttl	check/CheckTests/data/opaque-literal.json	not-exportable: datatypes
 rdf	check/CheckTests/data/malformed-literal.ttl	check/CheckTests/data/malformed-literal-clash.json	not-exportable: clash
 rdfs	check/CheckTests/data/malformed-literal.ttl	check/CheckTests/data/malformed-literal-clash.json	not-exportable: clash
+rdfs	examples/domain-rules/data.nt	examples/domain-rules/alice-reads.json	agree	examples/domain-rules/rules.n3

@@ -95,9 +95,36 @@ def generated : IO (List String) := do
     if bad.length > 3 then fails := fails ++ [s!"generated {r.name}: {bad.length} unknown in all"]
   return fails
 
+def dr (f : String) : String := s!"../examples/domain-rules/{f}"
+
+-- @tg: verifies:: [[openspec:domain-rules#Deciding under domain rules#Decide under domain rules]] {level: e2e}
+-- @tg: verifies:: [[openspec:domain-rules#Countermodels under domain rules#A guard the model check cannot see gives unknown]] {level: e2e}
+/-- Under the NDA rules Alice's read is PROVEN and Dave's REFUTED, with the `_under` theorems; the
+evidence passes `leanrdf-check --axioms`. A rule whose guard decides it gives UNKNOWN, not a
+wrong REFUTED. -/
+def axiomsDecide : IO (List String) := do
+  let (c1, o1) ← Cli.run ["--data", dr "data.nt", "--query", dr "alice-reads.nt", "--axioms",
+    dr "rules.n3", "--json"]
+  let (c2, o2) ← Cli.run ["--data", dr "data.nt", "--query", dr "dave-reads.nt", "--axioms",
+    dr "rules.n3", "--json"]
+  let (c3, o3) ← Cli.run ["--data", "DecideTests/data/old-data.nt", "--query",
+    "DecideTests/data/old-query.nt", "--axioms", "DecideTests/data/old-guard.n3", "--json"]
+  let (c4, _) ← Cli.run ["--data", dr "data.nt", "--query", dr "alice-reads.nt"]
+  IO.FS.createDirAll ".lake"
+  let ev : System.FilePath := ".lake/axioms-alice.json"
+  let (c5, _) ← Cli.run ["--data", dr "data.nt", "--query", dr "alice-reads.nt", "--axioms",
+    dr "rules.n3", "--evidence", ev.toString]
+  let (c6, _) ← LeanRDF.Check.Cli.run ["--data", dr "data.nt", "--query", dr "alice-reads.nt",
+    "--cert", ev.toString, "--axioms", dr "rules.n3"]
+  let ok := c1 == 0 && jsonField o1 "theorem" == some (.str "checkQuery_sound_under") &&
+    c2 == 5 && jsonField o2 "theorem" == some (.str "checkCountermodelUnder_sound_rdfs") &&
+    c3 == 1 && jsonField o3 "verdict" == some (.str "unknown") && c4 == 5 && c5 == 0 && c6 == 0
+  return if ok then [] else [s!"decide under axioms: {o1}\n{o2}\n{o3}\n{c4} {c5} {c6}"]
+
 def main : IO UInt32 := do
   let mut fails : List String := []
-  for t in [petsClosure, cycle, refutationJson, evidenceChecked, limit, conformance, generated] do
+  for t in [petsClosure, cycle, refutationJson, evidenceChecked, limit, conformance, generated,
+      axiomsDecide] do
     fails := fails ++ (← t)
   for f in fails do IO.eprintln f
   if fails.isEmpty then

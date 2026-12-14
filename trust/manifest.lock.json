@@ -342,6 +342,12 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Cert.checkClash_sound_rdfs_under",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Cert.checkK_ok",
       "package": "leanrdf"
     },
@@ -420,6 +426,24 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Cert.checkQuery_sound_simple_under",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkQuery_sound_under",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkQuery_under_nil",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Cert.check_sound",
       "package": "leanrdf"
     },
@@ -427,6 +451,18 @@
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
       "name": "LeanRDF.Check.checkRegimeK_sound",
+      "package": "leanrdf-check"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Check.checkRegimeUnder_nil",
+      "package": "leanrdf-check"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Check.checkRegimeUnder_sound",
       "package": "leanrdf-check"
     },
     {
@@ -523,6 +559,24 @@
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
       "name": "LeanRDF.Decide.decideEntailment_refuted",
+      "package": "leanrdf-decide"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Decide.decideUnderWithin_inconsistent",
+      "package": "leanrdf-decide"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Decide.decideUnderWithin_proven",
+      "package": "leanrdf-decide"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Decide.decideUnderWithin_refuted",
       "package": "leanrdf-decide"
     },
     {
@@ -726,6 +780,12 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Graph.rdfsEntailsUnder_nil",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Guard.check_sound",
       "package": "leanrdf"
     },
@@ -787,6 +847,18 @@
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
       "name": "LeanRDF.Model.checkCountermodelOver_sound_simple",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Model.checkCountermodelUnder_consistent",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Model.checkCountermodelUnder_sound_rdfs",
       "package": "leanrdf"
     },
     {

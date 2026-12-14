@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the examples under examples/ and compare each output with its recorded copy.
-# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate|policy|mcp]
+# Usage: scripts/examples.sh [--update] [all|sparql|shacl|elpi|statements|check|gate|policy|domain-rules|mcp]
 # Every example writes examples/<dir>/expected/<name>.txt: the command's output, then a line
 # "# exit N" with its exit code. --update rewrites those files instead of comparing. The oxilite
 # examples replay outputs recorded with scripts/examples-record.sh, so oxilite is not needed.
@@ -160,6 +160,35 @@ if [ "$WHICH" = all ] || [ "$WHICH" = policy ]; then
   check policy-guard value-class-refused "$GUARD" ex:ada ex:read ex:q3 ex:audit -- echo "tool: read ex:q3"
   check policy-guard deny-json "$LEANRDF_POLICY" decide --policies policies.ttl --data data.nt \
     --agent ex:ada --action ex:read --target ex:payroll --purpose ex:review --deny payroll-deny.json --json
+fi
+
+# @tg: implements:: [[openspec:domain-rules#Domain rules example]]
+# @tg: verifies:: [[openspec:domain-rules#Domain rules example#The NDA rule grants a check and a guard]] {level: e2e}
+# @tg: verifies:: [[openspec:domain-rules#Domain rules example#Other rules are rejected]] {level: e2e}
+if [ "$WHICH" = all ] || [ "$WHICH" = domain-rules ]; then
+  build check leanrdf-check
+  build decide leanrdf-decide
+  build policy leanrdf-policy
+  CHECK="$ROOT/check/.lake/build/bin/leanrdf-check"
+  LEANRDF_POLICY="$ROOT/policy/.lake/build/bin/leanrdf-policy"
+  LEANRDF_DECIDE="$ROOT/decide/.lake/build/bin/leanrdf-decide"
+  export LEANRDF_POLICY LEANRDF_DECIDE
+  check domain-rules check-proven "$CHECK" --data data.nt --query alice-reads.nt --cert alice-reads.json \
+    --axioms rules.n3
+  check domain-rules check-json "$CHECK" --data data.nt --query alice-reads.nt --cert alice-reads.json \
+    --axioms rules.n3 --json
+  check domain-rules check-no-axioms "$CHECK" --data data.nt --query alice-reads.nt --cert alice-reads.json
+  check domain-rules check-other-rules "$CHECK" --data data.nt --query alice-reads.nt \
+    --cert alice-reads.json --axioms rules-any-nda.n3
+  check domain-rules check-refuted "$CHECK" --data data.nt --query dave-reads.nt \
+    --countermodel dave-reads.json --axioms rules.n3
+  check domain-rules decide-proven "$LEANRDF_DECIDE" --data data.nt --query alice-reads.nt --axioms rules.n3
+  check domain-rules decide-refuted "$LEANRDF_DECIDE" --data data.nt --query dave-reads.nt --axioms rules.n3
+  check domain-rules unsafe "$CHECK" --data data.nt --query alice-reads.nt --cert alice-reads.json \
+    --axioms unsafe.n3
+  GUARD="$ROOT/examples/domain-rules/guard.sh"
+  check domain-rules guard-permit "$GUARD" ex:alice ex:read ex:spec42 ex:review -- echo "tool: read ex:spec42"
+  check domain-rules guard-expired "$GUARD" ex:dave ex:read ex:spec42 ex:review -- echo "tool: read ex:spec42"
 fi
 
 # @tg: implements:: [[openspec:mcp-server#MCP session example]]

@@ -341,7 +341,7 @@ def parse (src : String) (maxDepth : Nat := NTriples.defaultMaxTermDepth) :
 /-- Check domain rules against the rules of a regime: no domain rule may take the name of one,
 since a certificate names the rule of each node. -/
 def checkNames (regime : List Rule) (R : List Rule) : Except String Unit :=
-  match R.find? fun r => regime.any (·.name == r.name) with
+  match R.find? fun r => regime.any (·.name == r.name) || reservedNames.contains r.name with
   | some r => .error s!"the domain rule {r.name} has the name of a rule of the regime"
   | none => .ok ()
 

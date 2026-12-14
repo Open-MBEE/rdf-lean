@@ -55,6 +55,13 @@ test("argument mapping: check, impact, policy", () => {
       "--target", "ex:t", "--purpose", "ex:u", "--prefix", "hr=http://example.org/hr#", "--json"]);
 });
 
+// @tg: verifies:: [[openspec:domain-rules#Domain rules option#The wrappers take axioms]] {level: unit}
+test("argument mapping: axioms", () => {
+  assert.deepEqual(
+    leanrdf.commandLine("entail", { data: "d.nt", query: "q.nt", axioms: "r.n3" }),
+    ["leanrdf-decide", "--data", "d.nt", "--query", "q.nt", "--axioms", "r.n3", "--json"]);
+});
+
 test("bad arguments throw before anything runs", () => {
   for (const [tool, args] of [
     ["classify", { data: "x.nt" }],
@@ -146,6 +153,23 @@ test("gate and policy decisions", { skip }, async () => {
   assert.equal(deny.raw.decision, "deny");
   assert.equal(deny.theorem, "decide_deny_sound");
   verdictIs(await leanrdf.policyDecide(req), "unknown", 1);
+});
+
+// @tg: verifies:: [[openspec:domain-rules#Domain rules option#The wrappers take axioms]] {level: e2e}
+test("decisions under domain rules", { skip }, async () => {
+  const dr = "domain-rules", axioms = ex(dr, "rules.n3");
+  const q = { data: ex(dr, "data.nt"), query: ex(dr, "alice-reads.nt") };
+  const e = await leanrdf.entail({ ...q, axioms });
+  verdictIs(e, "proven", 0);
+  assert.equal(e.theorem, "checkQuery_sound_under");
+  assert.deepEqual(e.raw.axioms.rules, ["nda-holder", "nda-holder-reads-design-docs"]);
+  verdictIs(await leanrdf.check({ ...q, cert: ex(dr, "alice-reads.json"), axioms }), "proven", 0);
+  verdictIs(await leanrdf.check({ ...q, cert: ex(dr, "alice-reads.json") }), "rejected", 2);
+  const permit = await leanrdf.policyDecide({ policies: ex(dr, "policies.ttl"), data: ex(dr, "data.nt"),
+    agent: "ex:alice", action: "ex:read", target: "ex:spec42", purpose: "ex:review",
+    permit: ex(dr, "alice-permit.json"), absence: ex(dr, "alice-absence.json"), axioms });
+  verdictIs(permit, "proven", 0);
+  assert.equal(permit.theorem, "decide_permit_sound_under");
 });
 
 test("relative paths are read from cwd", { skip }, async () => {

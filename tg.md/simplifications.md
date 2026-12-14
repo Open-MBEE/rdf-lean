@@ -239,3 +239,36 @@ Publishing a package name is a decision for the maintainer, with accounts and to
 - impact:: scope
 - deviates_from:: [[constraints#No Lean toolchain to check]] {note: "installing the wrappers needs the repository, not a registry"}
 - explained_by:: [[decisions#Wrappers spawn the command lines]]
+
+## An N3 subset for domain rules
+
+Domain rules read only Horn rules: one head triple, triple patterns and six `math:` comparisons in the body, no blank nodes, nested formulas, negation or other built-ins.
+
+Each rule maps one to one to a `Rule` the checkers already handle. Everything outside the subset is refused with a position, never read with another meaning. Soundness is unaffected.
+
+- source:: docs/ROADMAP.md, F14 · Domain rules as declared axioms
+- impact:: scope
+- deviates_from:: [[constraints#Notation3 rules]] {note: "only safe Horn rules with one head triple"}
+- explained_by:: [[decisions#N3 subset for domain rules]]
+
+## Domain-rule countermodels ignore comparisons
+
+The model check of domain rules drops their comparison guards, so a countermodel that satisfies a rule only because a comparison fails is rejected.
+
+`leanrdf-decide --axioms` then answers UNKNOWN, never a wrong REFUTED. There is no fragment and no completeness theorem under domain rules.
+
+- source:: docs/ROADMAP.md, F14 · Domain rules as declared axioms
+- impact:: incompleteness
+- deviates_from:: [[constraints#Notation3 rules]] {note: "comparisons are not evaluated in countermodels"}
+- explained_by:: [[decisions#Countermodels check domain rules over sorts]]
+
+## Domain rules without datatypes or memory
+
+`--axioms` cannot be combined with `--datatypes`, with memory certificates (`--statements`) or with `--emit-lean`; each is an input error.
+
+The `Over` regimes, the memory view and the kernel emitter have their own rule lists and digests; combining them with domain rules is left for later. Soundness is unaffected.
+
+- source:: docs/ROADMAP.md, F14 · Domain rules as declared axioms
+- impact:: scope
+- deviates_from:: [[constraints#XSD datatypes]] {note: "domain rules are checked under D₀ only"}
+- explained_by:: [[decisions#Domain rules are trusted axioms]]

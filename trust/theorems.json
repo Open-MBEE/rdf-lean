@@ -798,6 +798,78 @@
       "package": "leanrdf-gate",
       "claim": "A violation under a schema of tree shapes is a violation of the tree semantics (`Shacl.violationR_ofShapes`).",
       "requirement": "openspec:write-gate#Admission soundness"
+    },
+    {
+      "name": "LeanRDF.Graph.rdfsEntailsUnder_nil",
+      "package": "leanrdf",
+      "claim": "With no domain rules, RDFS entailment under them is RDFS entailment.",
+      "requirement": "openspec:domain-rules#No axioms is the regime"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQuery_sound_under",
+      "package": "leanrdf",
+      "claim": "A query certificate accepted under rdfsRules followed by the domain rules R proves that the data and R RDFS-entail the query (g ∪ R ⊨ q).",
+      "requirement": "openspec:domain-rules#Checking under domain rules"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQuery_sound_simple_under",
+      "package": "leanrdf",
+      "claim": "A certificate for a well-formed query accepted under the simple rules followed by R proves simple entailment under R.",
+      "requirement": "openspec:domain-rules#Checking under domain rules"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_rdfs_under",
+      "package": "leanrdf",
+      "claim": "An accepted clash certificate under rdfsRules followed by R proves that no RDFS interpretation satisfying R satisfies the data.",
+      "requirement": "openspec:domain-rules#Clash certificates under domain rules"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQuery_under_nil",
+      "package": "leanrdf",
+      "claim": "With no domain rules, the checker under them is the regime's checker.",
+      "requirement": "openspec:domain-rules#No axioms is the regime"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodelUnder_sound_rdfs",
+      "package": "leanrdf",
+      "claim": "A countermodel accepted under rdfs that satisfies every domain rule proves that the data and R do not RDFS-entail the query.",
+      "requirement": "openspec:domain-rules#Countermodels under domain rules"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodelUnder_consistent",
+      "package": "leanrdf",
+      "claim": "A countermodel accepted under domain rules is an RDFS model of the data that satisfies them.",
+      "requirement": "openspec:domain-rules#Countermodels under domain rules"
+    },
+    {
+      "name": "LeanRDF.Check.checkRegimeUnder_sound",
+      "package": "leanrdf-check",
+      "claim": "A certificate accepted under a regime followed by domain rules proves the regime's entailment under them.",
+      "requirement": "openspec:domain-rules#Checking under domain rules"
+    },
+    {
+      "name": "LeanRDF.Check.checkRegimeUnder_nil",
+      "package": "leanrdf-check",
+      "claim": "With no domain rules, the regime checker under them is the regime checker.",
+      "requirement": "openspec:domain-rules#No axioms is the regime"
+    },
+    {
+      "name": "LeanRDF.Decide.decideUnderWithin_proven",
+      "package": "leanrdf-decide",
+      "claim": "PROVEN under domain rules is entailment under them.",
+      "requirement": "openspec:domain-rules#Deciding under domain rules"
+    },
+    {
+      "name": "LeanRDF.Decide.decideUnderWithin_refuted",
+      "package": "leanrdf-decide",
+      "claim": "REFUTED under domain rules is non-entailment under them.",
+      "requirement": "openspec:domain-rules#Deciding under domain rules"
+    },
+    {
+      "name": "LeanRDF.Decide.decideUnderWithin_inconsistent",
+      "package": "leanrdf-decide",
+      "claim": "INCONSISTENT under domain rules: no interpretation of the regime that satisfies them satisfies the data.",
+      "requirement": "openspec:domain-rules#Deciding under domain rules"
     }
   ]
 }

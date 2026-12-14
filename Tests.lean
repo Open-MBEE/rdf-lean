@@ -26,6 +26,7 @@ import Tests.Entailment.Datatypes
 import Tests.Cert.Check
 import Tests.Cert.Axioms
 import Tests.Cert.Envelope
+import Tests.Cert.DomainRules
 import Tests.Cert.Clash
 import Tests.Cert.Datatypes
 import Tests.Model.Countermodels

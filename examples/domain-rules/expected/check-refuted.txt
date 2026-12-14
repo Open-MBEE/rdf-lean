@@ -1,0 +1,8 @@
+LeanRDF check: 10 data triples, 1 query triples
+Countermodel: 61 sorts
+Data digest: sha256:4b55589dd6be3372d40c0e1eda31cf93676eddc207817e67f7970779e7b192bf
+Query digest: sha256:6cc6b16cf7dff958e4f862b1de061d2fd19c65292b8afd6e652414cbf33153ca
+Envelope: verified (data, query, rules and regime match)
+Axioms: 2 domain rules (nda-holder, nda-holder-reads-design-docs), digest sha256:932f16930f9b24f07cb5de7d4c368214ec1fad2b06e278cd8478dfa912fae3ce; trusted input: the verdict rests on these domain rules, which are assumed, not proven
+Verdict: REFUTED. The verified model checker accepted the countermodel under rdfs, and it satisfies every domain rule, with D = {xsd:string, rdf:langString, rdf:dirLangString}: by checkCountermodelUnder_sound_rdfs, the data with the domain rules does not entail the query: ¬ (g ∪ R ⊨ q).
+# exit 5

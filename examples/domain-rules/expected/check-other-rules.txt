@@ -1,0 +1,7 @@
+LeanRDF check: 10 data triples, 1 query triples
+Certificate: 8 nodes, goals [7]
+Data digest: sha256:4b55589dd6be3372d40c0e1eda31cf93676eddc207817e67f7970779e7b192bf
+Query digest: sha256:433ee1508681b0c7f790d94d002c0891c5f425a58bbb6de4030861cd52b4f420
+Axioms: 2 domain rules (nda-holder, nda-holder-reads-design-docs), digest sha256:3574f333b0cbc7c1b462886cead8b078680206e3071512ca66cd929a355f3ae9; trusted input: the verdict rests on these domain rules, which are assumed, not proven
+Verdict: CERTIFICATE REJECTED: envelope: axioms digest mismatch
+# exit 2

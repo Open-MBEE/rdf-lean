@@ -2,6 +2,18 @@
   "lockVersion": 1,
   "nativeDecide": [
     {
+      "module": "CheckTests.Full",
+      "name": "LeanRDF.Check.Tests.Full.cats_full_unsat",
+      "nativeAxioms": ["LeanRDF.Check.Tests.Full.cats_full_unsat._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "CheckTests.Full",
+      "name": "LeanRDF.Check.Tests.Full.partOf_owl_full",
+      "nativeAxioms": ["_private.CheckTests.Full.0.LeanRDF.Check.Tests.Full.owlCert_ok._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
       "module": "CheckTests.Regime",
       "name": "LeanRDF.Check.Tests.partOf_owl",
       "nativeAxioms": ["LeanRDF.Check.Tests.partOf_owl._native.native_decide.ax_1_1"],
@@ -14,10 +26,34 @@
       "reasons": ["parsed-data"]
     },
     {
+      "module": "CheckTests.Regime",
+      "name": "LeanRDF.Check.Tests.tom_pet_owl",
+      "nativeAxioms": ["LeanRDF.Check.Tests.tom_pet_owl._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
       "module": "DecideTests.Scenarios",
       "name": "LeanRDF.Decide.Tests.pets_not_tomDog",
       "nativeAxioms": ["LeanRDF.Decide.Tests.pets_not_tomDog._native.native_decide.ax_1_1"],
       "reasons": ["parsed-data"]
+    },
+    {
+      "module": "OwlTests.EL",
+      "name": "LeanRDF.Owl.Tests.EL.x_q",
+      "nativeAxioms": ["LeanRDF.Owl.Tests.EL.x_q._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "OwlTests.Templates",
+      "name": "LeanRDF.Owl.Tests.Templates.adc_inconsistent",
+      "nativeAxioms": ["LeanRDF.Owl.Tests.Templates.adc_inconsistent._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "OwlTests.Templates",
+      "name": "LeanRDF.Owl.Tests.Templates.key_entails",
+      "nativeAxioms": ["LeanRDF.Owl.Tests.Templates.key_entails._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
     },
     {
       "module": "ShaclTests.Examples",
@@ -29,6 +65,18 @@
       "module": "ShaclTests.Examples",
       "name": "LeanRDF.Shacl.Examples.good_conforms",
       "nativeAxioms": ["LeanRDF.Shacl.Examples.good_conforms._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "ShaclTests.Recursion",
+      "name": "LeanRDF.Shacl.Tests.Recursion.brokenCycle_not_conforms",
+      "nativeAxioms": ["LeanRDF.Shacl.Tests.Recursion.brokenCycle_not_conforms._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "ShaclTests.Recursion",
+      "name": "LeanRDF.Shacl.Tests.Recursion.cycle_conforms",
+      "nativeAxioms": ["LeanRDF.Shacl.Tests.Recursion.cycle_conforms._native.native_decide.ax_1_1"],
       "reasons": ["hash-index"]
     },
     {
@@ -50,6 +98,12 @@
       "reasons": ["hash-index"]
     },
     {
+      "module": "StatementsTests.Memory",
+      "name": "LeanRDF.Statements.Tests.Memory.ada_person",
+      "nativeAxioms": ["LeanRDF.Statements.Tests.Memory.ada_person._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
       "module": "StatementsTests.Scenarios",
       "name": "LeanRDF.Statements.Tests.snapshot_no_export",
       "nativeAxioms": ["LeanRDF.Statements.Tests.snapshot_no_export._native.native_decide.ax_1_1"],
@@ -62,15 +116,93 @@
       "reasons": ["hash-index"]
     },
     {
+      "module": "Tests.Canon.Canonicity",
+      "name": "LeanRDF.Tests.Canonicity.reif_canonical",
+      "nativeAxioms": ["LeanRDF.Tests.Canonicity.reif_canonical._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Canon.Canonicity",
+      "name": "LeanRDF.Tests.Canonicity.things_outside",
+      "nativeAxioms": ["LeanRDF.Tests.Canonicity.things_outside._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Canon.Canonicity",
+      "name": "LeanRDF.Tests.Canonicity.things_signatures",
+      "nativeAxioms": ["LeanRDF.Tests.Canonicity.things_signatures._native.native_decide.ax_1_1", "LeanRDF.Tests.Canonicity.things_signatures._native.native_decide.ax_1_2", "LeanRDF.Tests.Canonicity.things_signatures._native.native_decide.ax_1_3"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Canon.Canonicity",
+      "name": "LeanRDF.Tests.Canonicity.three_digest",
+      "nativeAxioms": ["LeanRDF.Tests.Canonicity.three_distinct._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Canon.Canonicity",
+      "name": "LeanRDF.Tests.Canonicity.three_distinct",
+      "nativeAxioms": ["LeanRDF.Tests.Canonicity.three_distinct._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Canon.Canonicity",
+      "name": "LeanRDF.Tests.Canonicity.three_labels",
+      "nativeAxioms": ["LeanRDF.Tests.Canonicity.three_distinct._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
       "module": "Tests.Cert.Clash",
       "name": "LeanRDF.Tests.CertClash.bad_unsat",
       "nativeAxioms": ["LeanRDF.Tests.CertClash.bad_unsat._native.native_decide.ax_1_1"],
       "reasons": ["guard"]
     },
     {
+      "module": "Tests.Cert.Datatypes",
+      "name": "LeanRDF.Tests.CertDatatypes.age_42",
+      "nativeAxioms": ["LeanRDF.Tests.CertDatatypes.age_42._native.native_decide.ax_1_2"],
+      "reasons": ["guard"]
+    },
+    {
+      "module": "Tests.Cert.Datatypes",
+      "name": "LeanRDF.Tests.CertDatatypes.malformed_unsat",
+      "nativeAxioms": ["LeanRDF.Tests.CertDatatypes.malformed_unsat._native.native_decide.ax_1_1"],
+      "reasons": ["guard"]
+    },
+    {
+      "module": "Tests.Cert.Datatypes",
+      "name": "LeanRDF.Tests.CertDatatypes.malformed_unsat_d",
+      "nativeAxioms": ["LeanRDF.Tests.CertDatatypes.malformed_unsat_d._native.native_decide.ax_1_1"],
+      "reasons": ["guard"]
+    },
+    {
       "module": "Tests.Model.Countermodels",
       "name": "LeanRDF.Tests.Countermodels.domain_needs_its_property",
       "nativeAxioms": ["LeanRDF.Tests.Countermodels.domain_needs_its_property._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Model.Countermodels",
+      "name": "LeanRDF.Tests.Countermodels.int042_entails_int42",
+      "nativeAxioms": ["LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_3", "LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_4", "LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_5", "LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_6"],
+      "reasons": ["string-op"]
+    },
+    {
+      "module": "Tests.Model.Countermodels",
+      "name": "LeanRDF.Tests.Countermodels.int042_never_refuted",
+      "nativeAxioms": ["LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_3", "LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_4", "LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_5", "LeanRDF.Tests.Countermodels.int042_entails_int42._native.native_decide.ax_1_6"],
+      "reasons": ["string-op"]
+    },
+    {
+      "module": "Tests.Model.Countermodels",
+      "name": "LeanRDF.Tests.Countermodels.int1_not_int2",
+      "nativeAxioms": ["LeanRDF.Tests.Countermodels.int1_not_int2_over._native.native_decide.ax_1_1"],
+      "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Model.Countermodels",
+      "name": "LeanRDF.Tests.Countermodels.int1_not_int2_over",
+      "nativeAxioms": ["LeanRDF.Tests.Countermodels.int1_not_int2_over._native.native_decide.ax_1_1"],
       "reasons": ["hash-index"]
     },
     {
@@ -102,6 +234,24 @@
       "name": "LeanRDF.Tests.Countermodels.type_not_transferred",
       "nativeAxioms": ["LeanRDF.Tests.Countermodels.type_not_transferred._native.native_decide.ax_1_1"],
       "reasons": ["hash-index"]
+    },
+    {
+      "module": "Tests.Entailment.Comparisons",
+      "name": "LeanRDF.Tests.EntailmentComparisons.bob_adult",
+      "nativeAxioms": ["LeanRDF.Tests.EntailmentComparisons.bob_adult._native.native_decide.ax_1_2"],
+      "reasons": ["guard"]
+    },
+    {
+      "module": "Tests.Entailment.Datatypes",
+      "name": "LeanRDF.Tests.EntailmentDatatypes.age_typed",
+      "nativeAxioms": ["LeanRDF.Tests.EntailmentDatatypes.age_typed._native.native_decide.ax_1_1"],
+      "reasons": ["guard"]
+    },
+    {
+      "module": "Tests.Entailment.Datatypes",
+      "name": "LeanRDF.Tests.EntailmentDatatypes.lit_typed",
+      "nativeAxioms": ["LeanRDF.Tests.EntailmentDatatypes.lit_typed._native.native_decide.ax_1_1"],
+      "reasons": ["guard"]
     },
     {
       "module": "Tests.Entailment.FullRules",
@@ -150,7 +300,37 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Cert.checkClash_sound_elFor",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkClash_sound_over_d",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkClash_sound_over_rdf",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkClash_sound_over_rdfs",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Cert.checkClash_sound_owl",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkClash_sound_owlFor",
       "package": "leanrdf-owl"
     },
     {
@@ -198,6 +378,30 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Cert.checkQueryOver_sound",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkQueryOver_sound_d",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkQueryOver_sound_rdf",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.checkQueryOver_sound_with",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Cert.checkQuery_sound",
       "package": "leanrdf"
     },
@@ -230,6 +434,12 @@
       "clean": true,
       "name": "LeanRDF.Check.checkRegime_sound",
       "package": "leanrdf-check"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.DInterp.IsOWLFull.toIsOWL",
+      "package": "leanrdf-owl"
     },
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
@@ -354,7 +564,19 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Derives.elFor_sound_graph",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Derives.el_sound",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Derives.owlFor_sound_graph",
       "package": "leanrdf-owl"
     },
     {
@@ -384,6 +606,12 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Gate.admit_conforms_shapes",
+      "package": "leanrdf-gate"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Gate.admit_consistent",
       "package": "leanrdf-gate"
     },
@@ -408,7 +636,55 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Gate.violationR_ofShapes",
+      "package": "leanrdf-gate"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.DEntails.over",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.DEntailsOver.mono",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Graph.Iso.refl",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.OWLEntails.toFull",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.RDFEntails.over",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.RDFEntailsOver.mono",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.RDFSEntails.over",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Graph.RDFSEntailsOver.mono",
       "package": "leanrdf"
     },
     {
@@ -450,7 +726,67 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Guard.check_sound",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Guard.valueCompare_denote",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.ListClashTemplate.instance_sound",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.ListTemplate.instance_sound",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Literal.dvalue?_vcanon",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Literal.mk?_wellFormed",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Literal.vcanon_eq_iff",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Model.checkCountermodelOver_consistent",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Model.checkCountermodelOver_sound_rdf",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Model.checkCountermodelOver_sound_rdfs",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Model.checkCountermodelOver_sound_simple",
       "package": "leanrdf"
     },
     {
@@ -480,6 +816,30 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Owl.OWLCondsFull.toOWLConds",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Owl.Tests.FullModel.fullModel_isOWLFull",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Owl.Tests.FullModel.fullModel_sample",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Owl.Tests.FullModel.not_full_entails",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Owl.Tests.Model.inverse_not_equivalent",
       "package": "leanrdf-owl"
     },
@@ -492,7 +852,25 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Owl.elListRules_sound",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Owl.elRules_sound",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Owl.listClashRules_sound",
+      "package": "leanrdf-owl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Owl.listRules_sound",
       "package": "leanrdf-owl"
     },
     {
@@ -516,6 +894,60 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Shacl.schemaConforms_ofShapes",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.typingB_eq",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.typing_ofShapes",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.typing_stratified_greatest",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.typing_supported",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.typing_total_of_stratified",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.validateSchema_conforms",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.validateSchema_sound",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.validateSchema_undetermined",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Shacl.validate_conforms",
       "package": "leanrdf-shacl"
     },
@@ -529,6 +961,18 @@
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
       "name": "LeanRDF.Shacl.valueNodes_iff",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.violOp_anti",
+      "package": "leanrdf-shacl"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Shacl.violOp_mono",
       "package": "leanrdf-shacl"
     },
     {
@@ -576,7 +1020,43 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Xsd.DValue.compare?_spec",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Xsd.DateTime.compare?_spec",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Xsd.DateTime.parse_canonical",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.XsdInterp.satisfies_vnorm",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.rdfRulesOver_sound",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.rdfRules_sound",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.rdfsRulesOver_sound",
       "package": "leanrdf"
     },
     {

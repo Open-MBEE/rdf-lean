@@ -107,6 +107,7 @@ import Tests.Turtle.Robust
 import Tests.Turtle.W3C
 import Tests.Turtle.W3C12
 import Tests.Xsd.Values
+import Tests.Entailment.Comparisons
 -- LeanRDFOwl (owl)
 import LeanRDFOwl
 import LeanRDFOwl.Clash
@@ -126,6 +127,7 @@ import OwlTests.EL
 import OwlTests.Model
 import OwlTests.Module
 import OwlTests.Rules
+import OwlTests.Full
 -- LeanRDFSparql (sparql)
 import LeanRDFSparql
 import LeanRDFSparql.Algebra
@@ -215,6 +217,7 @@ import CheckTests.Kernel.RdfOnSimple
 import CheckTests.Kernel.SimpleOnSimple
 import CheckTests.Regime
 import CheckTests.Robust
+import CheckTests.Full
 -- LeanRDFGate (gate)
 import LeanRDFGate
 import LeanRDFGate.Admit

@@ -468,6 +468,336 @@
       "package": "leanrdf-decide",
       "claim": "The checker accepts a presentation that meets every condition it checks.",
       "requirement": "openspec:entailment-decision#Decision completeness"
+    },
+    {
+      "name": "LeanRDF.Literal.dvalue?_vcanon",
+      "package": "leanrdf",
+      "claim": "`vcanon` keeps the value.",
+      "requirement": "openspec:xsd-values#Canonical literals of values"
+    },
+    {
+      "name": "LeanRDF.Literal.vcanon_eq_iff",
+      "package": "leanrdf",
+      "claim": "On well-typed literals of datatypes in `ds`, `vcanon` identifies exactly the literals with equal values.",
+      "requirement": "openspec:xsd-values#Canonical literals of values"
+    },
+    {
+      "name": "LeanRDF.Xsd.DateTime.parse_canonical",
+      "package": "leanrdf",
+      "claim": "Parsing the canonical form of a parsed `dateTime` gives the value back, the `24:00:00` case included.",
+      "requirement": "openspec:xsd-values#Canonical literals of values"
+    },
+    {
+      "name": "LeanRDF.XsdInterp.satisfies_vnorm",
+      "package": "leanrdf",
+      "claim": "Value normalization preserves satisfaction.",
+      "requirement": "openspec:rdf-semantics#Value normalization"
+    },
+    {
+      "name": "LeanRDF.Graph.DEntails.over",
+      "package": "leanrdf",
+      "claim": "D-entailment over the base datatypes gives D-entailment over every `ds`.",
+      "requirement": "openspec:rdf-semantics#Entailment over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Graph.RDFEntails.over",
+      "package": "leanrdf",
+      "claim": "RDF entailment over the base datatypes gives RDF entailment over every `ds`.",
+      "requirement": "openspec:rdf-semantics#Entailment over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Graph.RDFSEntails.over",
+      "package": "leanrdf",
+      "claim": "RDFS entailment over the base datatypes gives RDFS entailment over every `ds`.",
+      "requirement": "openspec:rdf-semantics#Entailment over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Graph.DEntailsOver.mono",
+      "package": "leanrdf",
+      "claim": "More recognized datatypes entail more.",
+      "requirement": "openspec:rdf-semantics#Entailment over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Graph.RDFEntailsOver.mono",
+      "package": "leanrdf",
+      "claim": "More recognized datatypes entail more.",
+      "requirement": "openspec:rdf-semantics#Entailment over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Graph.RDFSEntailsOver.mono",
+      "package": "leanrdf",
+      "claim": "More recognized datatypes entail more.",
+      "requirement": "openspec:rdf-semantics#Entailment over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Guard.check_sound",
+      "package": "leanrdf",
+      "claim": "The checker of a guard is sound for its meaning.",
+      "requirement": "openspec:rdfs-entailment#Value comparison guards"
+    },
+    {
+      "name": "LeanRDF.rdfRulesOver_sound",
+      "package": "leanrdf",
+      "claim": "Every rule of `rdfRulesOver ds` is sound under the RDF core and the core conditions of `ds`.",
+      "requirement": "openspec:rdfs-entailment#Datatype rules over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.rdfsRulesOver_sound",
+      "package": "leanrdf",
+      "claim": "Every rule of `rdfsRulesOver ds` is sound under the RDFS core, the core conditions of `ds` and its datatype axioms.",
+      "requirement": "openspec:rdfs-entailment#Datatype rules over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryOver_sound",
+      "package": "leanrdf",
+      "claim": "Soundness over recognized datatypes: a certificate accepted for `q` under `rdfsRulesOver ds` proves that `g` RDFS-entails `q` recognizing `ds`.",
+      "requirement": "openspec:certificates#Checking modulo values"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryOver_sound_rdf",
+      "package": "leanrdf",
+      "claim": "Soundness over recognized datatypes in RDF entailment: a certificate accepted for `q` under `rdfRulesOver ds` proves that `g` RDF-entails `q` recognizing `ds`.",
+      "requirement": "openspec:certificates#Checking modulo values"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryOver_sound_d",
+      "package": "leanrdf",
+      "claim": "Soundness over recognized datatypes in D-entailment: a certificate accepted for a well-formed `q` under `simpleRules`, one of fact nodes of `g.vnorm ds`, proves that `g` D-entails `q` recognizing `ds`.",
+      "requirement": "openspec:certificates#Checking modulo values"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_over_d",
+      "package": "leanrdf",
+      "claim": "D-entailment over `ds`: an accepted clash certificate under `simpleRules` and `dClashRulesOver ds` proves that no interpretation recognizing `ds` satisfies the graph.",
+      "requirement": "openspec:inconsistency#Ill-typed literal clashes"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_over_rdf",
+      "package": "leanrdf",
+      "claim": "RDF entailment over `ds`: an accepted clash certificate under `rdfRulesOver ds` and `dClashRulesOver ds` proves that no RDF interpretation recognizing `ds` satisfies the graph.",
+      "requirement": "openspec:inconsistency#Ill-typed literal clashes"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_over_rdfs",
+      "package": "leanrdf",
+      "claim": "RDFS entailment over `ds`: an accepted clash certificate under `rdfsRulesOver ds` and `rdfsClashRules ++ dClashRulesOver ds` proves that no RDFS interpretation recognizing `ds` satisfies the graph.",
+      "requirement": "openspec:inconsistency#Ill-typed literal clashes"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodelOver_sound_simple",
+      "package": "leanrdf",
+      "claim": "An accepted countermodel over `ds` under `simple` proves D-non-entailment over `ds`.",
+      "requirement": "openspec:countermodels#Countermodels over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodelOver_sound_rdf",
+      "package": "leanrdf",
+      "claim": "An accepted countermodel over `ds` under `rdf` proves RDF non-entailment over `ds`.",
+      "requirement": "openspec:countermodels#Countermodels over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodelOver_sound_rdfs",
+      "package": "leanrdf",
+      "claim": "An accepted countermodel over `ds` under `rdfs` proves RDFS non-entailment over `ds`.",
+      "requirement": "openspec:countermodels#Countermodels over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Model.checkCountermodelOver_consistent",
+      "package": "leanrdf",
+      "claim": "An accepted countermodel over `ds` under `rdfs` gives an RDFS model of the data recognizing `ds`: the data is consistent over `ds`.",
+      "requirement": "openspec:countermodels#Countermodels over recognized datatypes"
+    },
+    {
+      "name": "LeanRDF.Xsd.DValue.compare?_spec",
+      "package": "leanrdf",
+      "claim": "`compare?` decides the semantic order: `lt` exactly when `a` is before `b`, `eq` exactly when the values are equal, `gt` exactly when `b` is before `a`.",
+      "requirement": "openspec:xsd-values#Semantic value order"
+    },
+    {
+      "name": "LeanRDF.Xsd.DateTime.compare?_spec",
+      "package": "leanrdf",
+      "claim": "`compare?` decides the semantic order: `lt` exactly when `a` is before `b`, `eq` exactly when the values are equal, `gt` exactly when `b` is before `a`.",
+      "requirement": "openspec:xsd-values#Semantic value order"
+    },
+    {
+      "name": "LeanRDF.Guard.valueCompare_denote",
+      "package": "leanrdf",
+      "claim": "The meaning of a comparison guard in an interpretation whose recognized datatypes include those of the compared literals: both literals denote, their values stand in the operator, and they denote the same element exactly when their values are equal.",
+      "requirement": "openspec:rdfs-entailment#Value comparison guards"
+    },
+    {
+      "name": "LeanRDF.Cert.checkQueryOver_sound_with",
+      "package": "leanrdf",
+      "claim": "Soundness over recognized datatypes with domain rules, such as rules with comparison guards: a certificate accepted under `rdfsRulesOver ds ++ extra`, where every rule of `extra` is sound in the RDFS interpretations recognizing `ds` of a class `C`, proves that every such interpretation in `C` that satisfies `g` satisfies `q`.",
+      "requirement": "openspec:rdfs-entailment#Value comparison guards"
+    },
+    {
+      "name": "LeanRDF.Owl.OWLCondsFull.toOWLConds",
+      "package": "leanrdf-owl",
+      "claim": "An RDFS interpretation that meets the full conditions meets the rule conditions.",
+      "requirement": "openspec:owl-rl#Full conditions imply the rule conditions"
+    },
+    {
+      "name": "LeanRDF.DInterp.IsOWLFull.toIsOWL",
+      "package": "leanrdf-owl",
+      "claim": "A full OWL interpretation is an OWL interpretation.",
+      "requirement": "openspec:owl-rl#Full conditions imply the rule conditions"
+    },
+    {
+      "name": "LeanRDF.Graph.OWLEntails.toFull",
+      "package": "leanrdf-owl",
+      "claim": "OWL entailment under the rule conditions gives entailment under the full conditions.",
+      "requirement": "openspec:owl-rl#Full conditions imply the rule conditions"
+    },
+    {
+      "name": "LeanRDF.Owl.Tests.FullModel.fullModel_isOWLFull",
+      "package": "leanrdf-owl",
+      "claim": "The model is an interpretation of the full OWL 2 RDF-Based conditions.",
+      "requirement": "openspec:owl-rl#Full OWL non-vacuity"
+    },
+    {
+      "name": "LeanRDF.Owl.Tests.FullModel.fullModel_sample",
+      "package": "leanrdf-owl",
+      "claim": "The model satisfies `sample`.",
+      "requirement": "openspec:owl-rl#Full OWL non-vacuity"
+    },
+    {
+      "name": "LeanRDF.Owl.Tests.FullModel.not_full_entails",
+      "package": "leanrdf-owl",
+      "claim": "`{ex:a rdf:type ex:C} ⊭ {ex:a owl:sameAs ex:b}` under the full conditions: in the model `ex:a` is in `ex:C` and is not `ex:b`.",
+      "requirement": "openspec:owl-rl#Full OWL non-vacuity"
+    },
+    {
+      "name": "LeanRDF.ListTemplate.instance_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every instance of every derivation template, for every length and selection, is sound.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.ListClashTemplate.instance_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every instance of every clash template, for every length and selection, is sound.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.Owl.listRules_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every list rule of every graph is sound: no hypothesis on `listLengths`.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.Owl.elListRules_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every EL list rule of every graph is sound.",
+      "requirement": "openspec:owl-el#Intersections of any length"
+    },
+    {
+      "name": "LeanRDF.Owl.listClashRules_sound",
+      "package": "leanrdf-owl",
+      "claim": "Every list clash rule of every graph is sound.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.Derives.owlFor_sound_graph",
+      "package": "leanrdf-owl",
+      "claim": "Soundness for graph queries under the OWL rule list of the data.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.Derives.elFor_sound_graph",
+      "package": "leanrdf-owl",
+      "claim": "Soundness for graph queries under the EL rule list of the data.",
+      "requirement": "openspec:owl-el#Intersections of any length"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_owlFor",
+      "package": "leanrdf-owl",
+      "claim": "An accepted clash certificate under the OWL rule lists of the data proves that no OWL interpretation satisfies it.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.Cert.checkClash_sound_elFor",
+      "package": "leanrdf-owl",
+      "claim": "An accepted clash certificate under the EL rule lists of the data proves that no OWL interpretation satisfies it.",
+      "requirement": "openspec:owl-rl#List rule soundness"
+    },
+    {
+      "name": "LeanRDF.Shacl.violOp_mono",
+      "package": "leanrdf-shacl",
+      "claim": "The violation operator is monotone in the positive references.",
+      "requirement": "openspec:shacl-core#Recursive shape semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.violOp_anti",
+      "package": "leanrdf-shacl",
+      "claim": "The violation operator is antitone in the negative references.",
+      "requirement": "openspec:shacl-core#Recursive shape semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.typing_ofShapes",
+      "package": "leanrdf-shacl",
+      "claim": "On the schema of tree shapes, the typing of a subshape is two-valued and is `Conforms`.",
+      "requirement": "openspec:shacl-core#Agreement with the tree semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.schemaConforms_ofShapes",
+      "package": "leanrdf-shacl",
+      "claim": "The data graph conforms to the schema of tree shapes exactly when it conforms to the trees.",
+      "requirement": "openspec:shacl-core#Agreement with the tree semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.typing_total_of_stratified",
+      "package": "leanrdf-shacl",
+      "claim": "A stratified schema has no undetermined pair.",
+      "requirement": "openspec:shacl-core#Agreement with the tree semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.typing_stratified_greatest",
+      "package": "leanrdf-shacl",
+      "claim": "On a stratified schema, the conforming pairs are the greatest assignment closed under the components, with negative references read from the typing: they are closed themselves, and every closed assignment conforms.",
+      "requirement": "openspec:shacl-core#Agreement with the tree semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.typing_supported",
+      "package": "leanrdf-shacl",
+      "claim": "A total typing is a supported model.",
+      "requirement": "openspec:shacl-core#Agreement with the tree semantics"
+    },
+    {
+      "name": "LeanRDF.Shacl.typingB_eq",
+      "package": "leanrdf-shacl",
+      "claim": "The computed typing of any pair is its typing.",
+      "requirement": "openspec:shacl-core#Proven schema validator"
+    },
+    {
+      "name": "LeanRDF.Shacl.validateSchema_conforms",
+      "package": "leanrdf-shacl",
+      "claim": "The schema report conforms exactly when the data graph conforms to the schema.",
+      "requirement": "openspec:shacl-core#Proven schema validator"
+    },
+    {
+      "name": "LeanRDF.Shacl.validateSchema_sound",
+      "package": "leanrdf-shacl",
+      "claim": "Every result of the schema report is a violation under the typing.",
+      "requirement": "openspec:shacl-core#Proven schema validator"
+    },
+    {
+      "name": "LeanRDF.Shacl.validateSchema_undetermined",
+      "package": "leanrdf-shacl",
+      "claim": "The undetermined focus nodes of the report are exactly those whose typing is undetermined.",
+      "requirement": "openspec:shacl-core#Proven schema validator"
+    },
+    {
+      "name": "LeanRDF.Gate.admit_conforms_shapes",
+      "package": "leanrdf-gate",
+      "claim": "For a schema of tree shapes, an admitted post-state with its derived triples conforms to the shapes in the sense of `Conforms`.",
+      "requirement": "openspec:write-gate#Admission soundness"
+    },
+    {
+      "name": "LeanRDF.Gate.violationR_ofShapes",
+      "package": "leanrdf-gate",
+      "claim": "A violation under a schema of tree shapes is a violation of the tree semantics (`Shacl.violationR_ofShapes`).",
+      "requirement": "openspec:write-gate#Admission soundness"
     }
   ]
 }

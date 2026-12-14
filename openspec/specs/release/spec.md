@@ -130,3 +130,10 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.11.0 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.11.0` is listed with its notes and its tarballs, after `v0.10.0`
+
+### Requirement: Entailment regimes release
+`v0.12.0` SHALL be tagged on `main` after `add-sparql-entailment` is archived, and published as a GitHub release whose notes list the regimes, what is proven for every answer, when an answer is complete, the command line, MCP and wrapper arguments, and what is left out. The release workflow SHALL attach the Linux and macOS tarballs and `SHA256SUMS` to it.
+
+#### Scenario: Release v0.12.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.12.0` is listed with its notes and its tarballs, after `v0.11.0`

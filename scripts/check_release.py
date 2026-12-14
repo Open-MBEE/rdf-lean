@@ -6,7 +6,7 @@ CI workflow's jobs, the Pages workflow's action versions, the release workflow a
 the distribution (capability `distribution`). With `--online` it also asks GitHub,
 through `gh`, that the repository is public, that the latest CI run on `main` succeeded and that
 the `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.3.1`, `v0.4.0`, `v0.5.0`, `v0.6.0`, `v0.6.1`, `v0.7.0`, `v0.8.0`,
-`v0.9.0`, `v0.10.0` and `v0.11.0` releases exist.
+`v0.9.0` to `v0.12.0` releases exist.
 Usage: python3 scripts/check_release.py [--online]
 """
 import json, re, subprocess, sys
@@ -14,8 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "Volland/rdf-lean"
-VERSION = "0.11.0"
-RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0")
+VERSION = "0.12.0"
+RELEASES = ("0.1.0", "0.2.0", "0.3.0", "0.3.1", "0.4.0", "0.5.0", "0.6.0", "0.6.1", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0", "0.12.0")
 PACKAGES = ("lakefile.lean", "elpi/lakefile.lean", "sparql/lakefile.lean", "owl/lakefile.lean",
             "shacl/lakefile.lean", "statements/lakefile.lean", "check/lakefile.lean",
             "gate/lakefile.lean", "decide/lakefile.lean", "fuzz/lakefile.lean", "trust/lakefile.lean", "policy/lakefile.lean",
@@ -168,6 +168,7 @@ def gh(*args):
 # @tg: verifies:: [[openspec:release#Policy decisions release#Release v0.9.0 exists]] {level: e2e}
 # @tg: verifies:: [[openspec:release#Agent surface and distribution release#Release v0.10.0 exists]] {level: e2e}
 # @tg: verifies:: [[openspec:release#Domain rules release#Release v0.11.0 exists]] {level: e2e}
+# @tg: verifies:: [[openspec:release#Entailment regimes release#Release v0.12.0 exists]] {level: e2e}
 def check_online():
     errs = []
     if json.loads(gh("repo", "view", REPO, "--json", "visibility"))["visibility"] != "PUBLIC":
@@ -213,7 +214,7 @@ def check_release_workflow():
                    "scripts/dist-smoke.sh dist/leanrdf-*.tar.gz", "actions/upload-artifact@",
                    "contents: write", "id-token: write", "attestations: write", "packages: write",
                    "actions/attest-build-provenance@", "gh release upload", "out/SHA256SUMS",
-                   "ghcr.io/volland/rdf-lean:$t", "docker build",
+                   "ghcr.io/volland/rdf-lean:$t", "docker build", "for attempt in 1 2 3 4 5",
                    "needs: [binaries]\n", "tag:", "ref: ${{ inputs.tag || github.ref }}",
                    "if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')))",
                    "if: env.PUBLISH == 'true'", "test \"$TAG\" = \"v$v\"",

@@ -101,9 +101,15 @@ jobs:
         run: |
           v=$(sed -n 's/^def release : String := "\(.*\)"$/\1/p' LeanRDF/Cert/Envelope.lean)
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          # ghcr.io sometimes drops the connection mid-push (EOF); layers already pushed are skipped on retry
           for t in "$v" latest; do
             docker tag leanrdf:build "ghcr.io/volland/rdf-lean:$t"
-            docker push "ghcr.io/volland/rdf-lean:$t"
+            for attempt in 1 2 3 4 5; do
+              docker push "ghcr.io/volland/rdf-lean:$t" && break
+              [ "$attempt" = 5 ] && exit 1
+              echo "push of $t failed (attempt $attempt); retrying in $((attempt * 20))s"
+              sleep $((attempt * 20))
+            done
           done
 
   publish:

@@ -204,6 +204,64 @@ def rdfsChecksX : List (String × Bool) :=
       P.memberSorts.all fun k =>
         (P.ipB T && x.E T k CMP) && (P.ipB D && x.E D k Res) && (P.ipB R && x.E R k Res))]
 
+/-! ## Indexed deciders over recognized datatypes -/
+
+section Over
+
+variable (ds : List Xsd.DType)
+
+/-- `sortOfLitOver` through the index. -/
+def sortOfLitOverX (l : Literal) : Nat :=
+  if litNormalOver ds l then (x.overrides[l]?).getD (P.defaultOf (kindOfLitOver ds l)) else 0
+
+/-- `sdenOver` through the index. -/
+def sdenOverX (P : Presentation) (x : Idx) (ds : List Xsd.DType) (σ : BlankNode → Nat) :
+    Term → Option Nat
+  | .iri i => some (P.sIX x i)
+  | .bnode b => some (σ b)
+  | .lit l => if litDenotesOver ds l then some (P.sortOfLitOverX x ds (normLitOver ds l)) else none
+  | .triple s p o =>
+    match P.sdenOverX x ds σ s, P.sdenOverX x ds σ p, P.sdenOverX x ds σ o with
+    | some a, some b, some c =>
+      if P.irB a && P.ipB b && P.irB c then some (P.ttSortX x a b c) else none
+    | _, _, _ => none
+
+/-- `sHoldsOver` through the index. -/
+def sHoldsOverX (σ : BlankNode → Nat) (t : Triple) : Bool :=
+  match P.sdenOverX x ds σ t.s, P.sdenOverX x ds σ t.p, P.sdenOverX x ds σ t.o with
+  | some a, some b, some c => P.ipB b && x.E b a c
+  | _, _, _ => false
+
+/-- The well-formedness checks over `ds` through the index. -/
+def wfChecksOverX : List (String × Bool) :=
+  [("sort 0 is a base resource sort", decide P.ZeroOK),
+   ("IRI sorts are in range, base, and resources or properties", decide P.IrisOK),
+   ("literal default sorts have their kinds and are resources", decide (P.LitsOKOver ds)),
+   ("triple sorts have kind triple and are resources", decide P.TripleOK),
+   ("triple-sort keys are in range and listed once", decide P.TripleSortsOK),
+   ("overrides are values in resource sorts of their kind", decide (P.OverridesOKOver ds)),
+   ("every literal sort is a default or an override sort",
+      P.allSorts fun k => P.kind k == .base || P.kind k == .triple ||
+        (P.litDefaultsOver ds).contains k || x.ovSorts.contains k),
+   ("IEXT relates resources by properties", decide P.ExtOK),
+   ("blank nodes have base resource sorts", decide P.AssignOK)]
+
+/-- The class checks of `ds` through the index. -/
+def xsdChecksX : List (String × Bool) :=
+  let T := P.sIX x rdf.type
+  ds.map fun d => ("RDF: the class " ++ dtypeLabel d ++ " is the values of " ++ dtypeLabel d,
+    let c := P.sIX x d.iri
+    P.allSorts fun k => x.E T k c == decide (P.kind k ∈ dtypeKinds d))
+
+/-- The datatype check of `ds` under RDFS through the index. -/
+def xsdRdfsChecksX : List (String × Bool) :=
+  let T := P.sIX x rdf.type
+  let DT := P.sIX x rdfs.Datatype
+  [("RDFS: the recognized XSD datatypes are rdfs:Datatype",
+    ds.all fun d => x.E T (P.sIX x d.iri) DT)]
+
+end Over
+
 /-! ## The indexed deciders are the definitions -/
 
 variable {P}
@@ -324,6 +382,68 @@ theorem rdfsChecksX_eq : P.rdfsChecksX P.index = P.rdfsChecks := by
   · simp [List.all_eq_true, sIX_eq, E_index]
   · simp [List.all_eq_true, holdsIX_eq]
   · simp [List.all_eq_true, sIX_eq, E_index, and_assoc]
+
+
+/-! ### Over recognized datatypes -/
+
+section Over
+
+variable {ds : List Xsd.DType}
+
+theorem sortOfLitOverX_eq (l : Literal) : P.sortOfLitOverX P.index ds l = P.sortOfLitOver ds l := by
+  simp only [sortOfLitOverX, sortOfLitOver, index, Index.getElem?_assocMap]
+
+theorem sdenOverX_eq (σ : BlankNode → Nat) : ∀ t, P.sdenOverX P.index ds σ t = P.sdenOver ds σ t
+  | .iri i => by simp only [sdenOverX, sdenOver, sIX_eq]; rfl
+  | .bnode _ => rfl
+  | .lit l => by simp only [sdenOverX, sdenOver, sortOfLitOverX_eq]
+  | .triple s p o => by
+    simp only [sdenOverX, sdenOver, sdenOverX_eq σ s, sdenOverX_eq σ p, sdenOverX_eq σ o, ttSortX_eq]
+    cases P.sdenOver ds σ s <;> cases P.sdenOver ds σ p <;> cases P.sdenOver ds σ o <;> rfl
+
+theorem sHoldsOverX_eq : P.sHoldsOverX P.index ds = P.sHoldsOver ds := by
+  funext σ t
+  simp only [sHoldsOverX, sHoldsOver, sdenOverX_eq]
+  cases P.sdenOver ds σ t.s <;> cases P.sdenOver ds σ t.p <;> cases P.sdenOver ds σ t.o <;>
+    simp [E_index, E]
+
+theorem wfChecksOverX_eq : P.wfChecksOverX P.index ds = P.wfChecksOver ds := by
+  simp only [wfChecksOverX, wfChecksOver, List.cons.injEq, Prod.mk.injEq, true_and, and_true]
+  refine eq_decide ?_
+  rw [allSorts_iff]
+  unfold LitSortsUsedOver
+  refine forall_congr' fun k => imp_congr_right fun _ => ?_
+  simp only [index, Std.HashSet.contains_ofList, List.contains_iff_mem, List.mem_map,
+    Bool.or_eq_true, beq_iff_eq]
+  constructor
+  · rintro (((h | h) | h) | h) h1 h2
+    · exact absurd h h1
+    · exact absurd h h2
+    · exact .inl h
+    · exact .inr h
+  · intro h
+    by_cases h1 : P.kind k = .base
+    · exact .inl (.inl (.inl h1))
+    by_cases h2 : P.kind k = .triple
+    · exact .inl (.inl (.inr h2))
+    rcases h h1 h2 with h | h
+    · exact .inl (.inr h)
+    · exact .inr h
+
+theorem xsdChecksX_eq : P.xsdChecksX P.index ds = P.xsdChecks ds := by
+  simp only [xsdChecksX, xsdChecks]
+  apply List.map_congr_left
+  intro d _
+  simp only [Prod.mk.injEq, true_and]
+  refine eq_decide ?_
+  rw [allSorts_iff]; simp [sIX_eq, E_index, decide_eq_iff]
+
+theorem xsdRdfsChecksX_eq : P.xsdRdfsChecksX P.index ds = P.xsdRdfsChecks ds := by
+  simp only [xsdRdfsChecksX, xsdRdfsChecks, List.cons.injEq, Prod.mk.injEq, true_and, and_true]
+  refine eq_decide ?_
+  simp [List.all_eq_true, sIX_eq, E_index]
+
+end Over
 
 end Presentation
 

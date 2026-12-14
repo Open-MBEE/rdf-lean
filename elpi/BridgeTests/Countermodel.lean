@@ -73,9 +73,16 @@ private def regimeOf : String → Option CRegime
 private def graphOf (file : String) : IO Graph := do
   IO.ofExcept ((Turtle.parse (← IO.FS.readFile (dir / file)) (base ++ file)).mapError toString)
 
+/-- The recognized datatypes of a test, from the sixth column of `index.txt`; `none` for a
+datatype that is not recognized (`rdf:JSON`). -/
+private def datatypesOf (col : String) : Option (List Xsd.DType) :=
+  if col == "-" then some [] else
+    (col.splitOn ",").mapM fun n => Xsd.DType.all.find? ("xsd:" ++ ·.name == n)
+
 -- @tg: implements:: [[openspec:countermodels#Negative entailment conformance]]
-/-- Try the finder on every test that is run: negative tests as refuted or unknown (with the
-reason), positive tests must never be refuted. -/
+/-- Try the finder on every test that is run, over the test's recognized datatypes: negative
+tests as refuted or unknown (with the reason), positive tests must never be refuted. A test
+whose result is `false` (an inconsistent action) has no query to refute and is not tried. -/
 def runRefutations : IO (List String × List String × Nat) := do
   let skip := (← IO.FS.lines (dir / "expected-not-run.txt")).toList.filterMap fun l =>
     if l.startsWith "#" || l.trimAscii.isEmpty then none else (l.splitOn ":").head?
@@ -85,13 +92,13 @@ def runRefutations : IO (List String × List String × Nat) := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (kind, name, regime, action, result) := (ws[0]!, ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    -- countermodels are over D₀: tests with recognized datatypes wait for add-datatype-countermodels
-    if skip.contains name || (ws[5]?.getD "-") != "-" then continue
+    if skip.contains name || result == "false" then continue
+    let some ds := datatypesOf (ws[5]?.getD "-") | continue
     let some r := regimeOf regime | continue
     let g ← graphOf action
     let q ← graphOf result
-    let verdict := match findCountermodel r g q with
-      | .ok P => (countermodelFailure r g q P 1000000)
+    let verdict := match findCountermodelOver ds r g q with
+      | .ok P => (countermodelFailureOver ds r g q P 1000000)
       | .error e => some s!"finder failed: {e}"
     if kind == "entail+" then
       positives := positives + 1
@@ -108,7 +115,7 @@ def runRefutations : IO (List String × List String × Nat) := do
 /--
 info: (["triple-terms-no-spurious (simple)", "bnodes-in-triple-term-subject-and-object-fail (simple)",
     "constrained-bnodes-in-triple-term-fail (simple)", "triple-term-not-asserted (simple)"],
-  [], 16)
+  [], 17)
 -/
 #guard_msgs in
 #eval runRefutations
@@ -123,7 +130,8 @@ def continuedAgrees : IO Bool := do
   for line in ← IO.FS.lines (dir / "index.txt") do
     let ws := line.splitOn " "
     let (name, regime, action, result) := (ws[1]!, ws[2]!, ws[3]!, ws[4]!)
-    -- countermodels are over D₀: tests with recognized datatypes wait for add-datatype-countermodels
+    -- the continued finder saturates under the base rules: tests with recognized datatypes are
+    -- run over their datatypes by `runRefutations` only
     if skip.contains name || (ws[5]?.getD "-") != "-" then continue
     let some r := regimeOf regime | continue
     let g ← graphOf action
@@ -143,5 +151,19 @@ def continuedAgrees : IO Bool := do
 
 #guard_msgs in
 #eval do unless ← continuedAgrees do throw (IO.userError "the continued finder disagrees")
+
+-- `opaque-literal` (`"042"^^xsd:integer` entails `"42"^^xsd:integer` over `[integer]`) under
+-- every regime: the candidate is rejected, since the query holds in it.
+-- @tg: verifies:: [[openspec:countermodels#Negative entailment conformance#Positive datatype tests are never refuted]] {level: e2e}
+#eval show IO Unit from do
+  let g ← graphOf "non-canonical-literal.ttl"
+  let q ← graphOf "canonical-literal.ttl"
+  for r in [CRegime.simple, .rdf, .rdfs] do
+    match findCountermodelOver [.integer] r g q with
+    | .ok P =>
+      let why := countermodelFailureOver [.integer] r g q P 1000000
+      expect (why.isSome && !(checkCountermodelOver [.integer] r g q P).toBool)
+        s!"opaque-literal refuted under {r.name}"
+    | .error _ => pure ()
 
 end LeanRDF.BridgeTests.Countermodel

@@ -279,6 +279,8 @@ O1c: countermodels over recognized datatypes, so that REFUTED can be stated over
 
 Capabilities `countermodels` and `certificate-check`. Depends on [[changes#add-datatype-rules]], [[changes#add-triple-term-sorts]] and [[changes#add-rdfs-decision-procedure]].
 
+Implemented on `feat/add-datatype-countermodels`: the value kinds and `kindOfLitOver`, `WellFormedOver ds` (with `WellFormed := WellFormedOver []`), `dinterpOver`, `checkCountermodelOver` with its soundness and consistency theorems, `findCountermodelOver` on normalized graphs, the `datatypes` field of the countermodel JSON, countermodels with `leanrdf-check --datatypes`, and the suite runner over each test's `ds`.
+
 - status:: proposed
 
 ## add-list-rule-expansion

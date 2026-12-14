@@ -1361,13 +1361,14 @@ A REFUTED verdict names the regime and D = {xsd:string, rdf:langString, rdf:dirL
 
 **Context.** Under a larger D, an ill-typed literal can make the data unsatisfiable, and then everything follows.
 
-**Decision.** Every REFUTED says so. `checkCountermodel_consistent` proves that an accepted RDFS countermodel is an RDFS model of the data, so REFUTED and INCONSISTENT are never both returned for one graph. The demo runs the finder only when no instance is derived and no clash was found.
+**Decision.** Every REFUTED says so; since `add-datatype-countermodels`, a REFUTED from `checkCountermodelOver ds` names D₀ and `ds`, and holds for every subset of `ds` and for D₀ (`RDFEntails.over`, `RDFEntailsOver.mono`), not for larger lists. `checkCountermodel_consistent` proves that an accepted RDFS countermodel is an RDFS model of the data, so REFUTED and INCONSISTENT are never both returned for one graph. The demo runs the finder only when no instance is derived and no clash was found.
 
 **Consequences.** The demo's rule that it never claims non-entailment becomes: it claims non-entailment only from a checked countermodel.
 
 - motivated_by:: [[decisions#Three recognized datatypes with abstract values]] {weight: primary}
 - amends:: [[decisions#Demo never claims non-entailment]] {note: "non-entailment only from a checked countermodel"}
 - introduced_by:: [[changes#add-countermodels]]
+- changed_by:: [[changes#add-datatype-countermodels]] {note: "REFUTED names ds"}
 
 ## Lean-driven rounds over interned terms
 
@@ -2013,3 +2014,45 @@ The W3C semantics suite runner reads each test's recognized datatypes from the s
 - motivated_by:: [[constraints#RDF 1.2 semantics test suite]] {weight: primary}
 - motivated_by:: [[decisions#The W3C semantics suite in the bridge package]]
 - introduced_by:: [[changes#add-datatype-rules]]
+
+## Literal kinds depend on the recognized datatypes
+
+`kindOfLitOver ds` and `litNormalOver ds` read a literal's kind from its value when its datatype is in `ds`; for `ds = []` they are `kindOfLit` and `litNormal` by definition.
+
+**Context.** Under D₀, `"042"^^xsd:integer` denotes itself in `Presentation.dinterp` and has kind `otherLit`. Over `[integer]` it denotes the value 42, the same element as `"42"^^xsd:integer`.
+
+**Decision.** `SortKind` gains `integer` (every integer value, of `xsd:integer` or `xsd:decimal`), `decimal`, `boolean` and `dateTime`. For a literal of a datatype in `ds` the kind comes from `Literal.dvalue?`, and it is a value only when it is its own `vcanon ds`; a literal that is not gets sort 0, as a literal whose tag is not lowercase does. `Presentation.WellFormedOver ds` checks kind purity with them, and `WellFormed` is `WellFormedOver []`. The value kinds get default sorts (`intSort`, `decSort`, `boolSort`, `dtSort`), checked only over a `ds` that uses them. Rejected: changing `kindOfLit` and `litNormal` themselves, which would change the meaning of recorded presentations and the statements behind `checkCountermodel_sound_*`.
+
+**Consequences.** Every recorded countermodel reads with `datatypes = []` and keeps its verdict; V1's completeness proof about `checkCountermodel` stands.
+
+- motivated_by:: [[decisions#Countermodels as finite presentations]] {weight: primary}
+- motivated_by:: [[decisions#Sort-level conditions with lifting lemmas]]
+- introduced_by:: [[changes#add-datatype-countermodels]]
+
+## Countermodels over recognized datatypes
+
+`checkCountermodelOver ds` checks a presentation as a countermodel over the recognized datatypes `ds`, and its acceptance proves `¬ DEntailsOver`, `¬ RDFEntailsOver` or `¬ RDFSEntailsOver ds`.
+
+**Context.** After `add-d-entailment` and `add-datatype-rules`, entailment over `ds` could be proven but not refuted, and a model over D₀ need not identify `"042"` and `"42"`.
+
+**Decision.** `Presentation.dinterpOver ds hw : XsdInterp ds` sets `IL l := some (lit (vcanon ds l))` on well-typed literals of `ds` and `none` on ill-typed ones; its three `IL_xsd_*` fields follow from `dvalue?_vcanon` and `vcanon_eq_iff`. The checker adds two sort-level conditions with lifting lemmas: the class of each `d ∈ ds` is exactly the sorts of the kinds of its value space (`xsd:decimal` covers `integer` and `decimal`), carried to elements by kind purity (`kind_value_iff`), and under RDFS each `d` is an `rdfs:Datatype`. `checkCountermodelOver_sound_simple`, `_rdf`, `_rdfs` and `checkCountermodelOver_consistent` are axiom-clean; `checkCountermodel` and its theorems are unchanged. Rejected: checking over D₀ and reporting over `ds`, which can refute an entailment that holds over `[integer]`.
+
+**Consequences.** `leanrdf-check --datatypes` checks countermodels too, and the REFUTED verdict names `ds`.
+
+- motivated_by:: [[decisions#Sort-level conditions with lifting lemmas]] {weight: primary}
+- amends:: [[decisions#REFUTED is relative to the recognized datatypes]] {note: "a REFUTED verdict names the ds it was checked over"}
+- introduced_by:: [[changes#add-datatype-countermodels]]
+
+## The finder works on normalized graphs
+
+`findCountermodelOver ds` runs on `g.vnorm ds` and `q.vnorm ds`, under the regime's rules over `ds`, and gives every literal of the normalized query its own sort.
+
+**Context.** Literals with equal values must share one element, and a query literal that falls into a default sort inherits the facts of that sort's representative.
+
+**Decision.** Normalizing first makes literals with equal values one canonical literal with one sort. `Canonical.repTriplesOver ds` adds a representative of each value kind of `ds` and every denoting literal of the normalized query; `Canonical.buildOver ds` assigns sorts with `kindOfLitOver ds`. For `ds = []` both are the base `repTriples` and `build`, so recorded finder output does not change. The finder stays untrusted: a candidate it builds wrongly is rejected, and the verdict is UNKNOWN.
+
+**Consequences.** The W3C suite runner runs every test over its `ds`; `opaque-literal` over `[integer]` is never refuted.
+
+- motivated_by:: [[decisions#Elpi finds, Lean checks]] {weight: primary}
+- introduced_by:: [[changes#add-datatype-countermodels]]
+

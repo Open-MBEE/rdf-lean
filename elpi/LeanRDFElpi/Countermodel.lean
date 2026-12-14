@@ -38,4 +38,27 @@ def findCountermodelFrom (e : Engine) (c : Closure) (q : Graph) (fuel : Nat := E
   let c ← c.materialize
   return Canonical.build (c.toList.map (·.conclusion))
 
+/-- The rules of a countermodel regime over the recognized datatypes `ds`: the base lists for
+`ds = []`. -/
+def _root_.LeanRDF.Model.CRegime.rulesOver (r : CRegime) (ds : List Xsd.DType) : List Rule :=
+  if ds.isEmpty then r.rules else
+  match r with
+  | .simple => RDFS.simpleRules
+  | .rdf => RDFS.rdfRulesOver ds
+  | .rdfs => RDFS.rdfsRulesOver ds
+
+-- @tg: implements:: [[openspec:countermodels#Countermodels over recognized datatypes]] {note: "the finder over ds"}
+/-- A candidate countermodel to `g ⊨ q` under a regime over the recognized datatypes `ds`: the
+finder runs on `g.vnorm ds` and `q.vnorm ds`, so literals with equal values share one canonical
+literal and one sort, and every denoting literal of the normalized query gets a sort of its own
+(`Canonical.repTriplesOver`). `checkCountermodelOver ds` decides; for `ds = []` this is
+`findCountermodel`. -/
+def findCountermodelOver (ds : List Xsd.DType) (r : CRegime) (g q : Graph)
+    (fuel : Nat := Elpi.defaultFuel) : Except String Presentation := do
+  if ds.isEmpty then findCountermodel r g q fuel else
+  let q' := q.vnorm ds
+  let g' := Graph.ofList ((g.vnorm ds).toList ++ Canonical.repTriplesOver ds q')
+  let c ← saturate (r.rulesOver ds) g' fuel
+  return Canonical.buildOver ds (c.toList.map (·.conclusion))
+
 end LeanRDF.Bridge

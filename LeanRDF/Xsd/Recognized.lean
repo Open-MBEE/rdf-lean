@@ -372,6 +372,18 @@ theorem _root_.LeanRDF.Literal.recognized_vcanon {ds : List DType} {l : Literal}
     cases DType.iri_inj e
     exact DValue.canonLit_recognized hd' hv
 
+/-- `vcanon` is idempotent: a canonical literal is its own canonical literal. -/
+theorem _root_.LeanRDF.Literal.vcanon_vcanon {ds : List DType} (l : Literal) :
+    (l.vcanon ds).vcanon ds = l.vcanon ds := by
+  cases hl : l.recognized ds with
+  | false => rw [Literal.vcanon_of_not_recognized hl, Literal.vcanon_of_not_recognized hl]
+  | true =>
+    cases hv : l.dvalue? with
+    | none => rw [Literal.vcanon_of_dvalue?_none hv, Literal.vcanon_of_dvalue?_none hv]
+    | some v =>
+      rw [Literal.vcanon_of_dvalue? (Literal.recognized_vcanon hl) (Literal.dvalue?_vcanon hv),
+        Literal.vcanon_of_dvalue? hl hv]
+
 -- @tg: implements:: [[openspec:xsd-values#Canonical literals of values]]
 /-- On well-typed literals of datatypes in `ds`, `vcanon` identifies exactly the literals with
 equal values. -/

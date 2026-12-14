@@ -287,8 +287,8 @@ theorem cand_wellFormed {C : List Triple} (hl : LitsNormal C) : (cand C).WellFor
       refine ⟨by simpa using hk, ?_, .inl (by simpa [cand_irB] using hk)⟩
       rw [cand_kind C hk]
       revert hf; cases (sortTerms C)[e.2] <;> simp [iriOf, kindOfTerm]
-  · -- literal defaults
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · -- literal defaults (no value kinds over D₀)
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, nofun⟩
     · rw [show (cand C).strSort = 2 from rfl, kfix 2 (by omega)]; rfl
     · rw [show (cand C).langSort = 3 from rfl, kfix 3 (by omega)]; rfl
     · rw [show (cand C).dirSort = 4 from rfl, kfix 4 (by omega)]; rfl

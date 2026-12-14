@@ -339,6 +339,7 @@ The propositions of an interpretation are the image of `IT`.
 - constrains:: [[decisions#IT is part of SimpleInterp from the first change]] {strength: must}
 - constrains:: [[decisions#Small models become free triple-term extensions]] {strength: must}
 - constrains:: [[decisions#Triple-term sorts keyed by component sorts]] {strength: must}
+- constrains:: [[decisions#The finder works on normalized graphs]] {strength: must, note: "binds countermodels#Negative entailment conformance"}
 - constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must, note: "D2"}
 
 ## RDF 1.2 N-Triples grammar
@@ -418,6 +419,7 @@ The special datatypes `rdf:langString` and `rdf:dirLangString` have no ill-typed
 - constrains:: [[decisions#Three recognized datatypes with abstract values]] {strength: must}
 - constrains:: [[decisions#Completeness relative to a decidable fragment]] {strength: must}
 - constrains:: [[decisions#Recognized datatypes as a parameter of a separate interpretation]] {strength: must}
+- constrains:: [[decisions#Countermodels over recognized datatypes]] {strength: must, note: "binds countermodels#Countermodels over recognized datatypes"}
 
 Since `add-d-entailment`, §7.1, §7.2, §8 and §9 also bind the requirements `rdf-semantics#XSD interpretations`, `#XSD semantic conditions` and `#Entailment over recognized datatypes` (must); they become typed edges when the change is archived.
 

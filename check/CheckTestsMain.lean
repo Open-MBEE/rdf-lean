@@ -283,13 +283,29 @@ def datatypesInputError : IO (List String) := do
   let ok := code1 == 3 && has out1 "xsd:double" && code2 == 3 && has out2 "owl"
   return if ok then [] else [s!"datatypes input error: exit {code1}\n{out1}\nexit {code2}\n{out2}"]
 
+-- @tg: verifies:: [[openspec:certificate-check#Recognized datatypes option#A countermodel is refuted over its datatypes]] {level: e2e}
+def countermodelOver : IO (List String) := do
+  let base := ["--rules", "rdf", "--datatypes", "xsd:integer", "--data",
+    (dataDir / "integer-1.nt").toString, "--query", (dataDir / "integer-2.nt").toString,
+    "--countermodel", (dataDir / "integer-different-values.json").toString]
+  let (code, text) ← Cli.run base
+  let (code2, out) ← Cli.run (base ++ ["--json"])
+  let ok := code == 5 && has text "Verdict: REFUTED" && has text "checkCountermodelOver_sound_rdf" &&
+    has text "relative to D₀" && has text "xsd:integer" && code2 == 5 &&
+    jsonField out "theorem" == some (.str "checkCountermodelOver_sound_rdf") &&
+    ((jsonField out "datatypes").bind (·.getStr? |>.toOption)).any (has · "xsd:integer")
+  -- the countermodel names its datatypes: without the option it is an input error
+  let (code3, out3) ← Cli.run (base.drop 4 ++ ["--rules", "rdf"])
+  return if ok && code3 == 3 && has out3 "--datatypes" then []
+    else [s!"countermodel over datatypes: {text}\n{out}\nwithout --datatypes: exit {code3} {out3}"]
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
     (← boundAccepted) ++ (← otherDataRejected) ++ (← upgraded) ++ (← clashVerified) ++ (← clashTampered) ++
     (← countermodelAccepted) ++ (← countermodelForged) ++ (← countermodelOwl) ++
     (← echoBounded) ++ (← malformedInput) ++ (← valueCertificate) ++ (← malformedInconsistent) ++
-    (← envelopesApart) ++ (← datatypesInputError)
+    (← envelopesApart) ++ (← datatypesInputError) ++ (← countermodelOver)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println s!"certificate corpus: {", ".intercalate (counts.map fun (r, n) => s!"{r} {n}")}"
   IO.println (if fails.isEmpty then "leanrdf-check tests: ok" else s!"leanrdf-check tests: {fails.length} failure(s)")

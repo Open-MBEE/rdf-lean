@@ -62,6 +62,41 @@ def atoms : Term → List Term
   | .triple s p o => atoms s ++ atoms p ++ atoms o
   | t => [t]
 
+/-! ## Representatives over recognized datatypes -/
+
+/-- The representative of the default sort of a kind of recognized XSD values, over `ds`: a
+canonical literal of a value of that kind. -/
+def repValue (ds : List Xsd.DType) : SortKind → Option Literal
+  | .integer => some ((Xsd.DValue.num 987654321).canonLit ds)
+  | .decimal => some ((Xsd.DValue.num ((123456789 : Rat) / 1000)).canonLit ds)
+  | .boolean => some ((Xsd.DValue.bool true).canonLit ds)
+  | .dateTime => some ((Literal.typed "2999-12-31T00:00:00Z" Xsd.DType.dateTime.iri).vcanon ds)
+  | _ => none
+
+/-- The kinds of recognized XSD values that `ds` uses, each once, in a fixed order. -/
+def valueKinds (ds : List Xsd.DType) : List SortKind :=
+  [SortKind.integer, .decimal, .boolean, .dateTime].filter (· ∈ kindsOver ds)
+
+/-- The representatives of the value kinds of `ds`, with their kinds. -/
+def repValues (ds : List Xsd.DType) : List (SortKind × Literal) :=
+  (valueKinds ds).filterMap fun k => (repValue ds k).map (k, ·)
+
+/-- The literals of a graph, at any depth, each once. -/
+def graphLits (g : Graph) : List Literal :=
+  dedupX (g.toList.flatMap fun t => (atoms t.s ++ atoms t.p ++ atoms t.o).filterMap fun
+    | .lit l => some l
+    | _ => none)
+
+-- @tg: implements:: [[openspec:countermodels#Countermodels over recognized datatypes]] {note: "the representatives over ds"}
+/-- The representatives over `ds`: those of `repTriples`, one literal per value kind of `ds`,
+and, when `ds` is not empty, every denoting literal of the query (which the finder normalizes
+first), so that each gets a sort of its own. For `ds = []` it is `repTriples`. -/
+def repTriplesOver (ds : List Xsd.DType) (q : Graph) : List Triple :=
+  if ds.isEmpty then repTriples q else
+  let r := Term.iri repProp
+  repTriples q ++ (repValues ds).map (fun (_, l) => ⟨.iri repIri, r, .lit l⟩) ++
+    ((graphLits q).filter (litDenotesOver ds)).map fun l => ⟨.iri repIri, r, .lit l⟩
+
 private structure St where
   kinds : Array SortKind := #[]
   iris : Std.HashMap IRI Nat := {}
@@ -91,8 +126,10 @@ private def addKeys (atom : Term → Nat) (dflt : Nat) (skip : Nat × Nat × Nat
   | acc, _ => acc
 
 -- @tg: implements:: [[openspec:countermodels#Countermodel finder]]
-/-- The canonical presentation of a closure (which includes `repTriples`). -/
-@[no_expose] def build (closure : List Triple) : Presentation := Id.run do
+/-- The canonical presentation of a closure (which includes `repTriplesOver ds`), over the
+recognized datatypes `ds`: literals get sorts of their kinds over `ds` (`kindOfLitOver`), and
+the value kinds of `ds` default sorts of their own. -/
+@[no_expose] def buildOver (ds : List Xsd.DType) (closure : List Triple) : Presentation := Id.run do
   let mut st : St := {}
   -- the default sorts, in a fixed order
   let (s0, st1) := st.fresh .base; st := st1          -- 0: unlisted IRIs
@@ -103,8 +140,15 @@ private def addKeys (atom : Term → Nat) (dflt : Nat) (skip : Nat × Nat × Nat
   let (sOther, st6) := st.fresh .other; st := st6
   let (sTriple, st7) := st.fresh .triple; st := st7
   st := { st with iris := (st.iris.insert repIri s0).insert repCmp sCmp }
+  -- the default sorts of the value kinds of `ds`, none for `ds = []`
+  let mut valueDefaults : List (SortKind × Literal × Nat) := []
+  for (k, l) in repValues ds do
+    let (sk, st') := st.fresh k; st := st'
+    valueDefaults := valueDefaults ++ [(k, l, sk)]
   let defaults : List (Literal × Nat) :=
-    [(repString, sStr), (repLang, sLang), (repDir, sDir), (repOther, sOther)]
+    [(repString, sStr), (repLang, sLang), (repDir, sDir), (repOther, sOther)] ++
+      valueDefaults.map fun (_, l, k) => (l, k)
+  let valueSort (k : SortKind) : Nat := ((valueDefaults.find? (·.1 == k)).map (·.2.2)).getD 0
   -- one sort per atom of the closure
   for t in closure do
     for a in atoms t.s ++ atoms t.p ++ atoms t.o do
@@ -118,16 +162,17 @@ private def addKeys (atom : Term → Nat) (dflt : Nat) (skip : Nat × Nat × Nat
           let (k, st') := st.fresh .base
           st := { st' with bnodes := st'.bnodes.insert b k }
       | .lit l =>
-        let v := normLit l
-        -- an ill-typed `xsd:string` denotes nothing and gets no sort of its own
-        unless !litDenotes v || st.lits.contains v || defaults.any (·.1 == v) do
-          let (k, st') := st.fresh (kindOfLit v)
+        let v := normLitOver ds l
+        -- an ill-typed literal (of `xsd:string`, or of a datatype in `ds`) denotes nothing and
+        -- gets no sort of its own
+        unless !litDenotesOver ds l || st.lits.contains v || defaults.any (·.1 == v) do
+          let (k, st') := st.fresh (kindOfLitOver ds v)
           st := { st' with lits := st'.lits.insert v k }
       | .triple _ _ _ => pure ()
   let atom (st : St) : Term → Nat := fun
     | .iri i => st.iris.getD i s0
     | .bnode b => st.bnodes.getD b s0
-    | .lit l => let v := normLit l
+    | .lit l => let v := normLitOver ds l
       match defaults.find? (·.1 == v) with
       | some (_, k) => k
       | none => st.lits.getD v sOther
@@ -181,6 +226,11 @@ private def addKeys (atom : Term → Nat) (dflt : Nat) (skip : Nat × Nat × Nat
            strSort := sStr, langSort := sLang, dirSort := sDir, otherSort := sOther,
            overrides := st.lits.toList, tripleSort := sTriple, tripleSorts := tts.toList,
            ext := ext.toList,
-           assign := st.bnodes.toList }
+           assign := st.bnodes.toList,
+           intSort := valueSort .integer, decSort := valueSort .decimal,
+           boolSort := valueSort .boolean, dtSort := valueSort .dateTime }
+
+/-- The canonical presentation of a closure (which includes `repTriples`): `buildOver []`. -/
+@[no_expose] def build (closure : List Triple) : Presentation := buildOver [] closure
 
 end LeanRDF.Model.Canonical

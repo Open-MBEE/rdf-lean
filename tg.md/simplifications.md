@@ -86,7 +86,7 @@ OWL refutations, once a checker exists, are relative to D₀ = `{xsd:string, rdf
 
 `owlRulesFor g` and `owlClashRulesFor g` have the list rules for the lists of `g` up to 64 members, 16 for pair rules; the datatype rules are left out.
 
-What stays incomplete: lists longer than `maxListLength` (64), and for `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3` longer than `maxPairListLength` (16), which get no rule and are reported as skipped; lists that are malformed, or created only by derivation (the expansion reads the data, not the closure); and the datatype rules (`dt-*`, `dt-not-type` among them), which depend on value spaces the semantics does not interpret. Fewer rules lose completeness, and fewer clash rules lose inconsistencies, never soundness: every instance of every length is proven sound.
+What stays incomplete: lists longer than `maxListLength` (64), and for `prp-adp`, `cax-adc`, `eq-diff2` and `eq-diff3` longer than `maxPairListLength` (16), which get no rule and are reported as skipped; lists that are malformed, or created only by derivation (the expansion reads the data, not the closure); and the datatype rules (`dt-*`, `dt-not-type` among them), which depend on value spaces the semantics does not interpret. Measured over the 705 RDF/XML ontologies of the W3C OWL 2 test manifest, no list exceeds 64 members; two tests (`WebOnt-miscellaneous-001` and `-002`) have an `owl:distinctMembers` list of 41, over the pair cap. Fewer rules lose completeness, and fewer clash rules lose inconsistencies, never soundness: every instance of every length is proven sound.
 
 - source:: OWL 2 Profiles §4.3
 - impact:: incompleteness

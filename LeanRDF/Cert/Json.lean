@@ -28,6 +28,9 @@ Version 2 adds an `envelope` object (`LeanRDF.Cert.Envelope`):
              "theorem": "checkQuery_sound"}
 ```
 
+A certificate under domain rules adds `"axioms": {"rules": ["name", …], "digest": "sha256:…"}`
+to its envelope; without domain rules the field is absent and the JSON is as before.
+
 Reading accepts versions 1 and 2. Reading JSON is untrusted: a malformed certificate is an
 error, a wrong one fails the checker, and a wrong envelope fails envelope verification.
 -/
@@ -46,10 +49,14 @@ private def tripleJson (t : Triple) : Json :=
 
 /-- An envelope as JSON. -/
 def Envelope.toJson (e : Envelope) : Json :=
-  Json.mkObj [("graph", Json.str e.graph), ("query", Json.str e.query),
+  Json.mkObj <| [("graph", Json.str e.graph), ("query", Json.str e.query),
     ("rules", Json.mkObj [("id", Json.str e.rules.id), ("digest", Json.str e.rules.digest)]),
     ("regime", Json.str e.regime), ("checker", Json.str e.checker),
-    ("toolchain", Json.str e.toolchain), ("theorem", Json.str e.thm)]
+    ("toolchain", Json.str e.toolchain), ("theorem", Json.str e.thm)] ++
+    (match e.axioms with
+     | none => []
+     | some a => [("axioms", Json.mkObj [("rules", Json.arr (a.names.toArray.map Json.str)),
+         ("digest", Json.str a.digest)])])
 
 -- @tg: implements:: [[openspec:certificates#Certificate format]]
 /-- A certificate as JSON: version 2 with its envelope when it has one, version 1 otherwise. -/
@@ -101,10 +108,17 @@ private def strField (j : Json) (k : String) : Except String String := do
   let rules ← match j.getObjVal? "rules" with
     | .ok r => pure r
     | .error _ => throw "envelope: missing field rules"
+  let axioms ← match j.getObjVal? "axioms" with
+    | .error _ => pure none
+    | .ok a =>
+      let names ← match a.getObjVal? "rules" with
+        | .ok ns => (← ns.getArr?).toList.mapM Json.getStr?
+        | .error _ => throw "envelope: axioms without rules"
+      pure (some { names, digest := ← strField a "digest" })
   return { graph := ← strField j "graph", query := ← strField j "query",
            rules := { id := ← strField rules "id", digest := ← strField rules "digest" },
            regime := ← strField j "regime", checker := ← strField j "checker",
-           toolchain := ← strField j "toolchain", thm := ← strField j "theorem" }
+           toolchain := ← strField j "toolchain", thm := ← strField j "theorem", axioms }
 
 /-- Read a certificate from JSON: version 1, or version 2 with its envelope. -/
 @[no_expose] def Certificate.ofJson (j : Json) : Except String Certificate := do

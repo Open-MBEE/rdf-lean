@@ -1,4 +1,5 @@
 import LeanRDFDecide.Fragment
+import LeanRDFDecide.DomainRules
 import LeanRDFCheck.Cli
 
 /-!
@@ -28,14 +29,18 @@ structure Args where
   /-- The defaults of the design: `2 ^ 22` triples, as the Elpi saturation, and `10 ^ 6`
   assignments, as `checkCountermodel`. -/
   limits : Limits := { maxTriples := some (2 ^ 22), maxAssignments := some 1000000 }
+  /-- `--axioms`: a file of domain rules; the decision is then `g ∪ R ⊨ q`. -/
+  axioms : Option System.FilePath := none
 
 /-- The usage text. -/
 def usage : String :=
-  "usage: leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N]\n" ++
+  "usage: leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--axioms RULES.n3] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N]\n" ++
   "Defaults: --max-triples 4194304, --max-assignments 1000000.\n" ++
   "Decides whether the data entails the query, with evidence the verified checkers accept.\n" ++
   "DATA and QUERY are N-Triples, or Turtle when the name ends in .ttl. --evidence writes the\n" ++
   "certificate or countermodel, for leanrdf-check.\n" ++
+  "--axioms decides g ∪ R ⊨ q for the domain rules R of RULES.n3, which are trusted input;\n" ++
+  "a countermodel must satisfy every rule, or the verdict is unknown.\n" ++
   "Exit codes: 0 proven, 1 unknown, 3 input error, 4 inconsistent, 5 refuted."
 
 /-- The regime of `leanrdf-check` for a countermodel regime. -/
@@ -60,6 +65,7 @@ where
       | none => .error s!"unknown regime {r}: expected simple, rdf or rdfs"
     | "--json" :: rest => go { a with json := true } rest
     | "--evidence" :: p :: rest => go { a with evidence := some p } rest
+    | "--axioms" :: p :: rest => go { a with axioms := some p } rest
     | "--max-triples" :: n :: rest => do
       go { a with limits := { a.limits with maxTriples := some (← nat "--max-triples" n) } } rest
     | "--max-assignments" :: n :: rest => do
@@ -116,17 +122,24 @@ def decide (a : Args) : IO DReport := do
     let q ← Check.Cli.readGraph "query" qp
     let gd ← match g.digest with | .ok d => pure d | .error e => throw s!"data: {e}"
     let qd ← match q.digest with | .ok d => pure d | .error e => throw s!"query: {e}"
-    return (g, q, gd, qd) : ExceptT String IO (Graph × Graph × String × String)).run
+    let R ← Check.Cli.readAxiomsFor (rulesOf a.regime) a.axioms
+    return (g, q, gd, qd, R) : ExceptT String IO (Graph × Graph × String × String × List Rule)).run
   match r with
   | .error e => return inputError e
-  | .ok (g, q, gd, qd) =>
-    let failed := fragmentFailure a.regime g q
+  | .ok (g, q, gd, qd, R) =>
+    let under := a.axioms.isSome
+    -- the fragment, and the completeness it gives, are those of the regimes alone
+    let failed := if under then none else fragmentFailure a.regime g q
     let base : Report := { verdict := .proven, regime := some rg, dataTriples := some g.size,
                            queryTriples := some q.size, graphDigest := some gd,
-                           queryDigest := some qd }
-    let d : DReport := { report := base, fragment := some failed.isNone, failedCondition := failed }
-    let env (q' : Graph) (thm : String) : Except String Envelope :=
-      Envelope.buildDigest g q' rg.name rg.digest rg.name thm deciderName
+                           queryDigest := some qd, axioms := Check.Cli.axiomsOf under R }
+    let d : DReport := { report := base, fragment := if under then none else some failed.isNone,
+                         failedCondition := failed }
+    let env (q' : Graph) (thm : String) : Except String Envelope := do
+      let e ← Envelope.buildDigest g q' rg.name (rg.digestUnder R) rg.name thm deciderName
+      return { e with axioms := if under then some (AxiomsRef.ofRules R) else none }
+    let outcome := if under then decideUnderWithin a.limits a.regime R g q
+      else decideWithin a.limits a.regime g q
     let emit (rep : Report) (q' : Graph) (thm : String) (render : Envelope → String) :
         IO DReport := do
       let some out := a.evidence | return { d with report := rep }
@@ -136,21 +149,23 @@ def decide (a : Args) : IO DReport := do
         match ← writeEvidence out (render e) with
         | .ok () => return { d with report := { rep with emitted := some out.toString } }
         | .error e => return inputError e
-    match decideWithin a.limits a.regime g q with
+    match outcome with
     | .proven c =>
       emit { base with nodes := some c.nodes.length, goals := c.goals, mapping := c.mapping }
-        q rg.theoremName fun e => ({ c with version := 2, envelope := some e } : Certificate).render
+        q (if under then rg.theoremNameUnder else rg.theoremName) fun e => ({ c with version := 2, envelope := some e } : Certificate).render
     | .inconsistent c =>
       emit { base with verdict := .inconsistent, queryTriples := none, queryDigest := none,
                        nodes := some c.nodes.length, clash := c.clash.map (·.rule) }
-        (Graph.ofList []) rg.clashTheoremName
+        (Graph.ofList []) (if under then rg.clashTheoremNameUnder else rg.clashTheoremName)
         fun e => ({ c with version := 2, envelope := some e } : Certificate).render
     | .refuted P =>
-      emit { base with verdict := .refuted, sorts := some P.n } q a.regime.theoremName
+      emit { base with verdict := .refuted, sorts := some P.n } q
+        (if under then a.regime.theoremNameUnder else a.regime.theoremName)
         fun e => ({ regime := a.regime, model := P, envelope := some e } : Countermodel).render
     | .unknown why limit =>
       return { d with report := { base with verdict := .unknown, reason := some why },
                       reasonKind := some (if limit then "resource limit"
+                        else if under then "incomplete under domain rules"
                         else if failed.isSome then "outside the fragment"
                         else "incomplete") }
 

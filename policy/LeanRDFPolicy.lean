@@ -4,5 +4,6 @@ import LeanRDFPolicy.Request
 import LeanRDFPolicy.Pattern
 import LeanRDFPolicy.Shapes
 import LeanRDFPolicy.Decide
+import LeanRDFPolicy.DomainRules
 import LeanRDFPolicy.Auto
 import LeanRDFPolicy.Cli

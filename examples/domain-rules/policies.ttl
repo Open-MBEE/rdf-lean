@@ -1,0 +1,13 @@
+# The policy base of the domain-rules example: NDA holders may read design documents.
+@prefix pol: <https://volland.github.io/rdf-lean/ns/policy#> .
+@prefix ex: <http://example.org/> .
+
+# NDA holders may read design documents, for any purpose. Who holds an NDA is a domain rule.
+ex:p1 a pol:Permission ;
+  pol:assignee ex:NDAHolder ; pol:action ex:Read ; pol:target ex:DesignDoc ;
+  pol:purpose pol:AnyPurpose .
+
+# Contractors may never read the payroll.
+ex:n1 a pol:Prohibition ;
+  pol:assignee ex:Contractor ; pol:action ex:Read ; pol:target ex:Payroll ;
+  pol:purpose pol:AnyPurpose .

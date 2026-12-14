@@ -18,7 +18,10 @@ fail, never pass.
 - `rules`: a rule set's name and the digest of its canonical rendering (`rulesDigest`);
 - `regime`, `theorem`: the entailment regime and the theorem an acceptance stands for;
 - `checker`, `toolchain`: the package and version that wrote the certificate, and the Lean
-  toolchain.
+  toolchain;
+- `axioms` (optional): the names of the domain rules a certificate under domain rules rests on,
+  and the digest of their canonical rendering (`axiomsDigest`). The `rules` digest is then the
+  digest of the regime's rule system extended by them.
 -/
 
 namespace LeanRDF
@@ -110,7 +113,31 @@ theorem rulesDigestWith_nil (rs : List Rule) (caps : ListCaps) :
     rulesDigestWith rs [] caps = rulesDigest rs := by
   simp [rulesDigestWith]
 
+-- @tg: implements:: [[openspec:domain-rules#Axioms in the envelope]]
+/-- The digest of a list of domain rules: `rulesDigest` of the list, one canonical line per rule,
+in the order of the file. -/
+def axiomsDigest (R : List Rule) : String := rulesDigest R
+
+/-- The digest of a rule system extended by domain rules `R`: the static rules followed by `R`,
+then the templates and the caps. With no domain rules it is the digest of the rule system. -/
+def rulesDigestUnder (rs : List Rule) (ts : List ListTemplate) (caps : ListCaps) (R : List Rule) :
+    String :=
+  rulesDigestWith (rs ++ R) ts caps
+
+theorem rulesDigestUnder_nil (rs : List Rule) (ts : List ListTemplate) (caps : ListCaps) :
+    rulesDigestUnder rs ts caps [] = rulesDigestWith rs ts caps := by
+  simp [rulesDigestUnder]
+
 namespace Cert
+
+/-- The domain rules an envelope binds: their names, in order, and `axiomsDigest`. -/
+structure AxiomsRef where
+  names : List String
+  digest : String
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+/-- The axioms reference of a list of domain rules. -/
+def AxiomsRef.ofRules (R : List Rule) : AxiomsRef := ⟨R.map (·.name), axiomsDigest R⟩
 
 /-- A rule set named in an envelope. -/
 structure RulesRef where
@@ -128,6 +155,8 @@ structure Envelope where
   checker : String
   toolchain : String
   thm : String
+  /-- The domain rules the certificate rests on; `none` for a certificate of a regime alone. -/
+  axioms : Option AxiomsRef := none
   deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- Fill an envelope from the data, the query and the rules a certificate was checked under. -/
@@ -148,10 +177,28 @@ def Envelope.buildDigest (g q : Graph) (rulesId rulesDigest : String)
 under: the first field that does not match, as the reason of a rejection. -/
 def Envelope.verifyDigest (e : Envelope) (g q : Graph) (rulesDigest : String) (regime : String) :
     Except String Unit := do
+  unless e.axioms.isNone do
+    throw "envelope: the certificate rests on domain rules; supply them with --axioms"
   unless e.regime == regime do throw "envelope: regime mismatch"
   unless e.graph == (← g.digest) do throw "envelope: graph digest mismatch"
   unless e.query == (← q.digest) do throw "envelope: query digest mismatch"
   unless e.rules.digest == rulesDigest do throw "envelope: rules digest mismatch"
+
+-- @tg: implements:: [[openspec:domain-rules#Axioms in the envelope]]
+/-- Verify an envelope against what a checker read under domain rules `R` (`[]` for none): the
+axioms the envelope binds must be the rules supplied, by names and digest, and the rules digest
+that of the regime's rule system extended by them. -/
+def Envelope.verifyUnder (e : Envelope) (g q : Graph) (rulesDigest : String) (regime : String)
+    (R : List Rule) : Except String Unit := do
+  match e.axioms, R with
+  | none, [] => pure ()
+  | none, _ :: _ => throw "envelope: no domain rules are bound, but domain rules were supplied"
+  | some _, [] =>
+    throw "envelope: the certificate rests on domain rules; supply them with --axioms"
+  | some a, _ =>
+    unless a.names == R.map (·.name) do throw "envelope: axioms names mismatch"
+    unless a.digest == axiomsDigest R do throw "envelope: axioms digest mismatch"
+  { e with axioms := none }.verifyDigest g q rulesDigest regime
 
 /-- Verify an envelope against what a checker read: the first field that does not match, as
 the reason of a rejection. -/

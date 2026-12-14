@@ -1,0 +1,16 @@
+{
+ "sha256": "a23b07b2df28af1b06156c34005f50c12bd30ce6c869de090d249f9bdc2e9f16",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 1644,
+ "generator": "1",
+ "oracle": "oxilite-answers",
+ "leanrdf": "accepted: {\"head\":{\"vars\":[\"g\",\"w\",\"x\",\"z\"]},\"results\":{\"bindings\":[{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g1\"},\"z\":{\"type\":\"uri\",\"value\":\"http://e/a\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g1\"},\"z\":{\"type\":\"uri\",\"value\":\"http://e/b\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g1\"},\"z\":{\"type\":\"literal\",\"value\":\"1\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g1\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g2\"},\"z\":{\"type\":\"uri\",\"value\":\"http://e/a\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g2\"},\"z\":{\"type\":\"uri\",\"value\":\"http://e/b\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g2\"},\"z\":{\"type\":\"literal\",\"value\":\"1\"}},{\"g\":{\"type\":\"uri\",\"value\":\"http://e/g2\"}}]}}",
+ "oxilite": "accepted: {\"head\":{\"vars\":[\"g\",\"w\",\"x\",\"z\"]},\"results\":{\"bindings\":[{\"z\":{\"type\":\"uri\",\"value\":\"http://e/a\"}},{\"z\":{\"type\":\"uri\",\"value\":\"http://e/b\"}},{\"z\":{\"type\":\"literal\",\"value\":\"1\"}},{}]}}",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: GRAPH ?g { OPTIONAL { ... } VALUES ... } binds ?g per named graph (SPARQL 1.1 §18.6); oxilite leaves ?g unbound. Weekly run of seed 202651, rq case 1644. Dataset:\n<http://e/a> <http://e/p> <http://e/b> .\n<http://e/d> <http://e/q> <http://e/a> .\n<http://e/e> <http://e/r> <http://e/f> .\n<http://e/e> <http://e/p> <http://e/b> .\n_:b2 <http://e/q> \"2\"^^<http://www.w3.org/2001/XMLSchema#integer> <http://e/g2> .\n<http://e/c> <http://e/r> <http://e/a> .\n<http://e/d> <http://e/q> <http://e/e> .\n<http://e/c> <http://e/q> <http://e/e> .\n<http://e/a> <http://e/q> <http://e/f> <http://e/g1> .\n_:b1 <http://e/r> _:b2 <http://e/g2> .\n"
+}

@@ -141,6 +141,7 @@ The change was written before V6a (RDF/XML) and V6b (`FROM`, `FROM NAMED`) and b
   5. SPARQL: an IRI in a query was not checked against RFC 3987 (`<http:]//e/b>`); it is now, as in Turtle.
   6. XML reader: the XML declaration was skipped up to `?>`, so `<?xml version="1.0"|?>` was read; it now follows production [23].
   7. SPARQL: two triple patterns without a `.` between them (`{ ?a <p:b> ?c ?d <p:b> ?e }`, also in a `CONSTRUCT` template) were read; productions [55] and [74] ask for the `.`.
+  8. SPARQL: a keyword had to end at a word boundary, so `FROMNAMED<g>` was rejected (the weekly run of seed 202651, rq case 1532). Terminals are read by the longest match (§19.8, note 3), and no terminal is `FROMNAMED`, so it is `FROM NAMED`; `kwAhead` now yields only to a prefixed name or a longer keyword. This breaks [[openspec:sparql-syntax#SPARQL parsing]], which gains the scenario *Keywords by the longest match*.
 - **tg.md edges to unarchived requirements.** `tg check` does not resolve `[[openspec:differential-testing#...]]` from `tg.md/` until the change is archived, so the `constrains` edges of task 8.2 point at the decisions that realize those requirements, with a `note` naming the requirement.
 
 ## Open Questions

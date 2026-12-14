@@ -1,0 +1,16 @@
+{
+ "sha256": "2797d4a516e689140f3a5dffa2c41f62e770cc06b815cf61dbbfa8c987a705a4",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 315,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted: ",
+ "oxilite": "rejected: error: error at 10:1: expected [_]",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: CONSTRUCT with GROUP BY is in the grammar ([10] ConstructQuery); oxilite rejects it. Weekly run of seed 202651, rq case 315. Dataset:\n<http://e/a> <http://e/p> <http://e/b> .\n<http://e/b> <http://e/p> <http://e/c> .\n<http://e/e> <http://e/p> <http://e/d> .\n<http://e/c> <http://e/p> <http://e/a> .\n<http://e/e> <http://e/q> <http://e/e> <http://e/g2> .\n<http://e/a> <http://e/q> <http://e/d> .\n<http://e/c> <http://e/p> <http://e/b> <http://e/g2> .\n<http://e/f> <http://e/p> <http://e/d> .\n<http://e/e> <http://e/q> <http://e/b> <http://e/g1> .\n<http://e/f> <http://e/p> <http://e/d> .\n"
+}

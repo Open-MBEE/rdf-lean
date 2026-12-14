@@ -1,0 +1,16 @@
+{
+ "sha256": "f19425626f43cae961410ce9028c7ac315a4d159026d2d0dee28028ebb28c6b1",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 1532,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "rejected: 1:52: expected '{'",
+ "oxilite": "accepted: ",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "leanrdf-bug, fixed: a keyword had to end at a word boundary, so FROMNAMED<tp:> was rejected; terminals are read by the longest match (SPARQL 1.1 §19.8, note 3), and no terminal is FROMNAMED, so it is FROM NAMED. Weekly run of seed 202651, rq case 1532."
+}

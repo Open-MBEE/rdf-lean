@@ -16,6 +16,10 @@ TBD - created by archiving change add-sparql-syntax. Update Purpose after archiv
 - **WHEN** `SELECT ?x WHERE { ?s ?p ?o } GROUP BY ?s` is parsed
 - **THEN** the result is a `ParseError`, because `?x` is neither grouped nor aggregated
 
+#### Scenario: Keywords by the longest match
+- **WHEN** `SELECT ?y FROM<h:/>FROMNAMED<tp:>{ ... }` is parsed
+- **THEN** it is accepted with a `FROM` and a `FROM NAMED` clause, because terminals are read by the longest match (§19.8, note 3) and white space only separates terminals that would otherwise be read as one (§19.3); a prefixed name such as `from:p` is still a prefixed name, and a run that is no keyword such as `ORDERBY ?s LIMITS` is still rejected
+
 ### Requirement: Translation to the algebra
 `Sparql.translate` SHALL translate a syntax tree to the algebra by §18.2, including Group, Aggregation, AggregateJoin and the aggregates `COUNT`, `SUM`, `MIN`, `MAX`, `AVG`, `SAMPLE` and `GROUP_CONCAT`, property paths by §18.4, and subqueries, and the evaluator SHALL evaluate the result.
 

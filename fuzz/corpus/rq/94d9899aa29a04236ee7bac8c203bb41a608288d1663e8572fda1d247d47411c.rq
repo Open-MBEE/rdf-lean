@@ -1,0 +1,1 @@
+SELECT*{MINUS{{?x<p:/p>?x}FILTER((BOUND(?x))&&(STR(?x)="a"))}FILTER(!(?x=<h://e/a>))}

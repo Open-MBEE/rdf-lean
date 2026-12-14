@@ -1,0 +1,16 @@
+{
+ "sha256": "d1dee67d2c55bc919d7180934722fd42bd37c5781f13afbfeb9e8a46cb8239fd",
+ "format": "rdf",
+ "seed": "0x3179b",
+ "caseNumber": 1012,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted: <http://example.org/resource/> <http://example.org/property> \"bar\" .\n",
+ "oxilite": "rejected: error: error while parsing IRI 'http://w|3c.test/': Invalid IRI code point '|'",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: an xml:base value is a LEIRI (XML Base §3) and this one resolves nothing; oxilite rejects it as an RFC 3987 IRI. Weekly run of seed 202651, rdf case 1012."
+}

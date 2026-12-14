@@ -1,0 +1,1 @@
+SELECT (COUNT(*) AS ?n){ { ?w <http://e/q> ?y . ?x (<http://e/r>/<http://e/p>)* <http://e/f>{ ?y <http://e/q> <http://e/d> . ?z <http://e/p> ?z }  } UNION { ?z <http://e/r> ?y OPTIONAL { ?y <http://e/q> ?z . ?x <http://e/p> "b" } OPTIONAL { ?w <http://e/p>? ?y . ?w !<http://e/q> <http://e/a> . ?z <http://e/p> <http://e/c>   } FILTER(?y != ?w)  } } GROUP BY ?z

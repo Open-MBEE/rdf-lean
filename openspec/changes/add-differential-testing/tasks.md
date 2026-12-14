@@ -34,7 +34,7 @@
 
 - [x] 6.1 The `fuzz` job in `.github/workflows/ci.yaml` (`lake-package-directory: fuzz`, `timeout-minutes: 15`); annotate the test driver with `@tg: implements:: [[openspec:differential-testing#Fuzzing CI budget]]` and `verifies` for `#The push job is deterministic`
 - [x] 6.2 `.github/workflows/fuzz-oxilite.yaml` (weekly schedule, `workflow_dispatch`, Rust toolchain, cargo cache, `cargo install --git https://github.com/Volland/oxilite --rev $(cat fuzz/OXILITE_REV) oxilite-cli`, `scripts/fuzz.sh` with seed `YYYYWW`, `timeout-minutes: 60`, report and corpus upload); annotate `#The weekly run uploads its report` in `scripts/fuzz.sh`
-- [ ] 6.3 Run the weekly workflow once by hand; classify every disagreement, fix LeanRDF bugs under the requirement they break, and commit the minimized cases and `known-differences.tsv`. Done locally with `scripts/fuzz.sh` against oxilite at `fuzz/OXILITE_REV` (seeds 202650 and 202651); open until the workflow is dispatched on GitHub, which needs the branch pushed
+- [x] 6.3 Run the weekly workflow once by hand; classify every disagreement, fix LeanRDF bugs under the requirement they break, and commit the minimized cases and `known-differences.tsv`. Dispatched on main as https://github.com/Volland/rdf-lean/actions/runs/49308805784 (seed 202651, 2000 cases per format): certificates 0 unclassified; parsers 13 unclassified, 439 classified. Twelve are oxilite differences, now in `known-differences.tsv`; one, `FROMNAMED` (rq case 1532), was a LeanRDF bug, fixed (design, Amendments, item 8). Rerun locally at `fuzz/OXILITE_REV` on seed 202651: the fix reached two more oxilite differences (rq cases 185 and 315, `GROUPBY`), classified; 0 unclassified, 451 classified. The 15 minimized cases are in `fuzz/corpus/`
 
 ## 7. Docs
 

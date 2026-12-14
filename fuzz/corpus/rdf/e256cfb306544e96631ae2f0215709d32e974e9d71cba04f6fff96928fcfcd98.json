@@ -1,0 +1,16 @@
+{
+ "sha256": "e256cfb306544e96631ae2f0215709d32e974e9d71cba04f6fff96928fcfcd98",
+ "format": "rdf",
+ "seed": "0x3179b",
+ "caseNumber": 675,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "rejected: 12:17: character XML does not allow",
+ "oxilite": "accepted: <http://example.org/object> <http://example.org/prop2> \"val\" .\n<http://w3c.test/#reify> <http://www.w3.org/1999/02/22-rdf-syntax-ns#object> <http://example.org/object> .\n<http://w3c.test/#reify> <http://www.w3.org/1999/02/22-rdf-syntax-ns#predicate> <http://example.org/prop1> .\n<http://w3c.test/#reify> <http://www.w3.org/1999/02/22-rdf-syntax-ns#subject> _:c14n0 .\n<http://w3c.test/#reify> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> .\n_:c14n0 <http://example.org/prop1> <http://example.org/object> .\n",
+ "expected": "rejected",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: U+0000 in a comment is not an XML 1.0 Char ([2]); oxilite (quick-xml) reads it. Weekly run of seed 202651, rdf case 675."
+}

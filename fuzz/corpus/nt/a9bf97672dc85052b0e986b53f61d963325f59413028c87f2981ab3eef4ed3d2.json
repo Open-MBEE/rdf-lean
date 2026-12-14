@@ -1,0 +1,16 @@
+{
+ "sha256": "a9bf97672dc85052b0e986b53f61d963325f59413028c87f2981ab3eef4ed3d2",
+ "format": "nt",
+ "seed": "0x3179b",
+ "caseNumber": 1843,
+ "generator": "1",
+ "oracle": "oxilite-acceptance",
+ "leanrdf": "accepted: <http://example/a> <http://e,xample/b> \"Hello\"@en--ltr .\n",
+ "oxilite": "rejected: error: Parser error at line 1 between columns 1 and 8: The subject of a triple must be an IRI or a blank node",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: VERSION \"\" is an N-Triples 1.2 version directive (any STRING_LITERAL_QUOTE); oxilite 0.10 reads no VERSION in N-Triples. Weekly run of seed 202651, nt case 1843."
+}

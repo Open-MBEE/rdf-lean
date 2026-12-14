@@ -21,6 +21,18 @@ GROUP BY ?s HAVING (COUNT(?o) > 0) ORDER BY DESC(?n) LIMIT 5" "" with
       (match q.form with | .select true false (some items) => items.length == 2 | _ => false)
   | .error _ => false
 
+-- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing#Keywords by the longest match]] {level: unit}
+#guard (match parseQuery "SELECT ?y FROM<h:/>FROMNAMED<tp:>{VALUES?y{}?z<p:>1}" "" with
+    | .ok q => q.dataset == [(false, ⟨"h:/"⟩), (true, ⟨"tp:"⟩)]
+    | .error _ => false) &&
+  parses "SELECT * { ?s ?p ?o } ORDER BY ?s LIMIT1" &&
+  parses "SELECT (GROUP_CONCAT(?o) AS ?c) { ?s ?p ?o }" &&
+  parses "SELECT * { ?s ?p ?o } ORDER BY DESC(?s)" &&
+  (match parseQuery "PREFIX from: <http://e/> SELECT * { ?s from:p ?o }" "" with
+    | .ok q => q.dataset.isEmpty
+    | .error _ => false) &&
+  !parses "SELECT * { ?s ?p ?o } ORDERBY ?s LIMITS 1"
+
 -- @tg: verifies:: [[openspec:sparql-syntax#SPARQL parsing#Scope restrictions]] {level: unit}
 #guard !parses "SELECT ?x WHERE { ?s ?p ?o } GROUP BY ?s" && !parses "SELECT * { ?s ?p ?o } GROUP BY ?s" &&
   !parses "SELECT * { ?s ?p ?o BIND(1 AS ?o) }" && !parses "SELECT (1 AS ?x) (2 AS ?x) {}" &&

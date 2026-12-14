@@ -1,0 +1,16 @@
+{
+ "sha256": "3b81f6bc1433c0449b755ae82d49ae4ffaaf79b6016e45af110eb836f916cb8b",
+ "format": "rq",
+ "seed": "0x3179b",
+ "caseNumber": 185,
+ "generator": "1",
+ "oracle": "oxilite-answers",
+ "leanrdf": "accepted: {\"head\":{\"vars\":[\"s\",\"min\"]},\"results\":{\"bindings\":[{\"min\":{\"type\":\"uri\",\"value\":\"http://e/b\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/a\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/c\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/b\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/d\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/c\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/e\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/d\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/c\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/e\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/b\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/f\"}},{\"min\":{\"type\":\"literal\",\"value\":\"b\"},\"s\":{\"type\":\"bnode\",\"value\":\"b0\"}}]}}",
+ "oxilite": "accepted: {\"head\":{\"vars\":[\"s\",\"min\"]},\"results\":{\"bindings\":[{\"min\":{\"type\":\"uri\",\"value\":\"http://e/b\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/a\"}},{\"min\":{\"datatype\":\"http://www.w3.org/2001/XMLSchema#integer\",\"type\":\"literal\",\"value\":\"1\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/b\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/c\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/e\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/d\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/c\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/b\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/f\"}},{\"min\":{\"type\":\"uri\",\"value\":\"http://e/e\"},\"s\":{\"type\":\"uri\",\"value\":\"http://e/d\"}},{\"min\":{\"type\":\"literal\",\"value\":\"b\"},\"s\":{\"type\":\"bnode\",\"value\":\"dffccdaf75bd6ee4b76edea982d1e4d1\"}}]}}",
+ "expected": "accepted",
+ "canonical": null,
+ "regime": null,
+ "data": null,
+ "query": null,
+ "note": "oxilite-difference: MIN over an IRI and a literal is the IRI (ORDER BY order, SPARQL 1.1 §18.5.1.7); oxilite returns the literal. Weekly run of seed 202651, rq case 185. Dataset:\n<http://e/a> <http://e/p> <http://e/b> .\n<http://e/b> <http://e/p> <http://e/c> .\n<http://e/c> <http://e/p> <http://e/d> .\n<http://e/d> <http://e/p> <http://e/e> .\n<http://e/b> <http://e/p> <http://e/a> <http://e/g2> .\n<http://e/e> <http://e/p> <http://e/d> .\n<http://e/f> <http://e/r> <http://e/b> .\n_:b2 <http://e/r> \"1.5\"^^<http://www.w3.org/2001/XMLSchema#decimal> <http://e/g1> .\n<http://e/a> <http://e/r> \"b\" <http://e/g2> .\n<http://e/b> <http://e/q> \"1\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n<http://e/e> <http://e/q> <http://e/c> .\n<http://e/f> <http://e/p> \"10\"^^<http://www.w3.org/2001/XMLSchema#integer> <http://e/g2> .\n<http://e/c> <http://e/r> <http://e/b> <http://e/g2> .\n_:b0 <http://e/q> \"b\" .\n"
+}

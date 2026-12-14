@@ -41,6 +41,7 @@ Policy decisions (F9, `add-policy-decisions`): an agent's tool call is decided a
 - **`OWLConds` gains seven fields** (`unionOf`, `oneOf`, `hasKey`, `allDisjointClasses`, `allDisjointProperties`, `allDifferent`, `allDifferentDistinct`). A hand-built `OWLConds`, PROV-O code downstream included, must supply them, or build `OWLConds.ofNoLists base noLists` from the 0.7.0 fields (now `OWLConds.Base`) and an interpretation whose list vocabulary is empty. Each field follows from `OWLCondsFull` (`OWLCondsFull.toOWLConds`).
 - **The `owl` and `el` rules digests change** (`Regime.digest = rulesDigestWith rules templates caps`; the `simple`, `rdf` and `rdfs` digests do not). An `owl` or `el` certificate written by 0.7.0 is rejected with `envelope: rules digest mismatch`; re-bind it: check it without its envelope and `--emit-envelope`, or write it again.
 - **The Datalog export covers the value guards**: a guard with parameters gets one predicate per parameter (`valueIn_integer`, `containsIllTyped_integer`, `valueCompare_lt`), with facts for the guard kinds of the exported rules. The kernel checker rejects these guards, as it does `containerMembership`.
+- **SPARQL keywords are read by the longest match** (SPARQL 1.1 §19.8, note 3): a keyword needs no white space before another keyword or a number, so `FROMNAMED<g>` is `FROM NAMED <g>` and `LIMIT1` is `LIMIT 1`; a prefixed name or a longer keyword still wins. Found by the weekly differential run against oxilite (seed 202651).
 
 
 ## 0.8.0 — unreleased

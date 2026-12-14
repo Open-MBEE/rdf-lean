@@ -51,15 +51,47 @@ partial def ws : P Unit := do
 /-- Expect a character after whitespace, then skip whitespace. -/
 def tok (c : Char) : P Unit := do ws; expectC c; ws
 
-/-- Whether the next characters are the keyword (case-insensitive), not followed by a name
-character. -/
+/-- The keywords of the SPARQL 1.1 grammar (§19.8, queries, updates and built-in names) and of
+SPARQL 1.2, upper-cased: the terminals a keyword competes with under the longest match. -/
+def keywords : List String :=
+  ["ABS", "ADD", "ALL", "AS", "ASC", "ASK", "AVG", "BASE", "BIND", "BNODE", "BOUND", "BY", "CEIL",
+   "CLEAR", "COALESCE", "CONCAT", "CONSTRUCT", "CONTAINS", "COPY", "COUNT", "CREATE", "DATA",
+   "DATATYPE", "DAY", "DEFAULT", "DELETE", "DESC", "DESCRIBE", "DISTINCT", "DROP",
+   "ENCODE_FOR_URI", "EXISTS", "FALSE", "FILTER", "FLOOR", "FROM", "GRAPH", "GROUP",
+   "GROUP_CONCAT", "HASLANG", "HASLANGDIR", "HAVING", "HOURS", "IF", "IN", "INSERT", "INTO", "IRI",
+   "ISBLANK", "ISIRI", "ISLITERAL", "ISNUMERIC", "ISTRIPLE", "ISURI", "LANG", "LANGDIR",
+   "LANGMATCHES", "LCASE", "LIMIT", "LOAD", "MAX", "MD5", "MIN", "MINUS", "MINUTES", "MONTH",
+   "MOVE", "NAMED", "NOT", "NOW", "OBJECT", "OFFSET", "OPTIONAL", "ORDER", "PREDICATE", "PREFIX",
+   "RAND", "REDUCED", "REGEX", "REPLACE", "ROUND", "SAMETERM", "SAMPLE", "SECONDS", "SELECT",
+   "SEPARATOR", "SERVICE", "SHA1", "SHA256", "SHA384", "SHA512", "SILENT", "STR", "STRAFTER",
+   "STRBEFORE", "STRDT", "STRENDS", "STRLANG", "STRLANGDIR", "STRLEN", "STRSTARTS", "STRUUID",
+   "SUBJECT", "SUBSTR", "SUM", "TIMEZONE", "TO", "TRIPLE", "TRUE", "TZ", "UCASE", "UNDEF",
+   "UNION", "URI", "USING", "UUID", "VALUES", "VERSION", "WHERE", "WITH", "YEAR"]
+
+/-- Whether the characters at `i` are `k` (upper-cased), case-insensitively. -/
+def matchesAt (chars : Array Char) (i : Nat) (k : List Char) : Bool :=
+  (List.range k.length).all fun j => (chars[i + j]?.map Char.toUpper) == k[j]?
+
+/-- Whether a prefixed name (`PNAME_NS` or `PNAME_LN`) starts at `i`: a run of name characters,
+not ending with `.`, followed by `:`. -/
+def pnameAt (chars : Array Char) (i : Nat) : Bool := Id.run do
+  let mut j := i
+  while j < chars.size && (chars[j]!.isAlphanum || chars[j]! == '_' || chars[j]! == '-' ||
+      chars[j]! == '.' || chars[j]!.val ≥ 0xB7) do
+    j := j + 1
+  return chars[j]? == some ':' && j > i && chars[j - 1]? != some '.'
+
+-- @tg: implements:: [[decisions#SPARQL keywords by the longest match]]
+/-- Whether the next terminal is the keyword (case-insensitive). Tokens are read by the longest
+match (SPARQL 1.1 §19.8, note 3; white space separates only terminals that would otherwise be read
+as one, §19.3): the keyword is not next when a prefixed name or a longer keyword starts here, but
+it needs no white space before another keyword or a number (`FROMNAMED` is `FROM NAMED`). -/
 def kwAhead (kw : String) : P Bool := do
   let s ← get
   let ks := kw.toList.map Char.toUpper
-  if (List.range ks.length).all fun i => (s.chars[s.pos + i]?.map Char.toUpper) == ks[i]? then
-    match s.chars[s.pos + ks.length]? with
-    | some c => return !(c.isAlphanum || c == '_' || c == ':' || c == '-')
-    | none => return true
+  if matchesAt s.chars s.pos ks then
+    if pnameAt s.chars s.pos then return false
+    return !(keywords.any fun k => k.length > ks.length && matchesAt s.chars s.pos k.toList)
   else return false
 
 /-- Consume a keyword if it is next. -/

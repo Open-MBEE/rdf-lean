@@ -449,6 +449,20 @@ SPARQL 1.1 queries are parsed by a hand-written recursive-descent parser, transl
 - changed_by:: [[changes#add-rdf-xml]] {note: "no rdfxml skips; the subqueries are compared"}
 - changed_by:: [[changes#complete-sparql-datasets]] {note: "FROM tests compared; every evaluation test compared"}
 
+## SPARQL keywords by the longest match
+
+The SPARQL parser reads a keyword wherever its letters come next, unless a prefixed name or a longer keyword starts there, so `FROMNAMED<g>` is `FROM NAMED <g>`.
+
+**Context.** The parser asked a keyword to end at a word boundary. The weekly differential run on seed 202651 (rq case 1532) found `FROMNAMED` rejected by LeanRDF and read by oxilite. SPARQL 1.1 §19.8 (note 3) reads terminals by the longest match, and §19.3 asks for white space only between terminals that would otherwise be read as one; no terminal is `FROMNAMED`.
+
+**Decision.** `kwAhead` matches the keyword's letters case-insensitively, then yields to a prefixed name (a run of name characters followed by `:`) and to any longer keyword of the SPARQL 1.1 and 1.2 grammars that matches at the same place. Built-in function names are still read as whole words.
+
+**Consequences.** `LIMIT1` and `FROMNAMED` parse; `from:p` is still a prefixed name and `ORDERBY ?s LIMITS 1` is still rejected. The W3C syntax tests still pass.
+
+- motivated_by:: [[constraints#SPARQL grammar]] {weight: primary}
+- motivated_by:: [[decisions#SPARQL syntax, extensions and the W3C suite]]
+- changed_by:: [[changes#add-differential-testing]] {note: "found by the weekly run of seed 202651"}
+
 ## OWL 2 RL as sound rules over a subset of the RDF-Based conditions
 
 `leanrdf-owl` transcribes the OWL 2 RDF-Based Semantics conditions the OWL 2 RL rules need, encodes the fixed-arity OWL 2 RL/RDF rules as `Rule` values, and proves each sound, so `Derives owlRules g t` gives `g.OWLEntails {t}`.

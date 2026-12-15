@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 released as v0.11.0 (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 released as v0.12.0 (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL; F12 released as v0.13.0, its first assurance pack attached to v0.13.1 (`add-assurance-pack`): a per-release assurance pack, attached and attested with the tarballs; F16 implemented, unreleased (`add-faithful-explanations`): reachability-minimal certificates and explanations read off accepted certificates, with the MCP tool `explain`. §9 (2026-12-15) lists the open topics after v0.13.1, ranked.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 released as v0.11.0 (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 released as v0.12.0 (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL; F12 released as v0.13.0, its first assurance pack attached to v0.13.1 (`add-assurance-pack`): a per-release assurance pack, attached and attested with the tarballs; F16 released as v0.14.0 (`add-faithful-explanations`): reachability-minimal certificates and explanations read off accepted certificates, with the MCP tool `explain`. §9 (2026-12-15) lists the open topics after v0.14.0, ranked.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -245,9 +245,9 @@ The agentic features above sit on a semantic core with known limits, each record
 | parser generators | V5, V6a, V6b, O6 | V5's generators add RDF/XML after V6a and `FROM` after V6b, and follow O6's stricter IRI and language-tag checks |
 | `sparql-syntax` command line and differential run | V6a, V6b | V6b's MODIFIED text includes V6a's; archive V6a first |
 
-## 9. Open topics after v0.13.1 (2026-12-15)
+## 9. Open topics after v0.14.0 (2026-12-15)
 
-Every feature ranked in §4 is now built: F1 to F14 are released, and F16 (minimal certificates, faithful explanations and the MCP tool `explain`) is merged (#51), to be released as v0.14.0. No OpenSpec change is active on `main`. What remains comes from three sources:
+Every feature ranked in §4 is now built: F1 to F14 are released, and F16 (minimal certificates, faithful explanations and the MCP tool `explain`) is released as v0.14.0. No OpenSpec change is active on `main`. What remains comes from three sources:
 - the 29 simplifications in [`tg.md/simplifications.md`](../tg.md/simplifications.md);
 - the non-goals that earlier changes wrote down;
 - what the last releases taught.
@@ -336,7 +336,7 @@ Above basic graph patterns, the operators rest on the evaluator's algebra theore
 
 Two related lessons from the same releases:
 - the container image push failed twice on network errors before a retry was added;
-- the weekly oxilite cross-check last ran before the parser fix it prompted (`3a80397`).
+- the weekly oxilite cross-check had last run before the parser fix it prompted (`3a80397`); a manual run on `eaabf9f` passed (H2).
 
 **Why it is worth it.** The release is the artifact that auditors and users actually consume (§F12), and each failure so far was found only after tagging. A scheduled or per-PR dispatch of `release.yaml` with `dry_run: true`, building the full assurance pack, would have caught the v0.13.0 failure before the tag. It costs CI time and no design work.
 
@@ -407,15 +407,15 @@ Minimization is reachability-minimal, not globally smallest.
 
 These need no spec:
 
-- **H1 · Release F16 as v0.14.0.** Archive `add-faithful-explanations`, bump the version, add the release notes and a blog post on explanations.
-- **H2 · Re-run the oxilite cross-check on `main`.** Confirm the parser fix of #34 holds before the next scheduled run.
+- **H1 · A blog post on explanations.** F16 shipped in v0.14.0 without one.
+- **H2 · Re-run the oxilite cross-check on `main`.** Done on 2026-12-15 at `eaabf9f`, seed 202651, 2,000 cases per format: 0 unclassified failures, 451 classified differences, so the parser fix of #34 holds. The weekly run continues.
 - **H3 · Remove finished worktrees and merged branches.** There are 26 local worktrees and about 40 merged branches on GitHub.
 - **H4 · Fill in the ISO/IEC 42001 references.** `compliance-mapping.md` cites Annex A controls by number from an engineering reading. Check them against the standard's text before anyone relies on them.
 
 ### 9.4 Recommended order
 
 ```
-now    H1 v0.14.0 (F16) + H2 + N10        cheap, and N10 prevents a repeat of v0.13.0
+now    N10 + H1 (blog)                    cheap, and N10 prevents a repeat of v0.13.0
 next   N2 then N1                         the fast closure first, so the OWL regime is usable; classify ships with N2
 then   N3, with N9                        completeness under rules, and the proof of the query-side conditions
 any    N8 when the owner sets up the registries; N7 and N11 in small changes

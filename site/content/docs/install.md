@@ -25,7 +25,7 @@ Not included: `leanrdf-demo`, `leanrdf-oxilite` and `leanrdf-classify`, which ne
 Each release on [GitHub](https://github.com/Volland/rdf-lean/releases) has `leanrdf-VERSION-linux-x86_64.tar.gz`, `leanrdf-VERSION-darwin-arm64.tar.gz` and `SHA256SUMS`. A tarball holds `bin/` with the eight executables, the two licence files, a README and its own `SHA256SUMS`.
 
 ```bash
-V=0.13.1; P=linux-x86_64        # or darwin-arm64
+V=0.14.0; P=linux-x86_64        # or darwin-arm64
 gh release download v$V -R Volland/rdf-lean -p "leanrdf-$V-$P.tar.gz" -p SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS       # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
 gh attestation verify leanrdf-$V-$P.tar.gz -R Volland/rdf-lean
@@ -43,9 +43,9 @@ The executables link Lean's runtime statically. On Linux they need only the C li
 The image `ghcr.io/volland/rdf-lean` (tags `VERSION` and `latest`, linux/amd64) is a slim Debian with the same eight executables on `PATH`, run as an unprivileged user in `/work`. It has no entrypoint: the command names the executable.
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/volland/rdf-lean:0.13.1 \
+docker run --rm -v "$PWD:/work" ghcr.io/volland/rdf-lean:0.14.0 \
   leanrdf-check --data university.nt --query query.nt --cert cert.json --json
-docker run --rm -i -v "$PWD:/work" ghcr.io/volland/rdf-lean:0.13.1 leanrdf-mcp   # MCP over stdio
+docker run --rm -i -v "$PWD:/work" ghcr.io/volland/rdf-lean:0.14.0 leanrdf-mcp   # MCP over stdio
 ```
 
 Build it yourself with `docker build -t leanrdf .` in a checkout: the first stage installs the pinned toolchain and runs `scripts/dist.sh`, the second keeps only the executables.
@@ -55,7 +55,7 @@ Build it yourself with `docker build -t leanrdf .` in a checkout: the first stag
 The package `leanrdf` (Python 3.9 or later, standard library only) is installed from the repository; it is not on PyPI.
 
 ```bash
-pip install "git+https://github.com/Volland/rdf-lean@v0.13.1#subdirectory=wrappers/python"
+pip install "git+https://github.com/Volland/rdf-lean@v0.14.0#subdirectory=wrappers/python"
 ```
 
 ```python

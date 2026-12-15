@@ -36,7 +36,7 @@ From a checkout of the repository: build the package once, then install it by pa
 git clone https://github.com/Volland/rdf-lean && cd rdf-lean/wrappers/typescript
 npm install && npm run build           # TypeScript is the only (development) dependency
 cd /your/project && npm install /path/to/rdf-lean/wrappers/typescript
-# or: npm pack in wrappers/typescript, then npm install ./leanrdf-client-0.13.1.tgz
+# or: npm pack in wrappers/typescript, then npm install ./leanrdf-client-0.14.0.tgz
 ```
 
 ## Test
@@ -44,7 +44,7 @@ cd /your/project && npm install /path/to/rdf-lean/wrappers/typescript
 ```bash
 cd wrappers/typescript
 npm install            # TypeScript only
-LEANRDF_BIN=$PWD/../../dist/leanrdf-0.13.1-darwin-arm64/bin npm test
+LEANRDF_BIN=$PWD/../../dist/leanrdf-0.14.0-darwin-arm64/bin npm test
 ```
 
 Without `LEANRDF_BIN` and with no executables on `PATH`, the tests that run executables are skipped.

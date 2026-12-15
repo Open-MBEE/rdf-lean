@@ -151,3 +151,10 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.13.1 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.13.1` is listed with its notes, its tarballs and its assurance pack, after `v0.13.0`
+
+### Requirement: Explanations release
+`v0.14.0` SHALL be tagged on `main` after `add-faithful-explanations` is archived, and published as a GitHub release whose notes list minimal certificates, faithful explanations and their theorems, the command-line options, the MCP tool `explain` and the wrapper functions, and what is left out. The release workflow SHALL attach the Linux and macOS tarballs, the assurance pack and `SHA256SUMS` to it.
+
+#### Scenario: Release v0.14.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.14.0` is listed with its notes, its tarballs and its assurance pack, after `v0.13.1`

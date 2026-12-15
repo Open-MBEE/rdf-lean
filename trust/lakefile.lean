@@ -10,7 +10,7 @@ from. It imports every proven package with its test library and reads the axioms
 -- @tg: implements:: [[openspec:trust-manifest#Manifest generation]] {note: "the package and its targets"}
 package «leanrdf-trust» where
   testDriver := "trustTests"
-  version := v!"0.13.1"
+  version := v!"0.14.0"
   description := "A machine-readable trust-base manifest for LeanRDF: main theorems with their axioms, native_decide dependencies and source digests of the trusted tools."
   keywords := #["rdf", "verification", "trusted-base", "axioms", "audit"]
   homepage := "https://volland.github.io/rdf-lean/"

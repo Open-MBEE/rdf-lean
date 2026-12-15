@@ -61,7 +61,7 @@ The repository SHALL have a multi-stage `Dockerfile`: a build stage that install
 - **THEN** the verdict is `proven` with exit 0, and the image contains no Lean toolchain
 
 ### Requirement: Language wrappers
-The repository SHALL have a Python package `leanrdf` (`wrappers/python/`, Python ≥ 3.9, standard library only) and a TypeScript package `@leanrdf/client` (`wrappers/typescript/`, Node.js ≥ 18, no runtime dependencies) at the release version. Each SHALL offer the eight tools of `leanrdf-mcp` as functions, mapping arguments to flags as `leanrdf-mcp` does, `--json` last, and run the executable in `LEANRDF_BIN` or else on `PATH`.
+The repository SHALL have a Python package `leanrdf` (`wrappers/python/`, Python ≥ 3.9, standard library only) and a TypeScript package `@leanrdf/client` (`wrappers/typescript/`, Node.js ≥ 18, no runtime dependencies) at the release version. Each SHALL offer the nine tools of `leanrdf-mcp` as functions, mapping arguments to flags as `leanrdf-mcp` does, `--json` last, and run the executable in `LEANRDF_BIN` or else on `PATH`.
 
 #### Scenario: Arguments map as in the MCP server
 - **WHEN** `gate` is given `clash` `["a.json", "b.json"]` and `tx` 9
@@ -100,3 +100,10 @@ No workflow SHALL publish the wrappers to PyPI or npm. Each wrapper's README SHA
 #### Scenario: No workflow publishes the wrappers
 - **WHEN** the workflows and `package.json` are inspected
 - **THEN** none runs `twine`, `npm publish` or a publish script
+
+### Requirement: Wrapper explanations
+The Python and TypeScript wrappers SHALL offer `explain` (`leanrdf-check --explain`, with `data`, `query`, `cert`, `countermodel`, `regime`, `datatypes` and `axioms`) and the `minimize` (Boolean) and `out` arguments of `check`, mapped as the MCP server maps them.
+
+#### Scenario: The wrappers explain
+- **WHEN** `explain` is called on the subclass chain, the NDA certificate with `axioms`, a tampered certificate and Dave's countermodel, and `check` with `minimize` on the padded certificate
+- **THEN** the explanation has 9 steps, the NDA assumptions are both rules, the tampered certificate gives `rejected` with no explanation, one triple is false in the model, and `minimized` is 12 → 9; a non-Boolean `minimize` raises before anything runs

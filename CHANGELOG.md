@@ -2,9 +2,9 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.14.0 — 2026-12-15
 
-Minimal certificates and faithful explanations (F16, `add-faithful-explanations`), and the MCP tool `explain` that F3 left out. Without the new options, every command line prints what it printed before.
+Minimal certificates and faithful explanations (F16, `add-faithful-explanations`), and the MCP tool `explain` that F3 left out. Every package is at version 0.14.0. Without the new options, every command line prints what it printed before.
 
 ### Added
 

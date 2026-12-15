@@ -2,9 +2,9 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
-## Unreleased
+## 0.13.0 — 2026-12-15
 
-The assurance pack (F12, `add-assurance-pack`): from the next tag on, each release carries `leanrdf-VERSION-assurance.tar.gz`.
+The assurance pack (F12, `add-assurance-pack`). Every package is at version 0.13.0. From this release on, each release carries `leanrdf-VERSION-assurance.tar.gz`.
 
 ### Added
 

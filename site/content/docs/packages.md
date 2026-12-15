@@ -25,7 +25,7 @@ LeanRDF is split into packages so that you build only what you use. A Lake `requ
 | `leanrdf-fuzz` | `fuzz/` | `leanrdf`, `leanrdf-sparql`, `leanrdf-check` | seeded differential fuzzing of the parsers against oxilite and certificate mutation testing (`leanrdf-fuzz`); a test tool, not a dependency for users |
 | `leanrdf-trust` | `trust/` | every package except `leanrdf-elpi`, `leanrdf-fuzz`, `leanrdf-policy` and `leanrdf-mcp` | the trust-base manifest (`leanrdf-trust manifest`): main theorems with their axioms, `native_decide` dependencies and source digests; a release tool |
 
-All packages use Lean 4.37.0-rc1, are version 0.12.0 and are licensed MIT OR Apache-2.0.
+All packages use Lean 4.37.0-rc1, are version 0.13.0 and are licensed MIT OR Apache-2.0.
 
 ## Depending on LeanRDF
 

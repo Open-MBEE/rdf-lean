@@ -47,6 +47,9 @@ Each phase below is an OpenSpec change, implemented, archived (`openspec/changes
 | F9 Policy decisions | `add-policy-decisions` | `leanrdf-policy`, `leanrdf` | A tool-call guard: ODRL-style permissions and prohibitions over classes, value classes compared by value, PERMIT, DENY and INCONSISTENT as theorems, decisions total in V1's fragment; `v0.9.0` | Done: `decide_permit_sound`, `decide_deny_sound`, `permit_consistent`, `decideAuto_total`, `allowed_iff_permit`; four guarded calls in `examples/policy-guard/` |
 | F3 MCP server | `add-mcp-server` | `leanrdf-mcp`, `leanrdf-shacl`, `leanrdf-sparql` | The command lines as MCP tools over stdio, each result the command line's JSON verdict unchanged; `--json` for SHACL and SPARQL | Done, `v0.10.0`: eight tools (`check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate`, `policy_decide`); a recorded session in `examples/mcp/`; `classify` and `explain` not served |
 | F13 Distribution | `add-distribution` | all checkers, `leanrdf-mcp` | Release tarballs for Linux x86_64 and macOS arm64 with `SHA256SUMS` and SLSA provenance, a container image, Python and TypeScript wrappers over the `--json` command lines; no Lean toolchain needed to check | Done, `v0.10.0`: `scripts/dist.sh`, `.github/workflows/release.yaml`, `ghcr.io/volland/rdf-lean`, `wrappers/python/`, `wrappers/typescript/`; no Windows, no Elpi tools, wrappers not on PyPI or npm |
+| F14 Domain rules | `add-domain-rules` | `leanrdf-check`, `leanrdf-decide`, `leanrdf-policy`, `leanrdf-datalog`, `leanrdf-mcp` | User Horn rules in an N3 subset, named and taken as axioms; certificates, countermodels and policy decisions under them, the rules listed in every envelope and verdict | Done, `v0.11.0`: `checkQuery_sound_under`, `RDFSEntailsUnder`, `--axioms`; no completeness theorem under rules |
+| F10 SPARQL under entailment | `add-sparql-entailment` | `leanrdf-sparql`, `leanrdf-mcp` | The proven evaluator over the certified RDF or RDFS closure, with domain rules; every row entailed, and `complete: true` when a completeness theorem applies | Done, `v0.12.0`: `regimeRows_answer`, `bgp_entailed`, `closure_complete`, `bgp_complete`; no OWL 2 RL regime, named graphs or property paths |
+| F12 Assurance pack | `add-assurance-pack` | the release | Per release: trust manifest, simplifications with impact, W3C report, digests, provenance and reproducibility notes, and an engineering mapping to EU AI Act Art. 12 and 15 and ISO/IEC 42001 | Done, `v0.13.0`: `scripts/assurance.py`, `leanrdf-VERSION-assurance.tar.gz` attached and attested; tarballs not bit-reproducible, no code signing |
 
 ## Proven, not just certified
 
@@ -55,7 +58,8 @@ A certificate proves that a found answer is right. It cannot prove that nothing 
 ## Next
 
 The agentic roadmap (`docs/ROADMAP.md`) continues with:
-- the assurance pack (F12), and the `classify` and `explain` tools that the MCP server (F3) does not serve yet.
+- minimal certificates and faithful explanations (F16), with the MCP tool `explain`;
+- OWL 2 RL as a regime for SPARQL queries, and the MCP tool `classify`.
 
 Each is an OpenSpec change in `openspec/changes/`.
 

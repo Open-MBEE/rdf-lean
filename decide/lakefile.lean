@@ -8,7 +8,7 @@ completeness theorem on a decidable fragment. Requires neither lean-elpi nor any
 engine, and adds nothing to the trusted checker. -/
 package «leanrdf-decide» where
   testDriver := "decideTests"
-  version := v!"0.12.0"
+  version := v!"0.13.0"
   description := "Decide simple, RDF and RDFS entailment with checked evidence, complete on a stated fragment."
   keywords := #["rdf", "rdfs", "entailment", "decision-procedure", "verification"]
   homepage := "https://volland.github.io/rdf-lean/"

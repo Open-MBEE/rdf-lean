@@ -115,6 +115,12 @@ structure Report where
   /-- With `--axioms`: the names of the domain rules the verdict rests on, and their digest
   (`axiomsDigest`). -/
   axioms : Option (List String × String) := none
+  /-- With `--minimize` or `--explain`: the number of nodes before and after minimization. -/
+  minimized : Option (Nat × Nat) := none
+  /-- Where `--minimize --out` wrote the minimized certificate. -/
+  minimizedOut : Option String := none
+  /-- With `--explain`: the explanation, as JSON and as text (`LeanRDFCheck.Explain`). -/
+  explanation : Option (Json × String) := none
   deriving Inhabited
 
 /-- What a verdict under domain rules says of them: they are assumed, not proven. -/
@@ -183,10 +189,14 @@ def Report.toJson (r : Report) : Json :=
     ++ opt "small" (r.small.map Json.bool)
     ++ opt "emittedLean" (r.emittedLean.map Json.str)
     ++ opt "skipped" (r.skipped.map Json.str)
+    ++ opt "minimized" (r.minimized.map fun (b, a) =>
+        Json.mkObj [("before", Lean.toJson b), ("after", Lean.toJson a)])
+    ++ opt "minimizedOut" (r.minimizedOut.map Json.str)
+    ++ opt "explanation" (r.explanation.map (·.1))
     ++ opt "reason" (r.reason.map Json.str)
 
-/-- The report as text. -/
-def Report.toText (r : Report) : String := Id.run do
+/-- The report as text, without the explanation. -/
+def Report.toTextCore (r : Report) : String := Id.run do
   let mut out := ""
   if let some w := r.warning then out := out ++ s!"Warning: {w}\n"
   match r.dataTriples, r.queryTriples, r.clash, r.view with
@@ -222,6 +232,9 @@ def Report.toText (r : Report) : String := Id.run do
   if r.small == some false then
     out := out ++ "Kernel replay: none; the certificate is not small (Certificate.isSmallK)\n"
   if let some k := r.skipped then out := out ++ s!"List rules: {k}\n"
+  if let some (b, a) := r.minimized then
+    out := out ++ s!"Minimized: {b} → {a} nodes; the minimized certificate is accepted (minimize_accepted)\n"
+  if let some p := r.minimizedOut then out := out ++ s!"Wrote the minimized certificate to {p}\n"
   if let some (ns, d) := r.axioms then
     out := out ++ s!"Axioms: {ns.length} domain {if ns.length == 1 then "rule" else "rules"} ({axiomsText ns}), digest {d}; {axiomsTrust}\n"
     match r.verdict, r.regime with
@@ -266,5 +279,11 @@ def Report.toText (r : Report) : String := Id.run do
   | _, _ =>
     out := out ++ (r.reason.getD r.verdict.name)
   return out
+
+/-- The report as text; an explanation follows the verdict. -/
+def Report.toText (r : Report) : String :=
+  match r.explanation with
+  | some (_, t) => r.toTextCore ++ "\n" ++ t
+  | none => r.toTextCore
 
 end LeanRDF.Check

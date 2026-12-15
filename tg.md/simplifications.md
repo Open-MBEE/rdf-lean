@@ -196,16 +196,38 @@ ODRL 2.2 constraints compare any left operand with any right operand and combine
 - explained_by:: [[decisions#Classes, not individuals, in rules]]
 - explained_by:: [[decisions#Value classes as computed facts]]
 
-## No classify or explain tools
+## No classify tool
 
-`leanrdf-mcp` serves `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`; the roadmap's F3 also names `classify` and `explain`, which are not served.
+`leanrdf-mcp` serves nine tools, `explain` among them since F16; the roadmap's F3 also names `classify`, which is not served.
 
-Classification is `leanrdf-classify`, in `leanrdf-elpi`: it needs lean-elpi's search, which the server does not depend on. No command line explains a certificate yet (F16). Soundness is unaffected: a tool that is not listed claims nothing. An agent can still classify with `leanrdf-classify` and check its certificates with the `check` tool.
+Classification is `leanrdf-classify`, in `leanrdf-elpi`: it uses lean-elpi's search, which the server does not depend on. Lean alone can classify: `saturate` of `leanrdf-decide` with `Owl.owlELRulesFor g` (181 rules, `RulesOK` holds) closed `examples/owl-el-anatomy/anatomy.ttl` to 716 triples and 228 subsumptions, but took 131,602 ms interpreted with naive rounds, against well under a second in Elpi. A served `classify` needs a semi-naive Lean closure first. Soundness is unaffected: a tool that is not listed claims nothing. An agent can classify with `leanrdf-classify` and check its certificates with the `check` tool.
 
 - source:: docs/ROADMAP.md, F3 · Agent surface
 - impact:: scope
 - deviates_from:: [[constraints#Model Context Protocol 2025-06-18]] {note: "the tools a client discovers with tools/list are fewer than the roadmap's list"}
 - explained_by:: [[decisions#An MCP server package without Elpi]]
+
+## Reachability-minimal certificates only
+
+`--minimize` removes the nodes no answer or clash depends on; it does not look for a smaller derivation, so a minimized certificate may be larger than the smallest one for the same answers.
+
+`minimize_used` is the claim: every node is a goal, a clash premise or a premise of a later node. A smallest certificate over all derivations would need a search over alternatives the certificate does not hold, and is NP-hard in general. Soundness is unaffected: the minimized certificate is accepted by the same checker (`minimize_accepted`).
+
+- source:: docs/ROADMAP.md, F16 · Minimal certificates and faithful explanations
+- impact:: scope
+- deviates_from:: [[constraints#oxilite why trees]] {note: "minimal means minimal for the derivation given, not over every derivation"}
+- explained_by:: [[decisions#Minimization by backward reachability]]
+
+## Refutations explained by ground query triples only
+
+For an accepted countermodel, `--explain` lists the ground query triples the model makes false. A query triple with blank nodes fails under every assignment of the model's sorts but has no single witness, so it is not listed; the text says so.
+
+`--explain` is an input error with `--datatypes` countermodels, and `--minimize` and `--explain` with memory certificates (`--statements`). Soundness is unaffected: the verdict and its theorem are the checker's, the explanation only adds a reading of it.
+
+- source:: docs/ROADMAP.md, F16 · Minimal certificates and faithful explanations
+- impact:: scope
+- deviates_from:: [[constraints#oxilite why trees]] {note: "a refutation is explained by its model's false triples, not by a tree"}
+- explained_by:: [[decisions#Refutations are explained by the model]]
 
 ## No Windows builds
 

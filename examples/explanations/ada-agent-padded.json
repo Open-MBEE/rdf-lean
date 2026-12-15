@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "mapping": [],
+  "goals": [
+    10
+  ],
+  "nodes": [
+    {
+      "id": 0,
+      "conclusion": [
+        "<http://example.org/staff#Lecturer>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Staff>"
+      ],
+      "rule": "fact",
+      "premises": []
+    },
+    {
+      "id": 1,
+      "conclusion": [
+        "<http://example.org/staff#Person>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Agent>"
+      ],
+      "rule": "fact",
+      "premises": []
+    },
+    {
+      "id": 2,
+      "conclusion": [
+        "<http://example.org/staff#Professor>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Lecturer>"
+      ],
+      "rule": "fact",
+      "premises": []
+    },
+    {
+      "id": 3,
+      "conclusion": [
+        "<http://example.org/staff#Staff>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Person>"
+      ],
+      "rule": "fact",
+      "premises": []
+    },
+    {
+      "id": 4,
+      "conclusion": [
+        "<http://example.org/staff#ada>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://example.org/staff#Professor>"
+      ],
+      "rule": "fact",
+      "premises": []
+    },
+    {
+      "id": 5,
+      "conclusion": [
+        "<http://example.org/staff#ada>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://example.org/staff#Lecturer>"
+      ],
+      "rule": "rdfs9",
+      "premises": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": 6,
+      "conclusion": [
+        "<http://example.org/staff#Professor>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Staff>"
+      ],
+      "rule": "rdfs11",
+      "premises": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": 7,
+      "conclusion": [
+        "<http://example.org/staff#Lecturer>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Person>"
+      ],
+      "rule": "rdfs11",
+      "premises": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": 8,
+      "conclusion": [
+        "<http://example.org/staff#Professor>",
+        "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+        "<http://example.org/staff#Person>"
+      ],
+      "rule": "rdfs11",
+      "premises": [
+        6,
+        3
+      ]
+    },
+    {
+      "id": 9,
+      "conclusion": [
+        "<http://example.org/staff#ada>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://example.org/staff#Person>"
+      ],
+      "rule": "rdfs9",
+      "premises": [
+        7,
+        5
+      ]
+    },
+    {
+      "id": 10,
+      "conclusion": [
+        "<http://example.org/staff#ada>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://example.org/staff#Agent>"
+      ],
+      "rule": "rdfs9",
+      "premises": [
+        1,
+        9
+      ]
+    },
+    {
+      "id": 11,
+      "conclusion": [
+        "<http://example.org/staff#ada>",
+        "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+        "<http://example.org/staff#Staff>"
+      ],
+      "rule": "rdfs9",
+      "premises": [
+        0,
+        5
+      ]
+    }
+  ]
+}

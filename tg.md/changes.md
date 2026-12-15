@@ -456,7 +456,7 @@ Done without an OpenSpec change. Depends on [[changes#add-owl-property-chains]] 
 
 F3, its MCP half: `leanrdf-mcp`, an MCP server over stdio whose tools are LeanRDF's command lines, each result the command line's JSON verdict.
 
-Capabilities `mcp-server`, `shacl-core` and `sparql-syntax` (`--json` for `leanrdf-shacl` and `leanrdf-sparql`), and `release` (the package list). Depends on [[changes#add-policy-decisions]]. Implemented on `feat/add-mcp-server`: the package `mcp/` (`leanrdf-mcp`), `examples/mcp/`, and the CI job `mcp`. See [[decisions#The MCP server passes verdicts through]], [[decisions#Only input errors are tool errors]], [[decisions#JSON verdicts for SHACL and SPARQL]] and [[simplifications#No classify or explain tools]].
+Capabilities `mcp-server`, `shacl-core` and `sparql-syntax` (`--json` for `leanrdf-shacl` and `leanrdf-sparql`), and `release` (the package list). Depends on [[changes#add-policy-decisions]]. Implemented on `feat/add-mcp-server`: the package `mcp/` (`leanrdf-mcp`), `examples/mcp/`, and the CI job `mcp`. See [[decisions#The MCP server passes verdicts through]], [[decisions#Only input errors are tool errors]], [[decisions#JSON verdicts for SHACL and SPARQL]] and [[simplifications#No classify tool]].
 
 - status:: archived
 
@@ -493,3 +493,12 @@ It holds the trust-base manifest, the simplifications with their impact, the W3C
 Capability `assurance-pack`. Depends on [[changes#add-trust-manifest]] and [[changes#add-distribution]]. Implemented on `feat/add-assurance-pack`: `scripts/assurance.py` with its templates and tests, a step in the release workflow's Linux leg, a dry-run pack in the `trust` CI job, and `check_assurance_pack` in the release contract. See [[decisions#The assurance pack reads what the build already checks]], [[decisions#The assurance pack travels with the tarballs]], [[decisions#The compliance mapping points to evidence only]] and [[simplifications#Release tarballs are not bit-reproducible]].
 
 - status:: archived
+
+## add-faithful-explanations
+
+F16: minimal certificates and faithful explanations, and the MCP tool `explain` that F3 left out. Explanations are read off certificates the verified checker accepted, never written beside them.
+
+Capabilities `certificates`, `certificate-check`, `entailment-decision`, `mcp-server` and `distribution`. Depends on [[changes#add-domain-rules]] and [[changes#add-mcp-server]]. Implemented on `feat/add-faithful-explanations`: `LeanRDF/Cert/Minimize.lean` and `Explain.lean`, `--minimize`, `--out` and `--explain` for `leanrdf-check`, `--explain` for `leanrdf-decide`, the MCP tool `explain`, the wrappers' `explain`, and `examples/explanations/`. See [[decisions#Minimization by backward reachability]], [[decisions#Explanations are read off accepted certificates]], [[decisions#Refutations are explained by the model]], [[simplifications#Reachability-minimal certificates only]], [[simplifications#Refutations explained by ground query triples only]] and [[simplifications#No classify tool]].
+
+- status:: proposed
+

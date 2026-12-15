@@ -70,8 +70,10 @@ In the test suite:
 
 ```text
 leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--axioms RULES.n3] [--json]
-               [--evidence OUT.json] [--max-triples N] [--max-assignments N]
+               [--evidence OUT.json] [--max-triples N] [--max-assignments N] [--explain]
 ```
+
+With `--explain`, a PROVEN or INCONSISTENT verdict adds the explanation of its certificate, checked first with the checker of `leanrdf-check` and minimized (see [Explanations](/docs/explanations/)), and a REFUTED one the query triples false in its countermodel.
 
 With `--axioms RULES.n3` it decides `g ∪ R ⊨ q` for the domain rules `R` (see [Domain rules](/docs/domain-rules/)): it saturates under the regime's rules followed by `R` (`decideUnderWithin`), and a countermodel must also satisfy every rule of `R`, or the answer is UNKNOWN with the reason kind `incomplete under domain rules`. There is no fragment and no completeness theorem under domain rules; PROVEN, REFUTED and INCONSISTENT keep their soundness theorems (`decideUnderWithin_proven`, `_refuted`, `_inconsistent`), relative to `R`.
 

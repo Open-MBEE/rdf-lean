@@ -71,6 +71,17 @@ test("argument mapping: axioms", () => {
     ["leanrdf-decide", "--data", "d.nt", "--query", "q.nt", "--axioms", "r.n3", "--json"]);
 });
 
+// @tg: verifies:: [[openspec:distribution#Wrapper explanations#The wrappers explain]] {level: unit}
+test("argument mapping: explain and minimize", () => {
+  assert.deepEqual(leanrdf.commandLine("explain", { data: "d.nt", cert: "c.json" }),
+    ["leanrdf-check", "--explain", "--data", "d.nt", "--cert", "c.json", "--json"]);
+  assert.deepEqual(leanrdf.commandLine("check", { data: "d.nt", cert: "c.json", minimize: true, out: "m.json" }),
+    ["leanrdf-check", "--data", "d.nt", "--cert", "c.json", "--minimize", "--out", "m.json", "--json"]);
+  assert.deepEqual(leanrdf.commandLine("check", { data: "d.nt", cert: "c.json", minimize: false }),
+    ["leanrdf-check", "--data", "d.nt", "--cert", "c.json", "--json"]);
+  assert.throws(() => leanrdf.commandLine("check", { data: "d.nt", cert: "c.json", minimize: "yes" }), TypeError);
+});
+
 test("bad arguments throw before anything runs", () => {
   for (const [tool, args] of [
     ["classify", { data: "x.nt" }],
@@ -193,6 +204,27 @@ test("decisions under domain rules", { skip }, async () => {
     permit: ex(dr, "alice-permit.json"), absence: ex(dr, "alice-absence.json"), axioms });
   verdictIs(permit, "proven", 0);
   assert.equal(permit.theorem, "decide_permit_sound_under");
+});
+
+// @tg: verifies:: [[openspec:distribution#Wrapper explanations#The wrappers explain]] {level: e2e}
+test("explanations and minimal certificates", { skip }, async () => {
+  const xp = "explanations", dr = "domain-rules";
+  const q = { data: ex(xp, "chain.nt"), query: ex(xp, "query-ada-agent.nt") };
+  const v = await leanrdf.explain({ ...q, cert: ex(xp, "ada-agent.json") });
+  verdictIs(v, "proven", 0);
+  assert.deepEqual([v.raw.explanation.steps.length, v.raw.explanation.goals[0].step], [9, 8]);
+  const r = await leanrdf.explain({ data: ex(dr, "data.nt"), query: ex(dr, "alice-reads.nt"),
+    cert: ex(dr, "alice-reads.json"), axioms: ex(dr, "rules.n3") });
+  assert.deepEqual(r.raw.explanation.assumptions, ["nda-holder", "nda-holder-reads-design-docs"]);
+  const t = await leanrdf.explain({ ...q, cert: ex(xp, "ada-agent-tampered.json") });
+  verdictIs(t, "rejected", 2);
+  assert.equal(t.raw.explanation, null);
+  const c = await leanrdf.explain({ data: ex(dr, "data.nt"), query: ex(dr, "dave-reads.nt"),
+    countermodel: ex(dr, "dave-reads.json"), axioms: ex(dr, "rules.n3") });
+  verdictIs(c, "refuted", 5);
+  assert.equal(c.raw.explanation.falseInModel.length, 1);
+  const m = await leanrdf.check({ ...q, cert: ex(xp, "ada-agent-padded.json"), minimize: true });
+  assert.deepEqual(m.raw.minimized, { before: 12, after: 9 });
 });
 
 test("relative paths are read from cwd", { skip }, async () => {

@@ -33,7 +33,7 @@ or `"command": "lake", "args": ["exe", "leanrdf-mcp"], "cwd": "/path/to/rdf-lean
 
 | Tool | Command line | Arguments (flag) |
 |---|---|---|
-| `check` | `leanrdf-check` | `data` (`--data`), `statements` (`--statements`), `view` (`--view`), `valid_at` (`--valid-at`), `query` (`--query`), `cert` (`--cert`, required), `regime` (`--rules`: simple, rdf, rdfs, owl, el), `datatypes` (`--datatypes`, an array joined by commas), `axioms` (`--axioms`: domain rules) |
+| `check` | `leanrdf-check` | `data` (`--data`), `statements` (`--statements`), `view` (`--view`), `valid_at` (`--valid-at`), `query` (`--query`), `cert` (`--cert`, required), `regime` (`--rules`: simple, rdf, rdfs, owl, el), `datatypes` (`--datatypes`, an array joined by commas), `axioms` (`--axioms`: domain rules), `minimize` (a Boolean: `--minimize` when true), `out` (`--out`: write the minimized certificate) |
 | `check_countermodel` | `leanrdf-check --countermodel` | `data`, `query`, `countermodel` (required), `regime` (simple, rdf, rdfs), `datatypes`, `axioms` |
 | `impact` | `leanrdf-check impact` | `statements`, `from`, `to` (required), `regime`, `certificates` (an array, positional) |
 | `entail` | `leanrdf-decide` | `data`, `query` (required), `regime` (simple, rdf, rdfs), `evidence` (`--evidence`: write the certificate or countermodel), `max_triples`, `max_assignments`, `axioms` |
@@ -41,6 +41,7 @@ or `"command": "lake", "args": ["exe", "leanrdf-mcp"], "cwd": "/path/to/rdf-lean
 | `query` | `leanrdf-sparql query` | `location` (a file), `query` (the text), `regime` (`--regime`: simple, rdf, rdfs; none by default), `axioms` (`--axioms`: domain rules added to the closure) |
 | `gate` | `leanrdf-gate admit` | `store`, `add`, `shapes`, `tx`, `first_eid` (required), `remove`, `manifest`, `policy` (default, require-model), `clash` (an array, `--clash` each), `clash_rules` (rdfs, owl, el), `model` |
 | `policy_decide` | `leanrdf-policy decide` | `policies`, `data`, `agent`, `action`, `target`, `purpose` (required), `permit`, `absence`, `deny`, `clash`, `prefixes` (an array of `p=IRI`, `--prefix` each), `axioms` |
+| `explain` | `leanrdf-check --explain` | `data` (required), `query`, `cert`, `countermodel`, `regime` (simple, rdf, rdfs, owl, el), `datatypes`, `axioms`; the result's `explanation` is read off the accepted, minimized certificate (see [Explanations](/docs/explanations/)), or `null` when it is rejected |
 
 Each tool has a JSON Schema `inputSchema` built from the same parameter list as the mapping, so the schema and the flags cannot drift apart, and its description names what each verdict proves and by which theorem. The flags that only write files for humans (`--emit-envelope`, `--emit-lean`, the gate's `--out`) are not tools' arguments: the gate returns its records in the result. `entail`'s `evidence` is the exception, because its file is the input of `check`.
 
@@ -65,7 +66,7 @@ A `tools/call` result has the command line's output as one text content item and
 | `initialize` | the client's `protocolVersion` when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, otherwise `2025-06-18`; `capabilities` `{"tools": {}}`; `serverInfo` `{"name": "leanrdf-mcp", "version": "0.13.1"}` (the release) |
 | `notifications/initialized` | none (no notification gets an answer) |
 | `ping` | `{}` |
-| `tools/list` | the eight tools |
+| `tools/list` | the nine tools |
 | `tools/call` | the tool's result |
 
 Errors: a line that is not JSON is -32700 (with `id` null), a message that is not a request object (a batch included) -32600, an unknown method -32601, and an unknown tool or a missing, unknown or ill-typed argument -32602, before anything runs.
@@ -74,6 +75,6 @@ Errors: a line that is not JSON is -32700 (with `id` null), a message that is no
 
 Nothing that a verdict rests on. A verdict and its theorem come from the command line, which comes from the verified checkers; the server only maps argument names to flags and copies the output. The worst a bug in the mapping can do is check the wrong files or fail to run, which the result shows: its digests name the graphs that were read. `trust/theorems.json` is unchanged, because the package proves nothing new.
 
-Not served: `classify` and `explain`, which the roadmap names. Classification needs lean-elpi's search (`leanrdf-classify`), which the server does not depend on, and there is no explanation command yet.
+Not served: `classify`, which the roadmap names. Classification needs lean-elpi's search (`leanrdf-classify`), which the server does not depend on; a closure in Lean exists but is too slow for a tool today. `explain` is served since F16.
 
 See [`examples/mcp/`](https://github.com/Volland/rdf-lean/tree/main/examples/mcp): a recorded session, replayed in CI.

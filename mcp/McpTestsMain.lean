@@ -79,7 +79,7 @@ def unknownMethod : IO (List String) := do
   let r ← send (request 7 "resources/list" (Json.mkObj []))
   return expect "unknown method" (errorCode r == some (-32601) && get r ["id"] == (7 : Nat)) r.compress
 
--- @tg: verifies:: [[openspec:mcp-server#Tools#Eight tools with schemas]] {level: integration}
+-- @tg: verifies:: [[openspec:mcp-server#Tools#Nine tools with schemas]] {level: integration}
 def toolsList : IO (List String) := do
   let r ← send (request 8 "tools/list" (Json.mkObj []))
   let ts := ((get r ["result", "tools"]).getArr?.toOption.getD #[]).toList
@@ -90,7 +90,7 @@ def toolsList : IO (List String) := do
     ((get t ["description"]).getStr?.toOption.getD "" |> (has · "`unknown` never means `refuted`"))
   return expect "tools/list"
     (names == ["check", "check_countermodel", "impact", "entail", "validate", "query", "gate",
-               "policy_decide"] && wellFormed) r.compress
+               "policy_decide", "explain"] && wellFormed) r.compress
 
 -- @tg: verifies:: [[openspec:mcp-server#Argument mapping#Arguments become flags]] {level: unit}
 def argumentMapping : IO (List String) := do
@@ -360,11 +360,66 @@ def regimeQuery : IO (List String) := do
     expect "regime argument" (mapped.toOption == some ["query", "--location", "d.ttl", "--query", "ASK {}",
       "--regime", "rdf", "--axioms", "r.n3", "--json"]) s!"{mapped.toOption}"
 
+-- @tg: verifies:: [[openspec:mcp-server#Explain tool#The explanation is the command line's]] {level: e2e}
+-- @tg: verifies:: [[openspec:mcp-server#Explain tool#A rejected certificate is not a tool error]] {level: e2e}
+-- @tg: verifies:: [[openspec:mcp-server#Argument mapping#Minimize becomes a flag]] {level: unit}
+/-- `explain` and `check` with `minimize`: the result is the command line's; a rejected
+certificate gives a null explanation and is not a tool error. -/
+def explainTools : IO (List String) := do
+  let xp := "explanations"
+  let dr := "domain-rules"
+  let chain ← sameAsCli "explain: chain" "explain"
+    [("data", ex xp "chain.nt"), ("query", ex xp "query-ada-agent.nt"), ("cert", ex xp "ada-agent.json")]
+    Check.Cli.run ["--explain", "--data", ex xp "chain.nt", "--query", ex xp "query-ada-agent.nt",
+      "--cert", ex xp "ada-agent.json"]
+    fun c j => verdictIs "proven" 0 c j && get j ["explanation", "nodes", "after"] == toJson (9 : Nat) &&
+      get j ["theorem"] == "checkQuery_sound"
+  let rules ← sameAsCli "explain: domain rules" "explain"
+    [("data", ex dr "data.nt"), ("query", ex dr "alice-reads.nt"), ("cert", ex dr "alice-reads.json"),
+     ("axioms", ex dr "rules.n3")]
+    Check.Cli.run ["--explain", "--data", ex dr "data.nt", "--query", ex dr "alice-reads.nt",
+      "--cert", ex dr "alice-reads.json", "--axioms", ex dr "rules.n3"]
+    fun c j => verdictIs "proven" 0 c j &&
+      get j ["explanation", "assumptions"] == Json.arr #["nda-holder", "nda-holder-reads-design-docs"]
+  let tampered ← sameAsCli "explain: tampered" "explain"
+    [("data", ex xp "chain.nt"), ("query", ex xp "query-ada-agent.nt"), ("cert", ex xp "ada-agent-tampered.json")]
+    Check.Cli.run ["--explain", "--data", ex xp "chain.nt", "--query", ex xp "query-ada-agent.nt",
+      "--cert", ex xp "ada-agent-tampered.json"]
+    fun c j => verdictIs "rejected" 2 c j && get j ["explanation"] == Json.null
+  let refuted ← sameAsCli "explain: refuted" "explain"
+    [("data", ex dr "data.nt"), ("query", ex dr "dave-reads.nt"), ("countermodel", ex dr "dave-reads.json"),
+     ("axioms", ex dr "rules.n3")]
+    Check.Cli.run ["--explain", "--data", ex dr "data.nt", "--query", ex dr "dave-reads.nt",
+      "--countermodel", ex dr "dave-reads.json", "--axioms", ex dr "rules.n3"]
+    fun c j => verdictIs "refuted" 5 c j &&
+      ((get j ["explanation", "falseInModel"]).getArr?.toOption.map (·.size)) == some 1
+  let minimized ← sameAsCli "check: minimize" "check"
+    [("data", ex xp "chain.nt"), ("query", ex xp "query-ada-agent.nt"), ("cert", ex xp "ada-agent-padded.json"),
+     ("minimize", Json.bool true)]
+    Check.Cli.run ["--data", ex xp "chain.nt", "--query", ex xp "query-ada-agent.nt",
+      "--cert", ex xp "ada-agent-padded.json", "--minimize"]
+    fun c j => verdictIs "proven" 0 c j && get j ["minimized", "before"] == toJson (12 : Nat) &&
+      get j ["minimized", "after"] == toJson (9 : Nat)
+  let mapped := Mcp.checkTool.args (Json.mkObj [("data", "d.nt"), ("cert", "c.json"),
+    ("minimize", Json.bool true), ("out", "m.json")])
+  let unmapped := Mcp.checkTool.args (Json.mkObj [("data", "d.nt"), ("cert", "c.json"),
+    ("minimize", Json.bool false)])
+  let explainArgs := Mcp.explainTool.args (Json.mkObj [("data", "d.nt"), ("cert", "c.json")])
+  let badFlag ← send (call 21 "check" [("data", "d.nt"), ("cert", "c.json"), ("minimize", "yes")])
+  return chain ++ rules ++ tampered ++ refuted ++ minimized ++
+    expect "minimize argument" (mapped.toOption == some ["--data", "d.nt", "--cert", "c.json",
+      "--minimize", "--out", "m.json", "--json"]) s!"{mapped.toOption}" ++
+    expect "minimize false" (unmapped.toOption == some ["--data", "d.nt", "--cert", "c.json", "--json"])
+      s!"{unmapped.toOption}" ++
+    expect "explain arguments" (explainArgs.toOption == some ["--explain", "--data", "d.nt", "--cert",
+      "c.json", "--json"]) s!"{explainArgs.toOption}" ++
+    expect "a Boolean argument" (errorCode badFlag == some (-32602)) badFlag.compress
+
 def main : IO UInt32 := do
   let fails := (← initializeEcho) ++ (← initializeFallback) ++ (← ping) ++ (← notification) ++
     (← malformed) ++ (← unknownMethod) ++ (← toolsList) ++ (← argumentMapping) ++
     (← badArguments) ++ (← everyTool) ++ (← notErrors) ++ (← inputError) ++
-    (← entailThenCheck) ++ (← session) ++ (← axiomsTools) ++ (← regimeQuery)
+    (← entailThenCheck) ++ (← session) ++ (← axiomsTools) ++ (← regimeQuery) ++ (← explainTools)
   for f in fails do IO.eprintln s!"FAIL {f}"
   IO.println (if fails.isEmpty then "leanrdf-mcp tests: ok" else s!"leanrdf-mcp tests: {fails.length} failure(s)")
   return if fails.isEmpty then 0 else 1

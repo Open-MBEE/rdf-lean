@@ -579,6 +579,83 @@ def axiomsInputErrors : IO (List String) := do
     if code != 3 || (out.splitOn needle).length < 2 then fails := fails ++ [s!"{extra}: exit {code}\n{out}"]
   return fails
 
+private def xp (name : String) : String := s!"../examples/explanations/{name}"
+
+private def objField (j : Option Json) (k : String) : Option Json :=
+  j.bind (·.getObjVal? k |>.toOption)
+
+-- @tg: verifies:: [[openspec:certificate-check#Minimize option#Padded nodes are removed]] {level: e2e}
+-- @tg: verifies:: [[openspec:certificate-check#Minimize option#A clash certificate is minimized]] {level: e2e}
+-- @tg: verifies:: [[openspec:certificate-check#Minimize option#A large certificate is cut to one answer]] {level: e2e}
+/-- `--minimize` on a padded certificate (12 → 9), on a clash certificate, and on the 84-node
+certificate for one of its answers, written with a fresh envelope and checked again. -/
+def minimizeOption : IO (List String) := do
+  let chain := ["--data", xp "chain.nt", "--query", xp "query-ada-agent.nt"]
+  let (c1, o1) ← Cli.run (chain ++ ["--cert", xp "ada-agent-padded.json", "--minimize", "--json"])
+  let m1 := jsonField o1 "minimized"
+  let ok1 := c1 == 0 && objField m1 "before" == some (toJson 12) && objField m1 "after" == some (toJson 9)
+  let (c2, o2) ← Cli.run (clashArgs "cats.nt" "cats-clash.json" ++ ["--minimize"])
+  let m2 := jsonField o2 "minimized"
+  let ok2 := c2 == 4 && match (objField m2 "before").bind (·.getNat? |>.toOption),
+      (objField m2 "after").bind (·.getNat? |>.toOption) with
+    | some b, some a => a ≤ b
+    | _, _ => false
+  IO.FS.createDirAll ".lake"
+  let out : System.FilePath := ".lake/ada-agent-min.json"
+  let staff := ["--data", xp "staff.nt", "--query", xp "query-ada-agent.nt"]
+  let (c3, o3) ← Cli.run (staff ++ ["--cert", xp "everyone-agent-v1.json", "--minimize",
+    "--emit-envelope", out.toString, "--json"])
+  let m3 := jsonField o3 "minimized"
+  let (c4, o4) ← Cli.run (staff ++ ["--cert", out.toString, "--json"])
+  let ok3 := c3 == 0 && objField m3 "before" == some (toJson 84) && objField m3 "after" == some (toJson 9) &&
+    c4 == 0 && jsonField o4 "bound" == some (.bool true) && jsonField o4 "nodes" == some (toJson 9)
+  return if ok1 && ok2 && ok3 then [] else [s!"minimize: {o1}\n{o2}\n{o3}\n{o4}"]
+
+-- @tg: verifies:: [[openspec:certificate-check#Minimize option#Out needs minimize]] {level: integration}
+/-- `--out` without `--minimize`, and `--minimize` or `--explain` with memory certificates, are
+input errors; without the new options the JSON has no `minimized` and no `explanation`. -/
+def minimizeInputErrors : IO (List String) := do
+  let chain := ["--data", xp "chain.nt", "--query", xp "query-ada-agent.nt", "--cert", xp "ada-agent.json"]
+  let (c1, _) ← Cli.run (chain ++ ["--out", ".lake/x.json"])
+  let (c2, _) ← Cli.run ["--statements", mem "store.jsonl", "--view", "now", "--query",
+    mem "query-bob-person.nt", "--cert", mem "bob-person.json", "--minimize"]
+  let (c3, _) ← Cli.run ["--statements", mem "store.jsonl", "--view", "now", "--query",
+    mem "query-bob-person.nt", "--cert", mem "bob-person.json", "--explain"]
+  let (c4, _) ← Cli.run ["--data", (dataDir / "pets.nt").toString, "--query", (dataDir / "query-tom-dog.nt").toString,
+    "--countermodel", (dataDir / "pets-tom-dog-countermodel.json").toString, "--minimize"]
+  let (c5, o5) ← Cli.run (chain ++ ["--json"])
+  let ok := c1 == 3 && c2 == 3 && c3 == 3 && c4 == 3 && c5 == 0 &&
+    (jsonField o5 "minimized").isNone && (jsonField o5 "explanation").isNone
+  return if ok then [] else [s!"minimize input errors: {c1} {c2} {c3} {c4}\n{o5}"]
+
+-- @tg: verifies:: [[openspec:certificate-check#Explain option#A subclass chain is explained]] {level: e2e}
+-- @tg: verifies:: [[openspec:certificate-check#Explain option#Domain rules are named as assumptions]] {level: e2e}
+-- @tg: verifies:: [[openspec:certificate-check#Explain option#A refutation is explained by its model]] {level: e2e}
+-- @tg: verifies:: [[openspec:certificate-check#Explain option#A rejected certificate explains nothing]] {level: e2e}
+/-- `--explain` on the chain (text and JSON), under domain rules, on a countermodel and on a
+tampered certificate. -/
+def explainOption : IO (List String) := do
+  let chain := ["--data", xp "chain.nt", "--query", xp "query-ada-agent.nt"]
+  let (c1, o1) ← Cli.run (chain ++ ["--cert", xp "ada-agent.json", "--explain", "--json"])
+  let e1 := jsonField o1 "explanation"
+  let steps := (objField e1 "steps").bind (·.getArr? |>.toOption)
+  let ok1 := c1 == 0 && steps.map (·.size) == some 9 && ((objField e1 "faithful").bind (·.getStr? |>.toOption)).any (has · "explain_faithful")
+  let (c2, t2) ← Cli.run (chain ++ ["--cert", xp "ada-agent.json", "--explain"])
+  let ok2 := c2 == 0 && has t2 "Verdict: PROVEN" && has t2 "Explanation: 9 steps" && has t2 "rdfs9"
+  let (c3, o3) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-alice.nt", "--cert",
+    ax "alice.json", "--axioms", ax "rules.n3", "--explain", "--json"]
+  let ok3 := c3 == 0 && objField (jsonField o3 "explanation") "assumptions" ==
+    some (toJson ["nda-holder", "nda-holder-reads-design-docs"])
+  let (c4, o4) ← Cli.run ["--data", ax "data.nt", "--query", ax "query-dave.nt", "--countermodel",
+    ax "dave-model.json", "--axioms", ax "rules.n3", "--explain", "--json"]
+  let ok4 := c4 == 5 &&
+    ((objField (jsonField o4 "explanation") "falseInModel").bind (·.getArr? |>.toOption)).map (·.size) == some 1
+  let (c5, o5) ← Cli.run (chain ++ ["--cert", xp "ada-agent-tampered.json", "--explain", "--json"])
+  let (c6, t6) ← Cli.run (chain ++ ["--cert", xp "ada-agent-tampered.json", "--explain"])
+  let ok5 := c5 == 2 && jsonField o5 "explanation" == some .null && c6 == 2 && has t6 "Explanation: none"
+  return if ok1 && ok2 && ok3 && ok4 && ok5 then [] else
+    [s!"explain: {ok1} {ok2} {ok3} {ok4} {ok5}\n{o1}\n{t2}\n{o3}\n{o4}\n{o5}"]
+
 def main : IO UInt32 := do
   let (fails, counts) ← runCorpus
   let fails := fails ++ (← provenJson) ++ (← rejectedJson) ++ (← badInput) ++
@@ -589,7 +666,8 @@ def main : IO UInt32 := do
     (← valueCertificate) ++ (← malformedInconsistent) ++ (← envelopesApart) ++ (← datatypesInputError) ++
     (← countermodelOver) ++ (← memoryProvenAndImpact) ++ (← memoryOtherView) ++
     (← memoryUnknown) ++ (← memoryEdges) ++ (← axiomsProven) ++ (← axiomsMismatch) ++
-    (← axiomsCountermodel) ++ (← axiomsInputErrors)
+    (← axiomsCountermodel) ++ (← axiomsInputErrors) ++ (← minimizeOption) ++
+    (← minimizeInputErrors) ++ (← explainOption)
   let (kfails, kn) ← kernelAgrees
   let fails := fails ++ kfails
   for f in fails do IO.eprintln s!"FAIL {f}"

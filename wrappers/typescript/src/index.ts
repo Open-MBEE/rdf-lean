@@ -69,7 +69,7 @@ export interface RunOptions {
   timeout?: number;
 }
 
-export type Kind = "path" | "text" | "nat" | "int" | "repeated" | "joined" | readonly string[];
+export type Kind = "path" | "text" | "nat" | "int" | "repeated" | "joined" | "flag" | readonly string[];
 export interface Param {
   key: string;
   flag: string | null;
@@ -91,7 +91,8 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
   check: { exe: "leanrdf-check", command: [], params: [
     p("data", "--data", "path"), p("statements", "--statements", "path"), p("view", "--view", "text"),
     p("valid_at", "--valid-at", "int"), p("query", "--query", "path"), p("cert", "--cert", "path", true),
-    p("regime", "--rules", RULES5), p("datatypes", "--datatypes", "joined"), p("axioms", "--axioms", "path")] },
+    p("regime", "--rules", RULES5), p("datatypes", "--datatypes", "joined"), p("axioms", "--axioms", "path"),
+    p("minimize", "--minimize", "flag"), p("out", "--out", "path")] },
   check_countermodel: { exe: "leanrdf-check", command: [], params: [
     p("data", "--data", "path", true), p("query", "--query", "path", true),
     p("countermodel", "--countermodel", "path", true), p("regime", "--rules", RULES3),
@@ -120,6 +121,10 @@ export const TOOLS: Readonly<Record<string, Tool>> = {
     p("purpose", "--purpose", "text", true), p("permit", "--permit", "path"), p("absence", "--absence", "path"),
     p("deny", "--deny", "path"), p("clash", "--clash", "path"), p("prefixes", "--prefix", "repeated"),
     p("axioms", "--axioms", "path")] },
+  explain: { exe: "leanrdf-check", command: ["--explain"], params: [
+    p("data", "--data", "path", true), p("query", "--query", "path"), p("cert", "--cert", "path"),
+    p("countermodel", "--countermodel", "path"), p("regime", "--rules", RULES5),
+    p("datatypes", "--datatypes", "joined"), p("axioms", "--axioms", "path")] },
 };
 
 function strings(key: string, v: unknown): string[] {
@@ -157,6 +162,9 @@ export function commandLine(tool: string, args: Record<string, unknown>): string
         throw new TypeError(`argument ${q.key}: expected ${q.kind === "nat" ? "a natural number" : "an integer"}`);
       }
       out.push(...fl, String(v));
+    } else if (q.kind === "flag") {
+      if (typeof v !== "boolean") throw new TypeError(`argument ${q.key}: expected a Boolean`);
+      if (v) out.push(...fl);
     } else if (q.kind === "repeated") {
       const ss = strings(q.key, v);
       if (q.required && ss.length === 0) throw new TypeError(`argument ${q.key}: expected at least one value`);
@@ -255,6 +263,10 @@ export interface CheckArgs {
   datatypes?: string[];
   /** Domain rules (an N3 rules file), trusted input: the verdict is about the data with them. */
   axioms?: string;
+  /** Minimize an accepted certificate and check it again; `raw.minimized` gives the sizes. */
+  minimize?: boolean;
+  /** With `minimize`: where to write the minimized certificate. */
+  out?: string;
 }
 
 /**
@@ -263,6 +275,27 @@ export interface CheckArgs {
  * which proves nothing either way. `unknown` never means `refuted`. Rejects on exit 3 only.
  */
 export const check = (args: CheckArgs, options?: RunOptions) => call("check", { ...args }, options);
+
+/** Arguments of `explain`: a certificate, or a countermodel. */
+export interface ExplainArgs {
+  data: string;
+  query?: string;
+  cert?: string;
+  countermodel?: string;
+  regime?: (typeof RULES5)[number];
+  datatypes?: string[];
+  /** Domain rules (an N3 rules file), trusted input; the steps that use them are `domain-rule`. */
+  axioms?: string;
+}
+
+/**
+ * Check a certificate (or a countermodel) and explain the verdict (`leanrdf-check --explain`).
+ * For an accepted certificate, `raw.explanation` is read off it, minimized: `steps` (each a node
+ * the verified checker accepted: conclusion, rule, `kind` fact, rule or domain-rule, premises),
+ * `goals` and `assumptions`. For a countermodel, `raw.explanation.falseInModel`. A rejected
+ * certificate gives `null`: it explains nothing. Rejects on exit 3 only.
+ */
+export const explain = (args: ExplainArgs, options?: RunOptions) => call("explain", { ...args }, options);
 
 /** Arguments of `check_countermodel`. */
 export interface CountermodelArgs {

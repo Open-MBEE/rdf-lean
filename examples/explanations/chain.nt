@@ -1,0 +1,5 @@
+<http://example.org/staff#Professor> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Lecturer> .
+<http://example.org/staff#Lecturer> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Staff> .
+<http://example.org/staff#Staff> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Person> .
+<http://example.org/staff#Person> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Agent> .
+<http://example.org/staff#ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/staff#Professor> .

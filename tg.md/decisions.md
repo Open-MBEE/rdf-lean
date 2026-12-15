@@ -3002,7 +3002,7 @@ The MCP server lives in a new package, `mcp/` (`leanrdf-mcp`), requiring by path
 
 **Decision.** One package with the library `LeanRDFMcp` (the tools and the server), the executable `leanrdf-mcp` and its tests, at the release version. Rejected: adding the server to `leanrdf-check`, which would put the other packages into the trusted checker's dependency tree; and serving `leanrdf-classify`, which would bring in lean-elpi.
 
-**Consequences.** An agent installs one program with the checkers and no search engine. CI builds it and checks that its manifest has no lean-elpi. `classify` is not served ([[simplifications#No classify or explain tools]]).
+**Consequences.** An agent installs one program with the checkers and no search engine. CI builds it and checks that its manifest has no lean-elpi. `classify` is not served ([[simplifications#No classify tool]]).
 
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: primary}
 - motivated_by:: [[decisions#A separate package with a CLI]] {weight: secondary}
@@ -3268,3 +3268,45 @@ The Linux leg of the release workflow's `binaries` job builds the pack after the
 - motivated_by:: [[constraints#EU AI Act and ISO/IEC 42001]] {weight: primary}
 - motivated_by:: [[constraints#Assurance pack contents]] {weight: secondary}
 - introduced_by:: [[changes#add-assurance-pack]]
+
+## Minimization by backward reachability
+
+`Certificate.minimize q c` keeps the nodes the query's instances and the clash reach through premises, renumbered in order; `minimize_accepted` proves acceptance is kept for every rule list.
+
+**Context.** A certificate may hold nodes no answer needs: a shared certificate for many answers, padding, or a finder's by-products. `checkQuery` reads the nodes and the query, not the goals.
+
+**Decision.** The roots are the nodes concluding an instance of a query triple under the mapping, and the clash premises. A backward pass marks the roots and the premises of every marked node; `renumber` keeps the marked nodes and maps ids through a rank table. `minimize_used` states reachability-minimality; `minimize_length_le` and `minimize_node` bound and relate the result. The command line checks the result again before it reports or writes it. Rejected: roots from the goals (`Certificate.prune` of `leanrdf-decide`), since the checker does not read goals and no theorem would hold for every input; a runtime fallback to the input, which makes acceptance trivial; a search for a smallest derivation.
+
+**Consequences.** A certificate for many answers is cut to one answer's derivation (84 → 9 nodes in `examples/explanations/`). The envelope is kept; `--emit-envelope` binds the minimized certificate to the query checked.
+
+- motivated_by:: [[decisions#Axiom-clean library]] {weight: secondary}
+- motivated_by:: [[decisions#The envelope is untrusted metadata]] {weight: secondary}
+- introduced_by:: [[changes#add-faithful-explanations]]
+
+## Explanations are read off accepted certificates
+
+An explanation is the steps of a certificate the verified checker accepted, minimized: each step is a node with its conclusion, rule and premises; `explain_faithful` proves each is a node of the certificate and derivable.
+
+**Context.** A finder's explanation can be circular or wrong (oxilite's `why`), and a story written beside a proof is checked by nothing.
+
+**Decision.** `explanationOf` maps nodes to steps (fact, rule, or domain rule, marked as assumed) and query triples to the step concluding them. `leanrdf-check --explain` renders it only after the checker accepted the certificate and its minimization; the text tree names a shared step once. A rejected certificate explains nothing. Rejected: explaining by search; explaining the certificate as given, which shows other answers' derivations.
+
+**Consequences.** The MCP tool `explain`, the wrappers' `explain` and `leanrdf-decide --explain` give the same JSON. Domain rules are listed as the explanation's assumptions.
+
+- motivated_by:: [[constraints#oxilite explanations can be circular]] {weight: primary}
+- motivated_by:: [[decisions#The MCP server passes verdicts through]] {weight: secondary}
+- introduced_by:: [[changes#add-faithful-explanations]]
+
+## Refutations are explained by the model
+
+For an accepted countermodel, `--explain` lists the ground query triples the model makes false, computed with the model checker's own satisfaction function.
+
+**Context.** A countermodel is a finite model of the data where the query fails; the checker evaluates every assignment of the query's blank nodes.
+
+**Decision.** List the ground query triples that are false in the model; say when a query has blank nodes and so no single false triple. Rejected: a failing triple per assignment, exponential in the blank nodes and unreadable.
+
+**Consequences.** The NDA example explains Dave's refusal by `ex:dave ex:mayRead ex:spec42` being false in the model.
+
+- motivated_by:: [[decisions#Explanations are read off accepted certificates]] {weight: primary}
+- introduced_by:: [[changes#add-faithful-explanations]]
+

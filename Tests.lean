@@ -29,6 +29,7 @@ import Tests.Cert.Envelope
 import Tests.Cert.DomainRules
 import Tests.Cert.Clash
 import Tests.Cert.Datatypes
+import Tests.Cert.Minimize
 import Tests.Model.Countermodels
 import Tests.Turtle.Iso
 import Tests.Turtle.Parse

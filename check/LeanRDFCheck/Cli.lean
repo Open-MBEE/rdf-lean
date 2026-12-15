@@ -1,6 +1,7 @@
 import LeanRDFCheck.Verdict
 import LeanRDFCheck.Emit
 import LeanRDFCheck.Memory
+import LeanRDFCheck.Explain
 
 /-!
 # The `leanrdf-check` command line
@@ -49,10 +50,16 @@ structure Args where
   validAt : Option Int := none
   /-- `--axioms`: a file of domain rules (`LeanRDF.DomainRules.parse`). -/
   axioms : Option System.FilePath := none
+  /-- `--minimize`: minimize an accepted certificate (`Certificate.minimize`). -/
+  minimize : Bool := false
+  /-- `--out`: where `--minimize` writes the minimized certificate. -/
+  out : Option System.FilePath := none
+  /-- `--explain`: explain the verdict from the accepted, minimized certificate. -/
+  explain : Bool := false
 
 /-- The usage text. -/
 def usage : String :=
-  "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--axioms RULES.n3] [--datatypes xsd:integer,...] [--json] [--emit-envelope OUT.json] [--emit-lean OUT.lean]\n" ++
+  "usage: leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--axioms RULES.n3] [--datatypes xsd:integer,...] [--json] [--emit-envelope OUT.json] [--emit-lean OUT.lean] [--minimize [--out OUT.json]] [--explain]\n" ++
   "       leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]\n" ++
   "       leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…\n" ++
   "Checks a LeanRDF certificate with the verified checker. DATA and QUERY are N-Triples, or\n" ++
@@ -63,6 +70,9 @@ def usage : String :=
   "with --datatypes refutes over them.\n" ++
   "--axioms checks under the regime extended by the domain rules of RULES.n3 (an N3 subset):\n" ++
   "the verdict is g ∪ R ⊨ q, and it rests on those rules, which are trusted input.\n" ++
+  "--minimize keeps the nodes the query (or the clash) depends on, renumbered, and checks the\n" ++
+  "result again; --out writes it. --explain prints the derivation of each query triple from the\n" ++
+  "accepted, minimized certificate, or what an accepted countermodel makes false.\n" ++
   "With --statements the data is the export of the statement records in the view, and the\n" ++
   "certificate's citations are checked. A VIEW is now, asof:T or history, then @MS for a\n" ++
   "valid-time point. impact prints impacted, holds, unknown (not strict) or rejected per certificate.\n" ++
@@ -94,6 +104,9 @@ where
     | "--statements" :: p :: rest => go { a with statements := some p } rest
     | "--view" :: v :: rest => go { a with view := some v } rest
     | "--axioms" :: p :: rest => go { a with axioms := some p } rest
+    | "--minimize" :: rest => go { a with minimize := true } rest
+    | "--out" :: p :: rest => go { a with out := some p } rest
+    | "--explain" :: rest => go { a with explain := true } rest
     | "--valid-at" :: d :: rest =>
       match d.toInt? with
       | some d => go { a with validAt := some d } rest
@@ -289,7 +302,7 @@ def check (a : Args) : IO Report := do
         match e.verifyUnder g q digest regimeName R with
         | .error why => return { base with verdict := .rejected, reason := some (clip why) }
         | .ok () => pure { base with bound := some true }
-    let checked : Except String Unit := match oversizedRef? c, danglingGoal? c with
+    let runCheck (c : Certificate) : Except String Unit := match oversizedRef? c, danglingGoal? c with
       | some why, _ => .error why
       | none, some why => .error why
       | none, none =>
@@ -302,11 +315,38 @@ def check (a : Args) : IO Report := do
         | none, false => checkRegime a.regime g q c
         | some ds, true => checkRegimeClashOver a.regime ds g c
         | some ds, false => checkRegimeOver a.regime ds g q c
-    match checked with
+    match runCheck c with
     | .error e => return { base with verdict := .rejected, reason := some (clip e) }
     | .ok () =>
       let accepted := if isClash then { base with verdict := .inconsistent }
         else { base with mapping := c.mapping }
+      -- minimize and explain an accepted certificate only; the query is the one the checker
+      -- reads: modulo values with --datatypes, none for a clash certificate
+      let (c, accepted) ← if a.minimize || a.explain then do
+          let qc := if isClash then Graph.ofList [] else match a.datatypes with
+            | some ds => q.vnorm ds
+            | none => q
+          let cm := c.minimize qc
+          -- minimize_accepted proves that this check passes; it is run again all the same
+          match runCheck cm with
+          | .error e =>
+            let why := s!"the minimized certificate is rejected: {clip e}"
+            return { base with verdict := .rejected, reason := some why }
+          | .ok () =>
+            let accepted := { accepted with minimized := some (c.nodes.length, cm.nodes.length) }
+            let accepted := if a.explain then
+                let e := explanationOf (if a.axioms.isSome then R.map (·.name) else []) qc cm
+                let rendered := (Explain.toJson e c.nodes.length, Explain.toText e c.nodes.length)
+                { accepted with explanation := some rendered }
+              else accepted
+            match a.out with
+            | none => pure (cm, accepted)
+            | some out =>
+              match ← (IO.FS.writeFile out (cm.render ++ "\n")).toBaseIO with
+              | .ok () => pure (cm, { accepted with minimizedOut := some out.toString })
+              | .error e => return { verdict := .inputError, regime := some a.regime,
+                                     reason := some s!"cannot write {out}: {e}" }
+        else pure (c, accepted)
       let accepted ← match a.emitLean, isClash, a.datatypes with
         | some out, false, none => emitLean a out g q c accepted
         | _, _, _ => pure accepted
@@ -342,6 +382,9 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
     if a.axioms.isSome && a.datatypes.isSome then
       throw "--axioms is not checked with --datatypes"
     let R ← readAxiomsFor (a.regime.rulesFor g) a.axioms
+    if a.minimize then throw "--minimize applies to certificates, not countermodels"
+    if a.explain && a.datatypes.isSome then
+      throw "--explain of a countermodel is not available with --datatypes"
     -- a countermodel that names its datatypes is checked over exactly those
     match a.datatypes with
     | none =>
@@ -376,7 +419,12 @@ def checkCountermodelFile (a : Args) (path : System.FilePath) : IO Report := do
         else Model.checkCountermodel cr g q m.model
       | some ds => Model.checkCountermodelOver ds cr g q m.model
     match checked with
-    | .ok () => return base
+    | .ok () =>
+      if a.explain then
+        let ts := Explain.falseInModel m.model q
+        let rendered := (Explain.refutationJson m.model.n ts, Explain.refutationText m.model.n ts)
+        return { base with explanation := some rendered }
+      else return base
     | .error e => return { base with verdict := .rejected, reason := some (clip e) }
 
 
@@ -416,6 +464,8 @@ def checkMemory (a : Args) (path : System.FilePath) : IO Report := do
     if a.data.isSome then throw "--statements is given in place of --data, not with it"
     if a.datatypes.isSome then throw "--datatypes is not checked against statement records"
     if a.axioms.isSome then throw "--axioms is not checked against statement records"
+    if a.minimize || a.explain then
+      throw "--minimize and --explain are not available with --statements"
     let sg ← readStatements path
     let v ← readView "--view" (a.view.getD "now")
     let v := match a.validAt with | some d => { v with valid := .at d } | none => v
@@ -591,7 +641,11 @@ def run (args : List String) : IO (UInt32 × String) := do
       | none, none =>
         if a.view.isSome || a.validAt.isSome then
           pure { verdict := .inputError, reason := some "--view and --valid-at need --statements" }
+        else if a.out.isSome && !a.minimize then
+          pure { verdict := .inputError, reason := some "--out needs --minimize" }
         else check a
+    let r := if a.explain && r.verdict == .rejected && r.explanation.isNone then
+        { r with explanation := some (Json.null, Explain.noneText) } else r
     return (r.verdict.exitCode, if a.json then r.toJson.compress else r.toText)
 
 end LeanRDF.Check.Cli

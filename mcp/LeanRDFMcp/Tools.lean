@@ -38,6 +38,8 @@ inductive Kind where
   | repeated
   /-- An array of strings, joined by commas after the flag. -/
   | joined
+  /-- A Boolean: the flag alone when `true`, nothing when `false`. -/
+  | flag
   deriving Inhabited
 
 /-- One parameter of a tool. -/
@@ -75,6 +77,7 @@ def Param.schema (p : Param) : Json :=
     Json.mkObj ([("type", Json.str "array"), ("items", strings), desc] ++
       (if p.required then [("minItems", Lean.toJson (1 : Nat))] else []))
   | .joined => Json.mkObj [("type", "array"), ("items", strings), ("minItems", (1 : Nat)), desc]
+  | .flag => Json.mkObj [("type", "boolean"), desc]
 
 /-- The JSON Schema of a tool's `arguments`: an object with exactly the tool's parameters. -/
 def Tool.inputSchema (t : Tool) : Json :=
@@ -121,6 +124,9 @@ def Param.toArgs (p : Param) (v : Json) : Except String (List String) := do
     let ss ← strings p.key v
     if ss.isEmpty then throw s!"argument {p.key}: expected at least one value"
     return flag ++ [",".intercalate ss]
+  | .flag =>
+    let b ← v.getBool? |>.mapError fun _ => s!"argument {p.key}: expected a Boolean"
+    return if b then flag else []
 
 /-- The keys of a JSON object. -/
 def objKeys : Json → List String
@@ -189,6 +195,36 @@ def checkTool : Tool where
       doc := "The query graph (N-Triples or .ttl); omitted for a clash certificate." },
     { key := "cert", flag := some "--cert", kind := .path, required := true,
       doc := "The certificate (JSON)." },
+    regimeParam ["simple", "rdf", "rdfs", "owl", "el"],
+    datatypesParam, axiomsParam,
+    { key := "minimize", flag := some "--minimize", kind := .flag,
+      doc := "Minimize an accepted certificate to the nodes the query (or the clash) depends on, renumbered, and check it again (minimize_accepted); the result's `minimized` gives the sizes before and after. Not with statements." },
+    { key := "out", flag := some "--out", kind := .path,
+      doc := "With minimize: write the minimized certificate to this path." }]
+  run := Check.Cli.run
+
+-- @tg: implements:: [[openspec:mcp-server#Explain tool]]
+/-- `explain`: `leanrdf-check --explain`. -/
+def explainTool : Tool where
+  name := "explain"
+  title := "Explain a verdict"
+  description :=
+    "Check a certificate with the verified checker of leanrdf-check and explain the verdict from it (leanrdf-check --explain). " ++
+    "proven (exit 0) or inconsistent (4): `explanation` holds the derivation read off the accepted certificate, minimized to the nodes the query depends on: `steps` (each a node of the certificate: its conclusion, the rule, `kind` fact, rule or domain-rule, and its premises), `goals` (each query triple and the step that concludes it), and `assumptions` (the domain rules used, trusted input). " ++
+    "Every step is a node the checker accepted (explain_faithful), so each conclusion is entailed by the theorem named in `theorem`; nothing in the explanation is written beside the certificate. " ++
+    "refuted (5), with `countermodel`: `explanation.falseInModel` lists the ground query triples the accepted countermodel makes false. " ++
+    "rejected (2): `explanation` is null; a rejected certificate explains nothing." ++
+    verdictNote
+  command := ["--explain"]
+  params := [
+    { key := "data", flag := some "--data", kind := .path, required := true,
+      doc := "The data graph: N-Triples, or Turtle when the name ends in .ttl." },
+    { key := "query", flag := some "--query", kind := .path,
+      doc := "The query graph (N-Triples or .ttl); omitted for a clash certificate." },
+    { key := "cert", flag := some "--cert", kind := .path,
+      doc := "The certificate (JSON). One of cert and countermodel." },
+    { key := "countermodel", flag := some "--countermodel", kind := .path,
+      doc := "A countermodel (JSON), to explain a refutation under simple, rdf or rdfs." },
     regimeParam ["simple", "rdf", "rdfs", "owl", "el"],
     datatypesParam, axiomsParam]
   run := Check.Cli.run
@@ -382,7 +418,7 @@ def policyTool : Tool where
 /-- The tools, in the order `tools/list` lists them. -/
 def tools : List Tool :=
   [checkTool, countermodelTool, impactTool, entailTool, validateTool, queryTool, gateTool,
-   policyTool]
+   policyTool, explainTool]
 
 /-- The tool of a name. -/
 def findTool? (name : String) : Option Tool := tools.find? (·.name == name)

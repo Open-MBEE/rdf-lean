@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 released as v0.11.0 (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 released as v0.12.0 (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL; F12 released as v0.13.0, its first assurance pack attached to v0.13.1 (`add-assurance-pack`): a per-release assurance pack, attached and attested with the tarballs.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 released as v0.11.0 (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 released as v0.12.0 (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL; F12 released as v0.13.0, its first assurance pack attached to v0.13.1 (`add-assurance-pack`): a per-release assurance pack, attached and attested with the tarballs; F16 implemented, unreleased (`add-faithful-explanations`): reachability-minimal certificates and explanations read off accepted certificates, with the MCP tool `explain`.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -132,7 +132,7 @@ Score = 0.25·A + 0.20·V + 0.15·C + 0.15·G + 0.10·U + 0.15·E.
 
 **What.** Every CLI gets `--json`: `{verdict, exit, theorem, envelope, certificate | countermodel | report}`. `leanrdf-mcp` exposes `entail`, `check`, `validate`, `query`, `classify`, `gate` and `explain` as MCP tools whose results are those JSON verdicts.
 
-**Status.** `--json` shipped with F1 in `leanrdf-check`, then in `leanrdf-gate`, `leanrdf-decide` and `leanrdf-policy`, and in `leanrdf-shacl` and `leanrdf-sparql` with `add-mcp-server`. The MCP server `leanrdf-mcp` (`add-mcp-server`) serves `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`; `classify` needs Elpi and `explain` does not exist yet (see `tg.md/simplifications.md`).
+**Status.** `--json` shipped with F1 in `leanrdf-check`, then in `leanrdf-gate`, `leanrdf-decide` and `leanrdf-policy`, and in `leanrdf-shacl` and `leanrdf-sparql` with `add-mcp-server`. The MCP server `leanrdf-mcp` (`add-mcp-server`) serves `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`; `explain` followed with F16 (`add-faithful-explanations`); `classify` needs Elpi or a faster Lean closure (see `tg.md/simplifications.md`).
 
 **Why.** It is cheap, and it removes the step where an LLM parses human text, the place where certified results would turn back into untrusted ones. Ship `--json` together with F1, and the MCP server after F4 and F5, so the tool contract carries all four verdicts from day one.
 
@@ -167,6 +167,14 @@ Release binaries for macOS and Linux, a container image, and thin Python and Typ
 ### F11 · Shrink the trusted base (2.85)
 
 A kernel-reducible path for small certificates (`decide` instead of `native_decide`, working around [String hash is opaque to the kernel](../tg.md/constraints.md)). Run the CertifyingDatalog cross-check in CI on every recorded certificate. Then lean-elpi LF proof terms as a second backend. This matters most to the certification audience, less to agents.
+
+### F16 · Minimal certificates and faithful explanations (2.85)
+
+**What.** Cut a certificate down to what its answers need, with a proof that it is still accepted, and explain a verdict from the certificate the checker accepted, never from a separate story.
+
+**Status.** Implemented (`add-faithful-explanations`, unreleased): `Certificate.minimize` with `minimize_accepted`, `minimize_length_le` and `minimize_used` (reachability-minimal, not globally smallest); `explanationOf` with `explain_faithful`; `leanrdf-check --minimize [--out]` and `--explain [--json]`, `leanrdf-decide --explain`, the MCP tool `explain` and the wrappers' `explain`; `examples/explanations/`. Left out: smallest certificates over all derivations, explanations of memory certificates and of `--datatypes` countermodels.
+
+**Why.** An agent or reviewer asks why; oxilite's `why` trees can be circular, and only a checked certificate gives an answer that cannot be wrong.
 
 ### F15–F18 · Coverage
 

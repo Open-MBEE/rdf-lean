@@ -157,6 +157,8 @@ jobs:
           lake-package-directory: decide
           build: true
           test: true
+      - name: Examples (explanations)
+        run: scripts/examples.sh explanations
 
   gate:
     name: leanrdf-gate (write gate)

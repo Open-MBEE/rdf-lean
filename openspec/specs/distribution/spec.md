@@ -61,7 +61,7 @@ The repository SHALL have a multi-stage `Dockerfile`: a build stage that install
 - **THEN** the verdict is `proven` with exit 0, and the image contains no Lean toolchain
 
 ### Requirement: Language wrappers
-The repository SHALL have a Python package `leanrdf` (`wrappers/python/`, Python ≥ 3.9, standard library only) and a TypeScript package `@leanrdf/client` (`wrappers/typescript/`, Node.js ≥ 18, no runtime dependencies) at the release version. Each SHALL offer the eight tools of `leanrdf-mcp` as functions, mapping their arguments to flags exactly as `leanrdf-mcp` maps the tools' arguments, with `--json` last (`axioms` included), and run the executable found in `LEANRDF_BIN` or else on `PATH`.
+The repository SHALL have a Python package `leanrdf` (`wrappers/python/`, Python ≥ 3.9, standard library only) and a TypeScript package `@leanrdf/client` (`wrappers/typescript/`, Node.js ≥ 18, no runtime dependencies) at the release version. Each SHALL offer the eight tools of `leanrdf-mcp` as functions, mapping arguments to flags as `leanrdf-mcp` does, `--json` last, and run the executable in `LEANRDF_BIN` or else on `PATH`.
 
 #### Scenario: Arguments map as in the MCP server
 - **WHEN** `gate` is given `clash` `["a.json", "b.json"]` and `tx` 9
@@ -82,6 +82,10 @@ The repository SHALL have a Python package `leanrdf` (`wrappers/python/`, Python
 #### Scenario: The wrappers pass axioms
 - **WHEN** `entail` is given `axioms` `"r.n3"`
 - **THEN** the command line has `--axioms r.n3` before `--json`
+
+#### Scenario: The wrappers pass a query regime
+- **WHEN** `query` is given `regime` `"rdfs"` and `axioms` `"r.n3"`
+- **THEN** the command line has `--regime rdfs --axioms r.n3` before `--json`
 
 ### Requirement: Wrapper verdicts
 A wrapper call SHALL return the verdict, the exit code, the theorem and the parsed JSON of the command line, adding none of its own. Exit code 3 SHALL raise (in TypeScript, reject with) an input error; every other verdict SHALL be returned. Each function's documentation SHALL say that `unknown` never means `refuted`.

@@ -32,7 +32,7 @@ The arguments are the MCP server's (`leanrdf-mcp`), mapped to the same flags in 
 From the repository (Python 3.9 or later; no dependencies):
 
 ```bash
-pip install "git+https://github.com/Volland/rdf-lean@v0.11.0#subdirectory=wrappers/python"
+pip install "git+https://github.com/Volland/rdf-lean@v0.12.0#subdirectory=wrappers/python"
 # or, in a checkout
 pip install ./wrappers/python
 ```
@@ -41,7 +41,7 @@ pip install ./wrappers/python
 
 ```bash
 scripts/dist.sh    # or unpack a release tarball
-LEANRDF_BIN=$PWD/dist/leanrdf-0.11.0-darwin-arm64/bin python3 -m unittest discover -v -s wrappers/python/tests
+LEANRDF_BIN=$PWD/dist/leanrdf-0.12.0-darwin-arm64/bin python3 -m unittest discover -v -s wrappers/python/tests
 ```
 
 Without `LEANRDF_BIN` and with no executables on `PATH`, the tests that run executables are skipped.

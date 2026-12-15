@@ -3105,6 +3105,8 @@ Each release platform gets one tarball of stripped executables that link only th
 
 **Amendment (v0.10.0).** The first tag run built both tarballs and was refused by ghcr.io when pushing the image; the attach job needed the image job, so no file reached the release. The tarballs no longer wait for the image, and a dispatch with `dry_run` false and the input `tag` builds the commit of that existing tag and publishes for it, so a release is completed without moving its tag. Its provenance names the workflow run from `main` and the commit it built.
 
+**Amendment (v0.12.0).** Publishing 0.11.0, ghcr.io twice dropped the connection mid-push (`EOF`) after the layers had uploaded; a re-run of the failed job published it. The push now retries each tag up to five times with a growing pause; layers already uploaded are skipped on retry.
+
 - motivated_by:: [[decisions#Dual licence, CI and a tagged release]] {weight: primary}
 - motivated_by:: [[decisions#Layers as packages in one repository]] {weight: secondary, note: "one version, one tag, one set of assets"}
 - introduced_by:: [[changes#add-distribution]]

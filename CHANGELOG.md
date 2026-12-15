@@ -11,7 +11,9 @@ The assurance pack (F12, `add-assurance-pack`): from the next tag on, each relea
 - **Assurance pack** (`add-assurance-pack`): `scripts/assurance.py` writes `assurance/` for a release: `trust-manifest.json` (from `leanrdf-trust manifest`) with a summary, `simplifications.json`/`.md` with each impact, `w3c-report.json`/`.md` (passed, failed, skipped per W3C suite, read from the counts each runner pins with `#guard_msgs` and checked against the suite indexes; SHACL from `lake test`), `release-digests.json`, `reproducibility.md`, `provenance.md`, `compliance-mapping.md` (an engineering mapping to EU AI Act Art. 12 and 15 and ISO/IEC 42001 Annex A, not legal advice), a README and `index.json` with every file's SHA-256. `--tarball` writes a byte-reproducible `leanrdf-VERSION-assurance.tar.gz`. The release workflow builds it in the Linux leg and attaches it with the tarballs, in `SHA256SUMS` and the SLSA provenance; the `trust` CI job builds a dry-run pack on every pull request (artifact `assurance-pack`). `scripts/test_assurance.py`, a release-contract check, and the docs page [Assurance pack](site/content/docs/assurance.md).
 - Measured: two clean builds on macOS arm64 give byte-identical executables; the tarballs differ in file times (recorded in `reproducibility.md`).
 
-SPARQL under entailment regimes (F10, `add-sparql-entailment`). Without `--regime` and `--axioms`, `leanrdf-sparql` prints what it printed before.
+## 0.12.0 — 2026-12-14
+
+SPARQL under entailment regimes (F10, `add-sparql-entailment`). Every package is at version 0.12.0. Without `--regime` and `--axioms`, `leanrdf-sparql` prints what it printed before.
 
 ### Added
 
@@ -22,6 +24,7 @@ SPARQL under entailment regimes (F10, `add-sparql-entailment`). Without `--regim
 ### Changed
 
 - `leanrdf-sparql` requires `leanrdf-decide`. The regime modules form a second library, `LeanRDFSparqlEntail`; `import LeanRDFSparql` builds nothing more than before. `LeanRDF.Sparql.answerOf` is the answer of a query from its rows, shared by `executeWith` and the regime command.
+- The release workflow retries a container image push up to five times: ghcr.io dropped the connection twice while publishing 0.11.0.
 
 ## 0.11.0 — 2026-12-14
 

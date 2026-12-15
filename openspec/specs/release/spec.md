@@ -137,3 +137,10 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.12.0 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.12.0` is listed with its notes and its tarballs, after `v0.11.0`
+
+### Requirement: Assurance pack release
+`v0.13.0` SHALL be tagged on `main` after `add-assurance-pack` is archived, and published as a GitHub release whose notes describe the assurance pack and how to check it. The release workflow SHALL attach the Linux and macOS tarballs, `leanrdf-0.13.0-assurance.tar.gz` and `SHA256SUMS` to it.
+
+#### Scenario: Release v0.13.0 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.13.0` is listed with its notes, its tarballs and its assurance pack, after `v0.12.0`

@@ -28,7 +28,7 @@ namespace LeanRDF
 
 /-- The release of the LeanRDF packages, as written in envelopes. `scripts/check_release.py`
 checks it against the lakefiles. -/
-def release : String := "0.12.0"
+def release : String := "0.13.0"
 
 /-- The Lean toolchain, as written in envelopes. -/
 def toolchain : String := "leanprover/lean4:v" ++ Lean.versionString

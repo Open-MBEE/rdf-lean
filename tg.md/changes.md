@@ -492,4 +492,4 @@ It holds the trust-base manifest, the simplifications with their impact, the W3C
 
 Capability `assurance-pack`. Depends on [[changes#add-trust-manifest]] and [[changes#add-distribution]]. Implemented on `feat/add-assurance-pack`: `scripts/assurance.py` with its templates and tests, a step in the release workflow's Linux leg, a dry-run pack in the `trust` CI job, and `check_assurance_pack` in the release contract. See [[decisions#The assurance pack reads what the build already checks]], [[decisions#The assurance pack travels with the tarballs]], [[decisions#The compliance mapping points to evidence only]] and [[simplifications#Release tarballs are not bit-reproducible]].
 
-- status:: proposed
+- status:: archived

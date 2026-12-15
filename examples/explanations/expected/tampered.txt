@@ -1,0 +1,8 @@
+LeanRDF check: 5 data triples, 1 query triples
+Certificate: 9 nodes, goals [8]
+Data digest: sha256:f1d1fc3dbaafe7a32909aad8090bebd5f803fef5be7f1a56d218b27e6468fecb
+Query digest: sha256:224b5a325e57df81890c5f1801b2e689d9aff59960d84046031c733cb9d462de
+Envelope: verified (data, query, rules and regime match)
+Verdict: CERTIFICATE REJECTED: node 7: premises do not match the body of rdfs9
+Explanation: none; a certificate the checker does not accept explains nothing.
+# exit 2

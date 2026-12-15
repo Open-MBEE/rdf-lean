@@ -30,6 +30,8 @@ public import LeanRDF.Cert.Json
 public import LeanRDF.Cert.Datalog
 public import LeanRDF.Cert.Clash
 public import LeanRDF.Cert.Kernel
+public import LeanRDF.Cert.Minimize
+public import LeanRDF.Cert.Explain
 public import LeanRDF.Model.Json
 public import LeanRDF.Model.Canonical
 public import LeanRDF.Entailment.DomainRules

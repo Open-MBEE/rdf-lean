@@ -1,0 +1,80 @@
+{"version": 2,
+ "nodes":
+ [{"rule": "fact",
+   "premises": [],
+   "id": 0,
+   "conclusion":
+   ["<http://example.org/staff#Lecturer>",
+    "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+    "<http://example.org/staff#Staff>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 1,
+   "conclusion":
+   ["<http://example.org/staff#Person>",
+    "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+    "<http://example.org/staff#Agent>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 2,
+   "conclusion":
+   ["<http://example.org/staff#Professor>",
+    "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+    "<http://example.org/staff#Lecturer>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 3,
+   "conclusion":
+   ["<http://example.org/staff#Staff>",
+    "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+    "<http://example.org/staff#Person>"]},
+  {"rule": "fact",
+   "premises": [],
+   "id": 4,
+   "conclusion":
+   ["<http://example.org/staff#ada>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/staff#Professor>"]},
+  {"rule": "rdfs9",
+   "premises": [2, 4],
+   "id": 5,
+   "conclusion":
+   ["<http://example.org/staff#ada>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/staff#Lecturer>"]},
+  {"rule": "rdfs11",
+   "premises": [0, 3],
+   "id": 6,
+   "conclusion":
+   ["<http://example.org/staff#Lecturer>",
+    "<http://www.w3.org/2000/01/rdf-schema#subClassOf>",
+    "<http://example.org/staff#Person>"]},
+  {"rule": "rdfs9",
+   "premises": [6, 5],
+   "id": 7,
+   "conclusion":
+   ["<http://example.org/staff#ada>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/staff#Person>"]},
+  {"rule": "rdfs9",
+   "premises": [1, 7],
+   "id": 8,
+   "conclusion":
+   ["<http://example.org/staff#ada>",
+    "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>",
+    "<http://example.org/staff#Agent>"]}],
+ "mapping": [],
+ "goals": [8],
+ "envelope":
+ {"toolchain": "leanprover/lean4:v4.37.0-rc1",
+  "theorem": "checkQuery_sound",
+  "rules":
+  {"id": "rdfs",
+   "digest":
+   "sha256:3f141744e87a45ff3f53143c7ec7108de3bd0f6393c030b72d5b1bb1c3a3e9d0"},
+  "regime": "rdfs",
+  "query":
+  "sha256:224b5a325e57df81890c5f1801b2e689d9aff59960d84046031c733cb9d462de",
+  "graph":
+  "sha256:f1d1fc3dbaafe7a32909aad8090bebd5f803fef5be7f1a56d218b27e6468fecb",
+  "checker": "leanrdf-decide 0.12.0"}}

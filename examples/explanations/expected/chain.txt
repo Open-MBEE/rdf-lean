@@ -1,0 +1,19 @@
+LeanRDF check: 5 data triples, 1 query triples
+Certificate: 9 nodes, goals [8]
+Data digest: sha256:f1d1fc3dbaafe7a32909aad8090bebd5f803fef5be7f1a56d218b27e6468fecb
+Query digest: sha256:224b5a325e57df81890c5f1801b2e689d9aff59960d84046031c733cb9d462de
+Envelope: verified (data, query, rules and regime match)
+Minimized: 9 → 9 nodes; the minimized certificate is accepted (minimize_accepted)
+Verdict: PROVEN. The verified checker accepted the certificate under rdfs: by checkQuery_sound, the data RDFSEntails the query.
+Explanation: 9 steps (the certificate had 9 nodes); every step is a node of the certificate the verified checker accepted, minimized (explain_faithful): each conclusion is derived by the rule named from the premises listed, so it is entailed by the theorem of the verdict.
+Goal <http://example.org/staff#ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/staff#Agent>:
+  [8] <http://example.org/staff#ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/staff#Agent>  by rule rdfs9 from [1] [7]
+    [1] <http://example.org/staff#Person> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Agent>  a fact of the data
+    [7] <http://example.org/staff#ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/staff#Person>  by rule rdfs9 from [6] [5]
+      [6] <http://example.org/staff#Lecturer> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Person>  by rule rdfs11 from [0] [3]
+        [0] <http://example.org/staff#Lecturer> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Staff>  a fact of the data
+        [3] <http://example.org/staff#Staff> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Person>  a fact of the data
+      [5] <http://example.org/staff#ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/staff#Lecturer>  by rule rdfs9 from [2] [4]
+        [2] <http://example.org/staff#Professor> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <http://example.org/staff#Lecturer>  a fact of the data
+        [4] <http://example.org/staff#ada> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://example.org/staff#Professor>  a fact of the data
+# exit 0

@@ -31,16 +31,20 @@ structure Args where
   limits : Limits := { maxTriples := some (2 ^ 22), maxAssignments := some 1000000 }
   /-- `--axioms`: a file of domain rules; the decision is then `g ∪ R ⊨ q`. -/
   axioms : Option System.FilePath := none
+  /-- `--explain`: explain the verdict from its evidence, once the verified checker accepts it. -/
+  explain : Bool := false
 
 /-- The usage text. -/
 def usage : String :=
-  "usage: leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--axioms RULES.n3] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N]\n" ++
+  "usage: leanrdf-decide --data DATA --query QUERY [--rules simple|rdf|rdfs] [--axioms RULES.n3] [--json] [--evidence OUT.json] [--max-triples N] [--max-assignments N] [--explain]\n" ++
   "Defaults: --max-triples 4194304, --max-assignments 1000000.\n" ++
   "Decides whether the data entails the query, with evidence the verified checkers accept.\n" ++
   "DATA and QUERY are N-Triples, or Turtle when the name ends in .ttl. --evidence writes the\n" ++
   "certificate or countermodel, for leanrdf-check.\n" ++
   "--axioms decides g ∪ R ⊨ q for the domain rules R of RULES.n3, which are trusted input;\n" ++
   "a countermodel must satisfy every rule, or the verdict is unknown.\n" ++
+  "--explain prints the derivation of each query triple from the certificate, minimized and\n" ++
+  "checked by the verified checker, or what the countermodel makes false.\n" ++
   "Exit codes: 0 proven, 1 unknown, 3 input error, 4 inconsistent, 5 refuted."
 
 /-- The regime of `leanrdf-check` for a countermodel regime. -/
@@ -66,6 +70,7 @@ where
     | "--json" :: rest => go { a with json := true } rest
     | "--evidence" :: p :: rest => go { a with evidence := some p } rest
     | "--axioms" :: p :: rest => go { a with axioms := some p } rest
+    | "--explain" :: rest => go { a with explain := true } rest
     | "--max-triples" :: n :: rest => do
       go { a with limits := { a.limits with maxTriples := some (← nat "--max-triples" n) } } rest
     | "--max-assignments" :: n :: rest => do
@@ -149,17 +154,30 @@ def decide (a : Args) : IO DReport := do
         match ← writeEvidence out (render e) with
         | .ok () => return { d with report := { rep with emitted := some out.toString } }
         | .error e => return inputError e
+    -- an explanation is rendered only from evidence the verified checker accepts
+    let explainCert (isClash : Bool) (c : Certificate) (rep : Report) : Report :=
+      if !a.explain then rep else
+      let chk : Certificate → Except String Unit :=
+        if isClash then checkRegimeClashUnder rg R g else checkRegimeUnder rg R g q
+      let qc := if isClash then Graph.ofList [] else q
+      match Check.Explain.explainAccepted chk (if under then R.map (·.name) else []) qc c with
+      | some (b, a', j, t) => { rep with minimized := some (b, a'), explanation := some (j, t) }
+      | none => { rep with explanation := some (Json.null, Check.Explain.noneText) }
     match outcome with
     | .proven c =>
-      emit { base with nodes := some c.nodes.length, goals := c.goals, mapping := c.mapping }
+      emit (explainCert false c { base with nodes := some c.nodes.length, goals := c.goals, mapping := c.mapping })
         q (if under then rg.theoremNameUnder else rg.theoremName) fun e => ({ c with version := 2, envelope := some e } : Certificate).render
     | .inconsistent c =>
-      emit { base with verdict := .inconsistent, queryTriples := none, queryDigest := none,
-                       nodes := some c.nodes.length, clash := c.clash.map (·.rule) }
+      let rep : Report := { base with verdict := .inconsistent, queryTriples := none, queryDigest := none,
+                                      nodes := some c.nodes.length, clash := c.clash.map (·.rule) }
+      emit (explainCert true c rep)
         (Graph.ofList []) (if under then rg.clashTheoremNameUnder else rg.clashTheoremName)
         fun e => ({ c with version := 2, envelope := some e } : Certificate).render
     | .refuted P =>
-      emit { base with verdict := .refuted, sorts := some P.n } q
+      let ts := Check.Explain.falseInModel P q
+      let ex := (Check.Explain.refutationJson P.n ts, Check.Explain.refutationText P.n ts)
+      let rep : Report := { base with verdict := .refuted, sorts := some P.n }
+      emit { rep with explanation := if a.explain then some ex else none } q
         (if under then a.regime.theoremNameUnder else a.regime.theoremName)
         fun e => ({ regime := a.regime, model := P, envelope := some e } : Countermodel).render
     | .unknown why limit =>

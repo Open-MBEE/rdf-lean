@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the examples under examples/ and compare each output with its recorded copy.
-# Usage: scripts/examples.sh [--update] [all|sparql|sparql-entailment|shacl|elpi|statements|check|gate|policy|domain-rules|mcp]
+# Usage: scripts/examples.sh [--update] [all|sparql|sparql-entailment|shacl|elpi|statements|check|gate|policy|domain-rules|explanations|mcp]
 # Every example writes examples/<dir>/expected/<name>.txt: the command's output, then a line
 # "# exit N" with its exit code. --update rewrites those files instead of comparing. The oxilite
 # examples replay outputs recorded with scripts/examples-record.sh, so oxilite is not needed.
@@ -224,6 +224,36 @@ if [ "$WHICH" = all ] || [ "$WHICH" = domain-rules ]; then
   check domain-rules guard-permit "$GUARD" ex:alice ex:read ex:spec42 ex:review -- echo "tool: read ex:spec42"
   check domain-rules guard-expired "$GUARD" ex:dave ex:read ex:spec42 ex:review -- echo "tool: read ex:spec42"
 fi
+# @tg: implements:: [[openspec:certificate-check#Explanation example]]
+# @tg: verifies:: [[openspec:certificate-check#Explanation example#The example is checked in CI]] {level: e2e}
+# @tg: verifies:: [[openspec:certificate-check#Explain option#A rejected certificate explains nothing]] {level: e2e}
+# @tg: verifies:: [[openspec:certificate-check#Minimize option#A large certificate is cut to one answer]] {level: e2e}
+# @tg: verifies:: [[openspec:entailment-decision#Decision explanations#Decide explains its certificate]] {level: e2e}
+if [ "$WHICH" = all ] || [ "$WHICH" = explanations ]; then
+  build check leanrdf-check
+  build decide leanrdf-decide
+  CHECK="$ROOT/check/.lake/build/bin/leanrdf-check"
+  LEANRDF_DECIDE="$ROOT/decide/.lake/build/bin/leanrdf-decide"
+  NDA=../domain-rules
+  check explanations chain "$CHECK" --data chain.nt --query query-ada-agent.nt --cert ada-agent.json \
+    --explain
+  check explanations chain-json "$CHECK" --data chain.nt --query query-ada-agent.nt \
+    --cert ada-agent.json --explain --json
+  check explanations rules "$CHECK" --data "$NDA/data.nt" --query "$NDA/alice-reads.nt" \
+    --cert "$NDA/alice-reads.json" --axioms "$NDA/rules.n3" --explain
+  check explanations rules-refuted "$CHECK" --data "$NDA/data.nt" --query "$NDA/dave-reads.nt" \
+    --countermodel "$NDA/dave-reads.json" --axioms "$NDA/rules.n3" --explain
+  check explanations large-minimize "$CHECK" --data staff.nt --query query-ada-agent.nt \
+    --cert everyone-agent-v1.json --minimize --emit-envelope ada-agent-min.json
+  check explanations large-explain "$CHECK" --data staff.nt --query query-ada-agent.nt \
+    --cert ada-agent-min.json --explain
+  check explanations padded "$CHECK" --data chain.nt --query query-ada-agent.nt \
+    --cert ada-agent-padded.json --minimize --explain
+  check explanations tampered "$CHECK" --data chain.nt --query query-ada-agent.nt \
+    --cert ada-agent-tampered.json --explain
+  check explanations decide "$LEANRDF_DECIDE" --data chain.nt --query query-ada-agent.nt --explain
+fi
+
 
 # @tg: implements:: [[openspec:mcp-server#MCP session example]]
 # @tg: verifies:: [[openspec:mcp-server#MCP session example#The recorded session is checked in CI]] {level: e2e}

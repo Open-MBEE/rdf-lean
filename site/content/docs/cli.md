@@ -143,7 +143,7 @@ Exit codes: `0` the data conforms, `1` it does not, `3` an input error or ill-fo
 leanrdf-mcp
 ```
 
-Package `mcp/`. A Model Context Protocol server on standard input and output (JSON-RPC 2.0, one message per line) whose tools are the command lines of this page: `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate` and `policy_decide`. Each result is the command line's `--json` output, unchanged. See [MCP server](/docs/mcp/).
+Package `mcp/`. A Model Context Protocol server on standard input and output (JSON-RPC 2.0, one message per line) whose tools are the command lines of this page: `check`, `check_countermodel`, `impact`, `entail`, `validate`, `query`, `gate`, `policy_decide` and `explain`. Each result is the command line's `--json` output, unchanged. See [MCP server](/docs/mcp/).
 
 ## leanrdf-sg
 
@@ -162,7 +162,7 @@ Exit codes: `0` success, and for `check` well formed, possibly with warnings; `1
 ## leanrdf-check
 
 ```
-leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--axioms RULES.n3] [--json] [--emit-envelope OUT.json]
+leanrdf-check --data DATA [--query QUERY] (--cert CERT.json | --countermodel MODEL.json) [--rules simple|rdf|rdfs|owl|el] [--datatypes LIST] [--axioms RULES.n3] [--json] [--emit-envelope OUT.json] [--minimize [--out FILE]] [--explain]
 leanrdf-check --statements FILE.jsonl [--view now|asof:T|history] [--valid-at MS] --query QUERY --cert CERT.json [--rules R] [--json] [--emit-envelope OUT.json]
 leanrdf-check impact --statements FILE.jsonl --from VIEW --to VIEW [--rules R] [--json] CERT.json…
 ```
@@ -219,6 +219,8 @@ Before the proof is checked, the envelope of a version-2 certificate is verified
 ```
 
 See [`examples/certificate-check/`](https://github.com/Volland/rdf-lean/tree/main/examples/certificate-check).
+
+**Minimize and explain.** `--minimize` cuts an accepted certificate down to the nodes the query's instances (or the clash) reach through premises, checks it again (`minimize_accepted` proves it passes) and reports `Minimized: B → A nodes` (`minimized` in JSON); `--out FILE` writes it, and `--emit-envelope` writes it with a fresh envelope. `--explain` minimizes the same way and prints the steps of the result as a tree per goal: facts of the data, rules with their premises, and domain rules marked as assumed (`explanation` in JSON; `explain_faithful`). For an accepted countermodel it lists the ground query triples false in the model; for a rejected certificate it explains nothing. `--out` without `--minimize`, `--minimize` with a countermodel, `--explain` with a `--datatypes` countermodel and either option with `--statements` are input errors. See [Explanations](/docs/explanations/) and [`examples/explanations/`](https://github.com/Volland/rdf-lean/tree/main/examples/explanations).
 
 **Memory certificates.** With `--statements FILE.jsonl` in place of `--data`, the data is the export of tiramemsu statement records in a view: `--view now` (the default), `asof:T` or `history`, then `@MS` or `--valid-at MS` for a valid-time point. The certificate's envelope may carry `view`, `export` (the digest of the export) and `citations` (`[nodeId, eid]` pairs). The tool recomputes the export digest and rejects a mismatch (`envelope: export digest mismatch`), checks each citation (the record exists, is live in the view, and its base triple is the cited `fact` node), then the certificate over the export. An acceptance stands for `checkMem_sound` (`rdfs`), `checkMem_sound_rdf`, `checkMem_sound_simple` or `checkMemRegime_sound` (`owl`, `el`). The verdict adds `view`, `records`, `citations` and `strict`, and a `warning` in a `history` view, where retracted records are live too.
 

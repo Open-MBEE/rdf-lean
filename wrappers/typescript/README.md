@@ -12,8 +12,9 @@ v.raw;                          // the whole JSON object the command line printe
 
 | Function | Command line |
 |---|---|
-| `check({cert, data?, statements?, view?, valid_at?, query?, regime?, datatypes?})` | `leanrdf-check` |
+| `check({cert, data?, statements?, view?, valid_at?, query?, regime?, datatypes?, axioms?, minimize?, out?})` | `leanrdf-check` |
 | `checkCountermodel({data, query, countermodel, regime?, datatypes?})` | `leanrdf-check --countermodel` |
+| `explain({data, query?, cert?, countermodel?, regime?, datatypes?, axioms?})` | `leanrdf-check --explain` |
 | `impact({statements, from, to, certificates, regime?})` | `leanrdf-check impact` |
 | `entail({data, query, regime?, evidence?, max_triples?, max_assignments?})` | `leanrdf-decide` |
 | `validate({data, shapes})` | `leanrdf-shacl validate` |

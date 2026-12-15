@@ -50,6 +50,7 @@ Each phase below is an OpenSpec change, implemented, archived (`openspec/changes
 | F14 Domain rules | `add-domain-rules` | `leanrdf-check`, `leanrdf-decide`, `leanrdf-policy`, `leanrdf-datalog`, `leanrdf-mcp` | User Horn rules in an N3 subset, named and taken as axioms; certificates, countermodels and policy decisions under them, the rules listed in every envelope and verdict | Done, `v0.11.0`: `checkQuery_sound_under`, `RDFSEntailsUnder`, `--axioms`; no completeness theorem under rules |
 | F10 SPARQL under entailment | `add-sparql-entailment` | `leanrdf-sparql`, `leanrdf-mcp` | The proven evaluator over the certified RDF or RDFS closure, with domain rules; every row entailed, and `complete: true` when a completeness theorem applies | Done, `v0.12.0`: `regimeRows_answer`, `bgp_entailed`, `closure_complete`, `bgp_complete`; no OWL 2 RL regime, named graphs or property paths |
 | F12 Assurance pack | `add-assurance-pack` | the release | Per release: trust manifest, simplifications with impact, W3C report, digests, provenance and reproducibility notes, and an engineering mapping to EU AI Act Art. 12 and 15 and ISO/IEC 42001 | Done, `v0.13.0`: `scripts/assurance.py`, `leanrdf-VERSION-assurance.tar.gz` attached and attested; tarballs not bit-reproducible, no code signing |
+| F16 Explanations | `add-faithful-explanations` | `leanrdf-check`, `leanrdf-decide`, `leanrdf-mcp`, the wrappers | Certificates cut to what an answer needs, and explanations read off the accepted certificate | Implemented, unreleased: `minimize_accepted`, `minimize_used` (reachability-minimal), `explain_faithful`; `--minimize`, `--explain`, the MCP tool `explain`; no smallest certificates |
 
 ## Proven, not just certified
 
@@ -58,7 +59,6 @@ A certificate proves that a found answer is right. It cannot prove that nothing 
 ## Next
 
 The agentic roadmap (`docs/ROADMAP.md`) continues with:
-- minimal certificates and faithful explanations (F16), with the MCP tool `explain`;
 - OWL 2 RL as a regime for SPARQL queries, and the MCP tool `classify`.
 
 Each is an OpenSpec change in `openspec/changes/`.

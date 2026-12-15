@@ -2,6 +2,18 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## Unreleased
+
+Minimal certificates and faithful explanations (F16, `add-faithful-explanations`), and the MCP tool `explain` that F3 left out. Without the new options, every command line prints what it printed before.
+
+### Added
+
+- **Minimal certificates** (`LeanRDF/Cert/Minimize.lean`): `Certificate.minimize q c` keeps the nodes the query's instances and the clash reach through premises, renumbered in order. Theorems: `minimize_accepted` (acceptance by `checkQuery` is kept, for every rule list), `minimize_accepted_clash`, `minimize_length_le`, `minimize_node` and `minimize_used` (reachability-minimal: every node is a goal, a clash premise or a premise of a later node). Not the smallest certificate over all derivations.
+- **Faithful explanations** (`LeanRDF/Cert/Explain.lean`): `explanationOf` and `explain_faithful`, `explain_faithful_clash`: the explanation of an accepted certificate, minimized, has only its nodes, each derivable, with a step for every query triple. Axiom-clean and pinned; in `trust/theorems.json` and the lock.
+- `leanrdf-check --minimize [--out FILE]` (with `--emit-envelope`, the minimized certificate gets a fresh envelope) and `--explain [--json]`: a tree of steps per goal (facts, rules with premises, domain rules marked as assumed), the JSON field `explanation`, the false query triples of an accepted countermodel, and none for a rejected certificate. `leanrdf-decide --explain`.
+- The MCP tool `explain` (nine tools) and the `minimize` and `out` arguments of `check`; Python and TypeScript `explain()` and `check(minimize=, out=)`.
+- `examples/explanations/`: a subclass chain, the NDA domain rules, a certificate of 84 nodes cut to 9 for one answer, a padded (12 → 9) and a tampered certificate, run by `scripts/examples.sh explanations` and in CI. Docs page [Explanations](site/content/docs/explanations.md).
+
 ## 0.13.0 — 2026-12-15
 
 The assurance pack (F12, `add-assurance-pack`). Every package is at version 0.13.0. From this release on, each release carries `leanrdf-VERSION-assurance.tar.gz`.

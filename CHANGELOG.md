@@ -2,6 +2,14 @@
 
 Notable changes to LeanRDF, newest first. Each release is tagged `vX.Y.Z`; the milestone behind each entry is in `tg.md/changes.md` and its OpenSpec change under `openspec/changes/archive/`.
 
+## 0.13.1 — 2026-12-15
+
+A fix release: every package is at version 0.13.1, with no change to any library, checker or command line.
+
+### Fixed
+
+- `scripts/assurance.py` builds `TrustAll` before running `leanrdf-trust manifest`. The v0.13.0 release run failed in its Linux leg, so v0.13.0 has no tarballs or assurance pack attached; 0.13.1 is the first release that carries them.
+
 ## 0.13.0 — 2026-12-15
 
 The assurance pack (F12, `add-assurance-pack`). Every package is at version 0.13.0. From this release on, each release carries `leanrdf-VERSION-assurance.tar.gz`.

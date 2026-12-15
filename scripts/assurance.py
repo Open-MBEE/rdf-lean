@@ -71,7 +71,9 @@ def trust_manifest(args, log):
     subprocess.run([str(ROOT / "scripts/trust-prebuild.sh")], check=True, stdout=2)
     log("== trust: leanrdf-trust manifest (compares with trust/manifest.lock.json)")
     out = ROOT / "trust/.lake/assurance-trust-manifest.json"
-    subprocess.run(["lake", "build", "leanrdf-trust"], cwd=ROOT / "trust", check=True, stdout=2)
+    # TrustAll is what the generator loads at run time; building only the executable leaves it unbuilt
+    subprocess.run(["lake", "build", "TrustAll", "leanrdf-trust"], cwd=ROOT / "trust", check=True,
+                   stdout=2)
     subprocess.run(["lake", "exe", "leanrdf-trust", "manifest", "--out", str(out)],
                    cwd=ROOT / "trust", check=True, stdout=2)
     return out.read_text(encoding="utf-8"), "generated"

@@ -78,6 +78,20 @@ class ArgumentMapping(unittest.TestCase):
             leanrdf.command_line("entail", {"data": "d.nt", "query": "q.nt", "axioms": "r.n3"}),
             ["leanrdf-decide", "--data", "d.nt", "--query", "q.nt", "--axioms", "r.n3", "--json"])
 
+    # @tg: verifies:: [[openspec:distribution#Wrapper explanations#The wrappers explain]] {level: unit}
+    def test_explain_and_minimize(self):
+        self.assertEqual(
+            leanrdf.command_line("explain", {"data": "d.nt", "cert": "c.json"}),
+            ["leanrdf-check", "--explain", "--data", "d.nt", "--cert", "c.json", "--json"])
+        self.assertEqual(
+            leanrdf.command_line("check", {"data": "d.nt", "cert": "c.json", "minimize": True, "out": "m.json"}),
+            ["leanrdf-check", "--data", "d.nt", "--cert", "c.json", "--minimize", "--out", "m.json", "--json"])
+        self.assertEqual(
+            leanrdf.command_line("check", {"data": "d.nt", "cert": "c.json", "minimize": False}),
+            ["leanrdf-check", "--data", "d.nt", "--cert", "c.json", "--json"])
+        with self.assertRaises(TypeError):
+            leanrdf.command_line("check", {"data": "d.nt", "cert": "c.json", "minimize": "yes"})
+
     def test_paths(self):
         self.assertEqual(leanrdf.command_line("validate", {"data": Path("a.ttl"), "shapes": "b.ttl"}),
                          ["leanrdf-shacl", "validate", "--data", "a.ttl", "--shapes", "b.ttl", "--json"])
@@ -238,6 +252,28 @@ class Calls(unittest.TestCase):
                                   axioms=rules)
         self.assertVerdict(v, "proven", 0)
         self.assertEqual((v.raw["decision"], v.theorem), ("permit", "decide_permit_sound_under"))
+
+    # @tg: verifies:: [[openspec:distribution#Wrapper explanations#The wrappers explain]] {level: e2e}
+    def test_explain(self):
+        xp, dr = "explanations", "domain-rules"
+        v = leanrdf.explain(data=ex(xp, "chain.nt"), query=ex(xp, "query-ada-agent.nt"),
+                            cert=ex(xp, "ada-agent.json"))
+        self.assertEqual((v.verdict, v.exit, v.theorem), ("proven", 0, "checkQuery_sound"))
+        e = v.raw["explanation"]
+        self.assertEqual((len(e["steps"]), e["goals"][0]["step"]), (9, 8))
+        self.assertTrue(all(s["kind"] in ("fact", "rule") for s in e["steps"]))
+        v = leanrdf.explain(data=ex(dr, "data.nt"), query=ex(dr, "alice-reads.nt"),
+                            cert=ex(dr, "alice-reads.json"), axioms=ex(dr, "rules.n3"))
+        self.assertEqual(v.raw["explanation"]["assumptions"], ["nda-holder", "nda-holder-reads-design-docs"])
+        v = leanrdf.explain(data=ex(xp, "chain.nt"), query=ex(xp, "query-ada-agent.nt"),
+                            cert=ex(xp, "ada-agent-tampered.json"))
+        self.assertEqual((v.verdict, v.exit, v.raw["explanation"]), ("rejected", 2, None))
+        v = leanrdf.explain(data=ex(dr, "data.nt"), query=ex(dr, "dave-reads.nt"),
+                            countermodel=ex(dr, "dave-reads.json"), axioms=ex(dr, "rules.n3"))
+        self.assertEqual((v.verdict, len(v.raw["explanation"]["falseInModel"])), ("refuted", 1))
+        v = leanrdf.check(data=ex(xp, "chain.nt"), query=ex(xp, "query-ada-agent.nt"),
+                          cert=ex(xp, "ada-agent-padded.json"), minimize=True)
+        self.assertEqual(v.raw["minimized"], {"before": 12, "after": 9})
 
     def test_relative_paths_use_cwd(self):
         cc = EX / "certificate-check"

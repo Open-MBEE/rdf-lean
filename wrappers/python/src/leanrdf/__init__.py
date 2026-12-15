@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 __all__ = [
     "Verdict", "LeanRDFError", "LeanRDFInputError", "LeanRDFNotFoundError",
     "check", "check_countermodel", "impact", "entail", "validate", "query", "gate",
-    "policy_decide", "call", "command_line", "find_executable", "TOOLS",
+    "policy_decide", "explain", "call", "command_line", "find_executable", "TOOLS",
 ]
 __version__ = "0.12.0"
 
@@ -69,7 +69,8 @@ class LeanRDFInputError(LeanRDFError):
 
 
 # A parameter: (key, flag or None for positional, kind, required). Kinds as in leanrdf-mcp:
-# path, text, enum, nat, int, repeated (one flag per value), joined (comma-joined).
+# path, text, enum, nat, int, repeated (one flag per value), joined (comma-joined), flag (a
+# Boolean: the flag alone when true).
 _P = Tuple[str, Optional[str], str, bool]
 _RULES5 = ("simple", "rdf", "rdfs", "owl", "el")
 _RULES3 = ("simple", "rdf", "rdfs")
@@ -81,7 +82,8 @@ TOOLS: Dict[str, Tuple[str, Tuple[str, ...], Tuple[_P, ...], Dict[str, Tuple[str
         ("view", "--view", "text", False), ("valid_at", "--valid-at", "int", False),
         ("query", "--query", "path", False), ("cert", "--cert", "path", True),
         ("regime", "--rules", "enum", False), ("datatypes", "--datatypes", "joined", False),
-        ("axioms", "--axioms", "path", False)),
+        ("axioms", "--axioms", "path", False), ("minimize", "--minimize", "flag", False),
+        ("out", "--out", "path", False)),
         {"regime": _RULES5}),
     "check_countermodel": ("leanrdf-check", (), (
         ("data", "--data", "path", True), ("query", "--query", "path", True),
@@ -122,6 +124,12 @@ TOOLS: Dict[str, Tuple[str, Tuple[str, ...], Tuple[_P, ...], Dict[str, Tuple[str
         ("deny", "--deny", "path", False), ("clash", "--clash", "path", False),
         ("prefixes", "--prefix", "repeated", False), ("axioms", "--axioms", "path", False)),
         {}),
+    "explain": ("leanrdf-check", ("--explain",), (
+        ("data", "--data", "path", True), ("query", "--query", "path", False),
+        ("cert", "--cert", "path", False), ("countermodel", "--countermodel", "path", False),
+        ("regime", "--rules", "enum", False), ("datatypes", "--datatypes", "joined", False),
+        ("axioms", "--axioms", "path", False)),
+        {"regime": _RULES5}),
 }
 
 
@@ -171,6 +179,10 @@ def command_line(tool: str, arguments: Mapping[str, Any]) -> List[str]:
             if isinstance(v, bool) or not isinstance(v, int) or (kind == "nat" and v < 0):
                 raise TypeError(f"argument {key}: expected {'a natural number' if kind == 'nat' else 'an integer'}")
             out += fl + [str(v)]
+        elif kind == "flag":
+            if not isinstance(v, bool):
+                raise TypeError(f"argument {key}: expected a Boolean")
+            out += fl if v else []
         elif kind == "repeated":
             ss = _strings(key, v)
             if required and not ss:
@@ -231,7 +243,8 @@ def call(tool: str, *, bin_dir: Optional[PathLike] = None, cwd: Optional[PathLik
 def check(*, cert: PathLike, data: Optional[PathLike] = None, statements: Optional[PathLike] = None,
           view: Optional[str] = None, valid_at: Optional[int] = None, query: Optional[PathLike] = None,
           regime: Optional[str] = None, datatypes: Optional[Sequence[str]] = None,
-          axioms: Optional[PathLike] = None, **opts: Any) -> Verdict:
+          axioms: Optional[PathLike] = None, minimize: Optional[bool] = None,
+          out: Optional[PathLike] = None, **opts: Any) -> Verdict:
     """Check a certificate with ``leanrdf-check``, which never searches.
 
     ``proven`` (0): the data entails the query under ``regime`` (simple, rdf, rdfs, owl, el), by
@@ -240,9 +253,12 @@ def check(*, cert: PathLike, data: Optional[PathLike] = None, statements: Option
     With ``statements`` (and ``view``, ``valid_at``) in place of ``data``, a memory certificate.
     ``axioms``: an N3 file of domain rules, trusted input; the verdict is then about the data with
     them (``g ∪ R ⊨ q``), and ``raw["axioms"]`` lists them.
+    ``minimize``: keep the nodes the query depends on and check the result again;
+    ``raw["minimized"]`` gives the sizes before and after, and ``out`` writes it.
     ``unknown`` never means ``refuted``. Raises :class:`LeanRDFInputError` on exit 3 only."""
     return call("check", cert=cert, data=data, statements=statements, view=view, valid_at=valid_at,
-                query=query, regime=regime, datatypes=datatypes, axioms=axioms, **opts)
+                query=query, regime=regime, datatypes=datatypes, axioms=axioms, minimize=minimize,
+                out=out, **opts)
 
 
 def check_countermodel(*, data: PathLike, query: PathLike, countermodel: PathLike,
@@ -254,6 +270,22 @@ def check_countermodel(*, data: PathLike, query: PathLike, countermodel: PathLik
     the countermodel was not accepted, which proves nothing. ``unknown`` never means ``refuted``.
     Raises :class:`LeanRDFInputError` on exit 3 only."""
     return call("check_countermodel", data=data, query=query, countermodel=countermodel,
+                regime=regime, datatypes=datatypes, axioms=axioms, **opts)
+
+
+def explain(*, data: PathLike, query: Optional[PathLike] = None, cert: Optional[PathLike] = None,
+            countermodel: Optional[PathLike] = None, regime: Optional[str] = None,
+            datatypes: Optional[Sequence[str]] = None, axioms: Optional[PathLike] = None,
+            **opts: Any) -> Verdict:
+    """Check a certificate (or a countermodel) and explain the verdict (``leanrdf-check --explain``).
+
+    For an accepted certificate, ``raw["explanation"]`` is read off the certificate, minimized:
+    ``steps`` (each a node the verified checker accepted, with its conclusion, rule, ``kind``
+    fact, rule or domain-rule, and premises), ``goals`` (each query triple and its step) and
+    ``assumptions`` (the domain rules used, trusted input). For an accepted countermodel,
+    ``raw["explanation"]["falseInModel"]`` lists the ground query triples it makes false. A
+    rejected certificate gives ``None``: it explains nothing. Raises on exit 3 only."""
+    return call("explain", data=data, query=query, cert=cert, countermodel=countermodel,
                 regime=regime, datatypes=datatypes, axioms=axioms, **opts)
 
 

@@ -450,6 +450,42 @@
     {
       "axioms": ["Classical.choice", "Quot.sound", "propext"],
       "clean": true,
+      "name": "LeanRDF.Cert.explain_faithful",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.explain_faithful_clash",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.minimize_accepted",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.minimize_accepted_clash",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.minimize_length_le",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
+      "name": "LeanRDF.Cert.minimize_used",
+      "package": "leanrdf"
+    },
+    {
+      "axioms": ["Classical.choice", "Quot.sound", "propext"],
+      "clean": true,
       "name": "LeanRDF.Check.checkRegimeK_sound",
       "package": "leanrdf-check"
     },

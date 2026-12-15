@@ -830,6 +830,42 @@
       "requirement": "openspec:domain-rules#No axioms is the regime"
     },
     {
+      "name": "LeanRDF.Cert.minimize_accepted",
+      "package": "leanrdf",
+      "claim": "A query certificate accepted by checkQuery, for any rule list, is still accepted after minimization.",
+      "requirement": "openspec:certificates#Minimal certificates"
+    },
+    {
+      "name": "LeanRDF.Cert.minimize_accepted_clash",
+      "package": "leanrdf",
+      "claim": "A clash certificate accepted by checkClash is still accepted after minimization.",
+      "requirement": "openspec:certificates#Minimal certificates"
+    },
+    {
+      "name": "LeanRDF.Cert.minimize_length_le",
+      "package": "leanrdf",
+      "claim": "Minimization never adds nodes.",
+      "requirement": "openspec:certificates#Minimal certificates"
+    },
+    {
+      "name": "LeanRDF.Cert.minimize_used",
+      "package": "leanrdf",
+      "claim": "Every node of a minimized certificate is a goal, a clash premise or a premise of a later node: reachability-minimal.",
+      "requirement": "openspec:certificates#Minimal certificates"
+    },
+    {
+      "name": "LeanRDF.Cert.explain_faithful",
+      "package": "leanrdf",
+      "claim": "The explanation of an accepted certificate shows only its nodes, each derivable, with a step for every query triple.",
+      "requirement": "openspec:certificates#Faithful explanations"
+    },
+    {
+      "name": "LeanRDF.Cert.explain_faithful_clash",
+      "package": "leanrdf",
+      "claim": "The explanation of an accepted clash certificate shows only its nodes, each derivable, and its minimization is accepted.",
+      "requirement": "openspec:certificates#Faithful explanations"
+    },
+    {
       "name": "LeanRDF.Model.checkCountermodelUnder_sound_rdfs",
       "package": "leanrdf",
       "claim": "A countermodel accepted under rdfs that satisfies every domain rule proves that the data and R do not RDFS-entail the query.",

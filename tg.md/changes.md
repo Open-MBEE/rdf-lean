@@ -500,5 +500,5 @@ F16: minimal certificates and faithful explanations, and the MCP tool `explain` 
 
 Capabilities `certificates`, `certificate-check`, `entailment-decision`, `mcp-server` and `distribution`. Depends on [[changes#add-domain-rules]] and [[changes#add-mcp-server]]. Implemented on `feat/add-faithful-explanations`: `LeanRDF/Cert/Minimize.lean` and `Explain.lean`, `--minimize`, `--out` and `--explain` for `leanrdf-check`, `--explain` for `leanrdf-decide`, the MCP tool `explain`, the wrappers' `explain`, and `examples/explanations/`. See [[decisions#Minimization by backward reachability]], [[decisions#Explanations are read off accepted certificates]], [[decisions#Refutations are explained by the model]], [[simplifications#Reachability-minimal certificates only]], [[simplifications#Refutations explained by ground query triples only]] and [[simplifications#No classify tool]].
 
-- status:: proposed
+- status:: archived
 

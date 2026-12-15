@@ -1,6 +1,6 @@
 {
   "name": "@leanrdf/client",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Thin wrapper over LeanRDF's --json command lines: proven checkers for RDF, RDFS, OWL, SHACL and SPARQL",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://volland.github.io/rdf-lean/",

@@ -63,7 +63,7 @@ A `tools/call` result has the command line's output as one text content item and
 
 | Method | Answer |
 |---|---|
-| `initialize` | the client's `protocolVersion` when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, otherwise `2025-06-18`; `capabilities` `{"tools": {}}`; `serverInfo` `{"name": "leanrdf-mcp", "version": "0.13.1"}` (the release) |
+| `initialize` | the client's `protocolVersion` when it is `2025-06-18`, `2025-03-26` or `2024-11-05`, otherwise `2025-06-18`; `capabilities` `{"tools": {}}`; `serverInfo` `{"name": "leanrdf-mcp", "version": "0.14.0"}` (the release) |
 | `notifications/initialized` | none (no notification gets an answer) |
 | `ping` | `{}` |
 | `tools/list` | the nine tools |

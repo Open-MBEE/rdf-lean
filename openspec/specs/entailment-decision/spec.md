@@ -129,3 +129,10 @@ The W3C RDF 1.2 semantics tests of the simple, RDF and RDFS regimes SHALL be dec
 #### Scenario: Tests outside the fragment are never wrong
 - **WHEN** a test outside the fragment is decided
 - **THEN** its outcome is its expected verdict or `unknown`
+
+### Requirement: Decision explanations
+`leanrdf-decide --explain` SHALL, for a `proven` or `inconsistent` verdict, check the certificate with the checker of `leanrdf-check` for the regime (and the domain rules), minimize it, check the minimization again, and add its explanation as `leanrdf-check --explain` does; for `refuted`, the ground query triples the countermodel makes false. If the checker rejected the certificate, the explanation SHALL be none. Without `--explain` the output SHALL be unchanged.
+
+#### Scenario: Decide explains its certificate
+- **WHEN** `ex:ada rdf:type ex:Agent` is decided over the subclass chain with `--explain`
+- **THEN** the verdict is `proven` and the explanation shows the 9 steps of the derivation

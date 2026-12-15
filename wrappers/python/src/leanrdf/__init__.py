@@ -28,7 +28,7 @@ __all__ = [
     "check", "check_countermodel", "impact", "entail", "validate", "query", "gate",
     "policy_decide", "explain", "call", "command_line", "find_executable", "TOOLS",
 ]
-__version__ = "0.13.0"
+__version__ = "0.13.1"
 
 PathLike = Union[str, "os.PathLike[str]"]
 

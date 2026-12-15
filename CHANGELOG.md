@@ -14,6 +14,14 @@ Minimal certificates and faithful explanations (F16, `add-faithful-explanations`
 - The MCP tool `explain` (nine tools) and the `minimize` and `out` arguments of `check`; Python and TypeScript `explain()` and `check(minimize=, out=)`.
 - `examples/explanations/`: a subclass chain, the NDA domain rules, a certificate of 84 nodes cut to 9 for one answer, a padded (12 → 9) and a tampered certificate, run by `scripts/examples.sh explanations` and in CI. Docs page [Explanations](site/content/docs/explanations.md).
 
+## 0.13.1 — 2026-12-15
+
+A fix release: every package is at version 0.13.1, with no change to any library, checker or command line.
+
+### Fixed
+
+- `scripts/assurance.py` builds `TrustAll` before running `leanrdf-trust manifest`. The v0.13.0 release run failed in its Linux leg, so v0.13.0 has no tarballs or assurance pack attached; 0.13.1 is the first release that carries them.
+
 ## 0.13.0 — 2026-12-15
 
 The assurance pack (F12, `add-assurance-pack`). Every package is at version 0.13.0. From this release on, each release carries `leanrdf-VERSION-assurance.tar.gz`.

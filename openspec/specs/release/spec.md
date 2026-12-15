@@ -144,3 +144,10 @@ CI SHALL build and test `check/` and run its example.
 #### Scenario: Release v0.13.0 exists
 - **WHEN** the release page of `Volland/rdf-lean` is opened
 - **THEN** `v0.13.0` is listed with its notes, its tarballs and its assurance pack, after `v0.12.0`
+
+### Requirement: Assurance pack fix release
+`v0.13.1` SHALL be tagged on `main` with the fix that builds `TrustAll` before the trust manifest is generated, and published as a GitHub release with the Linux and macOS tarballs, `leanrdf-0.13.1-assurance.tar.gz` and `SHA256SUMS`, because the `v0.13.0` release run failed before attaching any file.
+
+#### Scenario: Release v0.13.1 exists
+- **WHEN** the release page of `Volland/rdf-lean` is opened
+- **THEN** `v0.13.1` is listed with its notes, its tarballs and its assurance pack, after `v0.13.0`

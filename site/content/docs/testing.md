@@ -65,7 +65,7 @@ lake exe leanrdf-trust manifest --out trust-manifest.json
 lake exe leanrdf-trust comparator --out comparator   # comparator.json per package, for lake comparator --paranoid
 ```
 
-The `trust` CI job runs these steps and uploads `trust-manifest.json` as the `trust-manifest` artifact. The fields:
+The `trust` CI job runs these steps and uploads `trust-manifest.json` as the `trust-manifest` artifact, then builds a dry-run [assurance pack](/docs/assurance/) from it (artifact `assurance-pack`). The fields:
 
 | Field | What it holds |
 |---|---|

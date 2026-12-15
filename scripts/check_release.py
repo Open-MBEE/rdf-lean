@@ -276,10 +276,39 @@ def check_distribution():
             errs.append(f"Dockerfile lacks `{needle}`")
     return errs
 
+# The assurance pack: built in the Linux leg of the release workflow after the smoke test, so it
+# reaches the publish job with the tarballs (SHA256SUMS, provenance, upload), and dry-run in CI.
+# @tg: implements:: [[openspec:assurance-pack#Release attaches the pack]] {note: "enforces .github/workflows/release.yaml"}
+# @tg: verifies:: [[openspec:assurance-pack#Release attaches the pack#The pack is attached and attested with the tarballs]] {level: integration}
+# @tg: implements:: [[openspec:assurance-pack#Pack on pull requests]] {note: "enforces .github/workflows/ci.yaml"}
+# @tg: verifies:: [[openspec:assurance-pack#Pack on pull requests#CI builds a dry-run pack]] {level: integration}
+def check_assurance_pack():
+    errs = [f"missing {f}" for f in ("scripts/assurance.py", "scripts/test_assurance.py",
+                                       "scripts/assurance/README.md", "scripts/assurance/provenance.md",
+                                       "scripts/assurance/reproducibility.md",
+                                       "scripts/assurance/compliance-mapping.md", "site/content/docs/assurance.md")
+            if not (ROOT / f).exists()]
+    rel = read(".github/workflows/release.yaml")
+    step = "python3 scripts/assurance.py --dist dist --tarball dist"
+    for needle in (step, "if: matrix.name == 'linux-x86_64'", "--version \"$TAG\"", "dist/*.tar.gz.sha256",
+                   "cat ./*.tar.gz.sha256 > SHA256SUMS", "subject-path: out/*.tar.gz", "out/*.tar.gz out/SHA256SUMS"):
+        if needle not in rel:
+            errs.append(f"release.yaml lacks `{needle}`")
+    smoke = rel.find("scripts/dist-smoke.sh dist/leanrdf-*.tar.gz")
+    if step in rel and not 0 <= smoke < rel.find(step):
+        errs.append("release.yaml builds the assurance pack before the smoke test, whose glob would see it")
+    ci = read(".github/workflows/ci.yaml")
+    for needle in ("python3 scripts/test_assurance.py",
+                   "python3 scripts/assurance.py --dry-run --trust-manifest trust/trust-manifest.json",
+                   "name: assurance-pack"):
+        if needle not in ci:
+            errs.append(f"ci.yaml lacks `{needle}`")
+    return errs
+
 def main():
     checks = [check_licence, check_metadata, check_ci_workflow, check_trusted_base_jobs, check_trust_job,
               check_toolchain_job, check_pages_actions, check_fuzz_workflow, check_mcp_package,
-              check_release_workflow, check_distribution]
+              check_release_workflow, check_distribution, check_assurance_pack]
     if "--online" in sys.argv:
         checks.append(check_online)
     errs = [e for c in checks for e in c()]

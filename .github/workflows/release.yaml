@@ -5,6 +5,8 @@
 # ghcr.io/volland/rdf-lean:<version> and :latest. The tarballs do not wait for the image: a
 # registry failure does not hold back the release files. A dispatch from main with `tag` set
 # builds that tag's commit, so a release can be published again without moving its tag.
+# The Linux leg also builds the assurance pack (scripts/assurance.py), attached and attested like
+# the tarballs as leanrdf-<version>-assurance.tar.gz.
 # Every other run is a dry run: the tarballs are workflow artifacts and the image is not pushed.
 # The contract this workflow keeps is checked by scripts/check_release.py.
 name: Release
@@ -47,7 +49,8 @@ jobs:
           - os: macos-latest
             name: darwin-arm64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    # the Linux leg also builds every proven package with its tests for the assurance pack
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,6 +71,14 @@ jobs:
         run: scripts/dist-smoke.sh dist/leanrdf-*.tar.gz
       - name: Python wrapper against the staged executables
         run: LEANRDF_BIN=$(echo "$PWD"/dist/leanrdf-*/bin) python3 -m unittest discover -v -s wrappers/python/tests
+      # After the smoke test, whose glob dist/leanrdf-*.tar.gz must not see the pack. The pack's
+      # tarball goes to dist/ with its .sha256, so the artifact below carries it to the publish
+      # job: into SHA256SUMS, the provenance (out/*.tar.gz) and the release.
+      - name: Assurance pack (Linux only)
+        if: matrix.name == 'linux-x86_64'
+        run: |
+          if [ "$PUBLISH" = true ]; then set -- --version "$TAG"; fi
+          python3 scripts/assurance.py --dist dist --tarball dist "$@"
       - uses: actions/upload-artifact@v5
         with:
           name: leanrdf-${{ matrix.name }}

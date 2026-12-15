@@ -483,3 +483,13 @@ F10: SPARQL under entailment regimes. The proven evaluator runs over the certifi
 Capability `sparql-entailment`, with changes to `sparql-syntax`, `mcp-server` and `distribution`. Depends on [[changes#add-domain-rules]]. Implemented on `feat/add-sparql-entailment`: the closure and its theorems in `sparql/LeanRDFSparql/Entail/`, `--regime` and `--axioms` for `leanrdf-sparql query`, the `regime` and `axioms` arguments of the MCP tool `query` and the wrappers, and `examples/sparql-entailment/`. See [[decisions#SPARQL under a regime runs over the decide closure]], [[decisions#Completeness of a regime query is decided per answer]], [[decisions#Regime queries live in a second library of leanrdf-sparql]] and [[simplifications#No OWL 2 RL regime for SPARQL]].
 
 - status:: archived
+
+## add-assurance-pack
+
+F12: the assurance pack. Each release carries `leanrdf-VERSION-assurance.tar.gz`, which packages the evidence of the release so that a third party can read and check it without building.
+
+It holds the trust-base manifest, the simplifications with their impact, the W3C report, release digests, provenance and reproducibility instructions, and an engineering mapping to EU AI Act Art. 12 and 15 and ISO/IEC 42001.
+
+Capability `assurance-pack`. Depends on [[changes#add-trust-manifest]] and [[changes#add-distribution]]. Implemented on `feat/add-assurance-pack`: `scripts/assurance.py` with its templates and tests, a step in the release workflow's Linux leg, a dry-run pack in the `trust` CI job, and `check_assurance_pack` in the release contract. See [[decisions#The assurance pack reads what the build already checks]], [[decisions#The assurance pack travels with the tarballs]], [[decisions#The compliance mapping points to evidence only]] and [[simplifications#Release tarballs are not bit-reproducible]].
+
+- status:: proposed

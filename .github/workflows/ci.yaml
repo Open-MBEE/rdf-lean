@@ -30,6 +30,8 @@ jobs:
         run: python3 scripts/check_release.py
       - name: Every native_decide has a reason
         run: python3 scripts/native_decide.py && python3 scripts/test_native_decide.py
+      - name: Assurance pack script
+        run: python3 scripts/test_assurance.py
 
   sparql:
     name: leanrdf-sparql (algebra and evaluator)
@@ -201,6 +203,16 @@ jobs:
         run: lake exe leanrdf-trust manifest --out trust-manifest.json
       - name: Digests agree with sha256sum
         run: scripts/trust-digests.sh trust/trust-manifest.json
+      - name: Assurance pack (dry run, with this manifest)
+        run: python3 scripts/assurance.py --dry-run --trust-manifest trust/trust-manifest.json --out assurance --tarball dist
+      - name: Upload the assurance pack
+        uses: actions/upload-artifact@v5
+        with:
+          name: assurance-pack
+          path: |
+            assurance/
+            dist/*-assurance.tar.gz*
+          if-no-files-found: error
       - name: Upload the manifest
         if: always()
         uses: actions/upload-artifact@v5

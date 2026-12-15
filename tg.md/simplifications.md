@@ -316,3 +316,36 @@ A query over such data cannot match them with a term of the data, but `SELECT * 
 - impact:: soundness-neutral
 - deviates_from:: [[constraints#RDF 1.2 triples and triple terms]] {note: "axiomatic triple terms are not queried on basic data"}
 - explained_by:: [[decisions#SPARQL under a regime runs over the decide closure]]
+
+## Release tarballs are not bit-reproducible
+
+The executables of a release rebuilt bit for bit in the one experiment made (macOS arm64, two clean builds), but the `.tar.gz` files differ, because `tar` and `gzip` record file times and owners.
+
+`scripts/dist.sh` packs with the system tools. The `SHA256SUMS` inside each tarball identifies its contents, and `reproducibility.md` of the assurance pack says to compare those. Linux builds, a second machine and unstripped executables have not been compared.
+
+- source:: docs/ROADMAP.md, F12 · Assurance pack ("reproducible builds")
+- impact:: assurance
+- deviates_from:: [[constraints#Assurance pack contents]] {note: "reproducibility measured once, tarballs not reproducible"}
+- explained_by:: [[decisions#The assurance pack travels with the tarballs]]
+
+## No code signing of the executables
+
+Release files are covered by SHA-256 digests and SLSA build provenance signed with a short-lived Sigstore certificate; the executables are not code-signed, and on macOS carry an ad hoc signature only.
+
+The roadmap asks for signed binaries. Provenance ties each tarball to the release workflow and the tagged commit, which is what a signature by a long-lived key would assert, without the key ([[decisions#Publish only on a tag push]]). macOS Gatekeeper and Windows signing are not addressed. The container image has no attestation.
+
+- source:: docs/ROADMAP.md, F12 · Assurance pack ("signed binaries with SLSA provenance")
+- impact:: scope
+- deviates_from:: [[constraints#Assurance pack contents]] {note: "provenance, not code signing"}
+- explained_by:: [[decisions#The assurance pack travels with the tarballs]]
+
+## Some W3C counts are checked in CI, not in the pack build
+
+The W3C report of a release pack takes the counts of the Elpi suites (RDF 1.2 Semantics, its countermodels, the OWL 2 inconsistency tests) from their pinned values, checked by the `elpi` CI job, since the release does not build `lean-elpi`.
+
+The other suites' test libraries are built by the pack's own build, and SHACL Core is run. Each suite of the report says where it was checked.
+
+- source:: docs/ROADMAP.md, F12 · Assurance pack ("the W3C pass report")
+- impact:: assurance
+- deviates_from:: [[constraints#Assurance pack contents]] {note: "Elpi suites checked by CI"}
+- explained_by:: [[decisions#The assurance pack reads what the build already checks]]

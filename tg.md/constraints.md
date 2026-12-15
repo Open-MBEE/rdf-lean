@@ -625,3 +625,24 @@ The RDF and RDFS regimes take the vocabulary of the active graph and the regime'
 - constrains:: [[decisions#SPARQL under a regime runs over the decide closure]] {strength: must}
 - constrains:: [[decisions#Completeness of a regime query is decided per answer]] {strength: should, note: "answers over a finite vocabulary"}
 - constrains:: [[openspec:sparql-entailment#Regime soundness]] {strength: must}
+
+## Assurance pack contents
+
+Each release must carry, for a third party, a trust-base manifest, the simplifications with their impact, the W3C pass report, reproducible builds, signed binaries with SLSA provenance, and a mapping to AI regulation.
+
+The roadmap's F12 asks for these per release, and says most of the content exists already: the feature packages it.
+
+- source:: docs/ROADMAP.md, F12 · Assurance pack
+- constrains:: [[decisions#The assurance pack reads what the build already checks]] {strength: must}
+- constrains:: [[decisions#The assurance pack travels with the tarballs]] {strength: must}
+- constrains:: [[openspec:assurance-pack#Assurance pack script]] {strength: must}
+
+## EU AI Act and ISO/IEC 42001
+
+The EU AI Act (Regulation (EU) 2024/1689) sets record-keeping (Art. 12) and accuracy, robustness and cybersecurity (Art. 15) obligations for providers of high-risk AI systems; ISO/IEC 42001:2023 lists AI management-system controls in Annex A.
+
+Both bind the provider or organization, not a component such as LeanRDF. Their texts are not reproduced in this repository.
+
+- source:: Regulation (EU) 2024/1689, Articles 12 and 15; ISO/IEC 42001:2023, Annex A
+- constrains:: [[decisions#The compliance mapping points to evidence only]] {strength: must}
+- constrains:: [[openspec:assurance-pack#Compliance mapping]] {strength: must}

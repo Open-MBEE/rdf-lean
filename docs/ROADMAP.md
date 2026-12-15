@@ -1,6 +1,6 @@
 # LeanRDF roadmap: from certified reasoning to certified agents
 
-*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 released as v0.11.0 (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 released as v0.12.0 (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL; F12 released as v0.13.0, its first assurance pack attached to v0.13.1 (`add-assurance-pack`): a per-release assurance pack, attached and attested with the tarballs; F16 implemented, unreleased (`add-faithful-explanations`): reachability-minimal certificates and explanations read off accepted certificates, with the MCP tool `explain`.*
+*Status: proposal, 2026-11-20. Baseline: v0.3.1 (`b407b97`). Progress: F1 and F2 released as v0.4.0; F4 and F5 released as v0.5.0; F6 released as v0.6.0; contributors' releases v0.6.1 and v0.7.0; F7 released as v0.8.0 (`add-proof-carrying-memory`); F9 and the ontology and verification track (§8, proposed on 2026-12-12) released as v0.9.0; F3's MCP server released as v0.10.0 (`add-mcp-server`), without `classify` and `explain`; F13 released as v0.10.0 (`add-distribution`): release tarballs for Linux x86_64 and macOS arm64, a container image, Python and TypeScript wrappers, without Windows, the Elpi tools or registry publishing; F14 released as v0.11.0 (`add-domain-rules`): domain rules in an N3 subset as named axioms, `--axioms` for the checker, the decider, the policy decisions and the Datalog export; F10 released as v0.12.0 (`add-sparql-entailment`): SPARQL over the certified closure under RDF, RDFS and domain rules, complete on the fragment, without OWL 2 RL; F12 released as v0.13.0, its first assurance pack attached to v0.13.1 (`add-assurance-pack`): a per-release assurance pack, attached and attested with the tarballs; F16 implemented, unreleased (`add-faithful-explanations`): reachability-minimal certificates and explanations read off accepted certificates, with the MCP tool `explain`. §9 (2026-12-15) lists the open topics after v0.13.1, ranked.*
 
 The roadmap on the site ([`site/content/roadmap.md`](../site/content/roadmap.md)) records what was built, P0 to S2. This file is the next plan. It ranks the gaps that stand between today's LeanRDF and its stated purpose, *the proof layer that agentic flows run through*, and says what to build next and why.
 
@@ -244,3 +244,185 @@ The agentic features above sit on a semantic core with known limits, each record
 | main theorem list | V4 and every proof change | V4's `trust/theorems.json` gains the new theorems of V1, V3, O1a–O1d, O3, O4 and V2's kernel theorems |
 | parser generators | V5, V6a, V6b, O6 | V5's generators add RDF/XML after V6a and `FROM` after V6b, and follow O6's stricter IRI and language-tag checks |
 | `sparql-syntax` command line and differential run | V6a, V6b | V6b's MODIFIED text includes V6a's; archive V6a first |
+
+## 9. Open topics after v0.13.1 (2026-12-15)
+
+Every feature ranked in §4 is now built: F1 to F14 are released, and F16 (minimal certificates, faithful explanations and the MCP tool `explain`) is merged (#51), to be released as v0.14.0. No OpenSpec change is active on `main`. What remains comes from three sources:
+- the 29 simplifications in [`tg.md/simplifications.md`](../tg.md/simplifications.md);
+- the non-goals that earlier changes wrote down;
+- what the last releases taught.
+
+This section lists each open topic, why it matters, and why it is worth the work, scored with the criteria of §3. None has an OpenSpec change yet. Each feature below would start with a proposal, as every feature so far has.
+
+### 9.1 Ranking
+
+| Rank | ID | Topic | A | V | C | G | U | E | Score |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | N1 | OWL 2 RL as a SPARQL regime | 4 | 4 | 3 | 3 | 3 | 2 | **3.30** |
+| 2 | N3 | Completeness under domain rules | 4 | 5 | 3 | 3 | 2 | 1 | **3.25** |
+| 3 | N2 | A fast certified closure, and the MCP tool `classify` | 4 | 2 | 2 | 2 | 4 | 3 | **2.85** |
+| 4 | N8 | Wrappers on PyPI and npm | 4 | 1 | 2 | 2 | 1 | 5 | **2.65** (blocked on the owner) |
+| 5 | N9 | Prove the query-side conditions of `complete: true` | 2 | 4 | 3 | 2 | 1 | 3 | **2.60** |
+| 5 | N10 | Exercise the release path before a tag | 1 | 1 | 4 | 4 | 2 | 5 | **2.60** |
+| 7 | N4 | Canonicity beyond first-degree hashes | 2 | 4 | 4 | 2 | 1 | 1 | **2.45** |
+| 8 | N7 | Distribution hardening | 2 | 1 | 4 | 2 | 1 | 4 | **2.30** |
+| 8 | N11 | Explanation follow-ups | 3 | 2 | 2 | 2 | 1 | 3 | **2.30** |
+| 10 | N5 | A second checker (the rest of F11) | 1 | 4 | 5 | 1 | 1 | 1 | **2.20** |
+| 10 | N6 | Scale (F17) | 3 | 1 | 1 | 3 | 2 | 3 | **2.20** |
+
+### 9.2 Topic cards
+
+#### N1 · OWL 2 RL as a SPARQL regime (3.30)
+
+**Finding.** `leanrdf-sparql --regime` offers `simple`, `rdf` and `rdfs`. The OWL 2 RL closure is certified in `leanrdf-owl`, but it is not a saturation trace of `leanrdf-decide`, so the regime theorems of F10 (`closure_entails`, `bgp_entailed`) do not cover it. The simplification "No OWL 2 RL regime for SPARQL" records this.
+
+**Why it matters.** Real ontologies use OWL: inverse, transitive and symmetric properties, `owl:sameAs`, property chains, keys. An agent that asks "which parts belong to this assembly?" over a transitive `partOf` gets the direct parts only, under every regime LeanRDF offers today. The answer looks complete and is not. A query must currently be run plain or under RDFS, and an agent cannot tell from the verdict that the ontology's own semantics were ignored.
+
+**Why it is worth it.** It closes F10's largest gap, and it reuses two proven pieces: the certified OWL closure (`Derives.owlFor_sound_graph`) and the regime evaluator of F10. The new work is the bridge between them: a theorem that each triple of the OWL closure is OWL-entailed, in the form `bgp_entailed` needs. Completeness under OWL 2 RL is out of reach (there is no OWL decision procedure), so every OWL answer would honestly be `complete: false`. That is still a large step: every row an agent acts on would be entailed under the ontology's own semantics.
+
+**Effort.** Medium to high: one proof bridge, the regime plumbing, examples. It depends on N2 for speed on anything beyond test-sized data.
+
+#### N3 · Completeness under domain rules (3.25)
+
+**Finding.** With `--axioms`, every SPARQL answer is `complete: false`, with the reason "there is no completeness theorem under domain rules". The countermodel check ignores comparison guards, so it is sound but incomplete. Both are recorded in the simplifications.
+
+**Why it matters.** Domain rules are where business logic lives, and absence is where business questions are: "which contractors hold no active NDA?" is a `NOT EXISTS` over a derived class. Today LeanRDF answers it, and every row it returns is entailed. But it cannot say the list is complete, so an agent must treat an empty answer as "unknown", which defeats the question. Policy decisions get around this with per-decision countermodels (`decide_permit_sound_under`), but queries cannot.
+
+**Why it is worth it.** It extends the completeness result of F10 (`closure_complete`, `bgp_complete`) from the fixed RDFS rules to RDFS plus safe Horn rules. Safe rules introduce no new terms, so saturation stays finite. The proof would mostly generalize `VocabComplete` to a rule set, rather than start from nothing. It is the step that makes domain rules usable for the questions people actually ask.
+
+**Effort.** High: proof work in `decide` and `sparql`. The guard-aware countermodel check is a separate, smaller part.
+
+#### N2 · A fast certified closure, and the MCP tool `classify` (2.85)
+
+**Finding.** `classify` is the last tool the MCP server lacks. It does not strictly need Elpi: decide's Lean `saturate`, with the 181 rules of `owlELRulesFor`, classified the `owl-el-anatomy` example (716 triples, 228 subsumptions). But it took 131,602 ms, which is too slow for a tool an agent calls.
+
+**Why it matters.** Classification is the first thing an agent does with an ontology: what is a subclass of what, which classes are unsatisfiable. Without the tool, an agent either runs an unchecked reasoner or does without.
+
+**Why it is worth it.** Speed here unlocks three things:
+- `classify` as a tool;
+- N1 on realistic data;
+- faster `leanrdf-decide` everywhere.
+
+The checker does not need to change: a faster finder (indexed joins, semi-naive evaluation) only produces the same trace sooner, and the existing checker still verifies it. So the speed comes without enlarging the trusted base.
+
+**Effort.** Medium: engineering, not proof, since the result is checked.
+
+#### N8 · Wrappers on PyPI and npm (2.65, blocked)
+
+**Finding.** The Python and TypeScript wrappers install from a Git tag only (`pip install "git+…@v0.13.1#subdirectory=wrappers/python"`).
+
+**Why it is worth it.** `pip install leanrdf` and `npm install @leanrdf/client` are how most agent builders will find and adopt LeanRDF. The packages already exist and are tested; publishing them is configuration plus a release step.
+
+**Blocked on.** The owner's PyPI and npm accounts or tokens, and a decision on package names. Trusted publishing from the release workflow would avoid long-lived tokens.
+
+#### N9 · Prove the query-side conditions of `complete: true` (2.60)
+
+**Finding.** `complete: true` rests on two kinds of condition:
+- **Data conditions** (`VocabComplete`): decided by a checker proven equivalent to them (`vocabComplete?_iff`).
+- **Query conditions** (no property paths, no `GRAPH`, every query IRI and literal in the regime graph): checked by code, not by a theorem.
+
+Above basic graph patterns, the operators rest on the evaluator's algebra theorem.
+
+**Why it is worth it.** `complete: true` is the strongest claim LeanRDF makes to an agent: an empty answer means a real absence. Every other verdict of that weight is backed end to end by a theorem. Proving the query-side check, and stating completeness for the whole algebra over a complete graph, removes the last unproven step under that claim. The pieces exist: the evaluator is proven against the semantics, and `bgp_complete` covers the leaves.
+
+**Effort.** Medium: proof work on code that already exists.
+
+#### N10 · Exercise the release path before a tag (2.60)
+
+**Finding.** The v0.13.0 release run failed after its tag was pushed:
+- the assurance step built the `leanrdf-trust` executable but not `TrustAll`, which the executable loads at run time;
+- CI did not catch it, because its `trust` job builds every default target, and the PR check builds only a dry-run pack;
+- the result was a published release with no files, fixed by v0.13.1 a few hours later.
+
+Two related lessons from the same releases:
+- the container image push failed twice on network errors before a retry was added;
+- the weekly oxilite cross-check last ran before the parser fix it prompted (`3a80397`).
+
+**Why it is worth it.** The release is the artifact that auditors and users actually consume (§F12), and each failure so far was found only after tagging. A scheduled or per-PR dispatch of `release.yaml` with `dry_run: true`, building the full assurance pack, would have caught the v0.13.0 failure before the tag. It costs CI time and no design work.
+
+**Effort.** Low: a workflow trigger and a path filter.
+
+#### N4 · Canonicity beyond first-degree hashes (2.45)
+
+**Finding.** RDFC-1.0 canonicity is proven where distinct blank nodes have distinct first-degree hashes (`canonicalNQuadsWith_iso`): 33 of the 64 W3C rdf-canon tests. Beyond that, where Hash N-Degree Quads runs, it is tested. `prove-rdfc-canonicity` left this as a non-goal, because `hashNDegree` is `partial`.
+
+**Why it matters.** Envelope digests bind a certificate to its data. If two isomorphic graphs could get different digests, a valid certificate would be rejected. A false accept is impossible: a different digest never matches. But for graphs with symmetric blank-node structure (lists of anonymous nodes, reified statements), the binding rests on testing, not proof.
+
+**Why it is worth it.** It is the largest remaining trust gap in the envelope, the piece every certificate carries. It matters most to the certifiability audience (C = 4), and less to agents day to day.
+
+**Effort.** High: a terminating reformulation of Hash N-Degree Quads, then a proof about the choice among permutations.
+
+#### N7 · Distribution hardening (2.30)
+
+**Finding.** Recorded as simplifications or measured:
+- no Windows builds;
+- executables not code-signed beyond the Sigstore build provenance;
+- no attestation for the container image;
+- release tarballs not bit-reproducible: the executables are, on macOS arm64, but tar records file times and owners;
+- no Elpi tools in the release.
+
+**Why it is worth it.** Each item is small, and together they move the release from "verifiable by someone with `gh`" to "verifiable by standard tooling". Specifically:
+- an image attestation (`actions/attest-build-provenance` on the pushed digest);
+- deterministic tar options (`--mtime`, `--owner`, `--sort=name`);
+- macOS notarization.
+
+This is what a security review checks first. Windows widens who can run the checker at all.
+
+**Effort.** Low to medium per item; notarization needs an Apple developer account.
+
+#### N11 · Explanation follow-ups (2.30)
+
+**Finding.** F16 explains:
+- accepted certificates;
+- refutations, but only by the ground query triples the countermodel makes false.
+
+It does not explain:
+- refutations with one witness per blank-node assignment;
+- `--datatypes` countermodels;
+- memory certificates.
+
+Minimization is reachability-minimal, not globally smallest.
+
+**Why it is worth it.** Explanations are what a human reviewer of an agent's action reads. The gaps are in the cases where explanations are most needed: a "no" over data with blank nodes, and decisions about stored memory. Each follow-up reuses `explanationOf` and its faithfulness theorem.
+
+**Effort.** Low to medium per case.
+
+#### N5 · A second checker: the rest of F11 (2.20)
+
+**Finding.** `shrink-trusted-base` delivered a kernel path for small certificates and the CertifyingDatalog cross-check in CI. It left as non-goals:
+- Lean proof terms produced by the lean-elpi bridge, as an independent second checker;
+- kernel paths for the countermodel checker, the SHACL validator and statement graphs, which still use `native_decide` through hash maps.
+
+**Why it is worth it.** A second, independently built checker is the strongest answer to "what if the checker itself is wrong". It matters to a regulator or a high-assurance user, and not to day-to-day agent use. Hence the low score despite C = 5.
+
+**Effort.** High: new theory and a quarter of work, as §3 defines E = 1.
+
+#### N6 · Scale (F17) (2.20)
+
+**Finding.** There are no checker benchmarks, no streaming check, and no compact certificate format. Certificates are JSON proof DAGs; F16's minimization cut one example from 84 nodes to 9, which shows how much redundancy unminimized certificates carry.
+
+**Why it is worth it.** Not yet. §7's reasoning still holds: scale makes LeanRDF a better reasoner, not a better proof layer. Schedule it when a user brings data at oxilite scale, and start with benchmarks, so the first optimization is measured.
+
+### 9.3 Housekeeping
+
+These need no spec:
+
+- **H1 · Release F16 as v0.14.0.** Archive `add-faithful-explanations`, bump the version, add the release notes and a blog post on explanations.
+- **H2 · Re-run the oxilite cross-check on `main`.** Confirm the parser fix of #34 holds before the next scheduled run.
+- **H3 · Remove finished worktrees and merged branches.** There are 26 local worktrees and about 40 merged branches on GitHub.
+- **H4 · Fill in the ISO/IEC 42001 references.** `compliance-mapping.md` cites Annex A controls by number from an engineering reading. Check them against the standard's text before anyone relies on them.
+
+### 9.4 Recommended order
+
+```
+now    H1 v0.14.0 (F16) + H2 + N10        cheap, and N10 prevents a repeat of v0.13.0
+next   N2 then N1                         the fast closure first, so the OWL regime is usable; classify ships with N2
+then   N3, with N9                        completeness under rules, and the proof of the query-side conditions
+any    N8 when the owner sets up the registries; N7 and N11 in small changes
+later  N4, N5, N6                         for auditors, and when data grows
+```
+
+**Why this order.**
+- **N2 before N1:** the OWL regime without a fast closure would work only on examples.
+- **N3 after N1:** both extend the regime machinery of F10, and N3 is the harder proof, better done once the plumbing has settled.
+- **N10 first:** it is a few hours of work that guards every later release.
